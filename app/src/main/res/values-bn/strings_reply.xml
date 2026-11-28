@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="compose_quote_toggle">উদ্ধৃত মেইল দেখান বা লুকান</string>
+    <string name="compose_quote_remove">উদ্ধৃত অংশ সরান</string>
+</resources>

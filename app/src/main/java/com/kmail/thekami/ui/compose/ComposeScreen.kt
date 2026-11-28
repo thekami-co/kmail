@@ -364,6 +364,7 @@ fun ComposeScreen(
             Crossfade(targetState = state.signatureHtml, animationSpec = tween(220), label = "signature") { html ->
                 SignaturePreview(html)
             }
+            QuoteBlock(state.quote, vm::removeQuote)
         }
     }
 

@@ -71,6 +71,8 @@ data class ComposeUiState(
     val showCcBcc: Boolean = false,
     val subject: String = "",
     val body: String = "",
+    /** The message being replied to, kept apart from what you type. Added under your text when sending. */
+    val quote: String = "",
     /** The signature of the From address as HTML. Shown under the text and added when sending. */
     val signatureHtml: String = "",
     val attachments: List<ComposeAttachment> = emptyList(),
@@ -193,7 +195,9 @@ class ComposeViewModel @Inject constructor(
             cc = cc,
             showCcBcc = cc.isNotBlank(),
             subject = subject,
-            body = ComposeBody.start(quote),
+            // A reply keeps its quote apart. A forward has the forwarded text written in, so it can be edited.
+            body = if (mode == "forward") ComposeBody.start(quote) else "",
+            quote = if (mode == "forward") "" else quote,
             signatureHtml = signatureStore.htmlFor(fromId),
             attachments = attachments,
             loading = false,
@@ -264,6 +268,7 @@ class ComposeViewModel @Inject constructor(
     }
     fun onSubject(value: String) = edit { it.copy(subject = value) }
     fun onBody(value: String) = edit { it.copy(body = value) }
+    fun removeQuote() = edit { it.copy(quote = "") }
     fun showCcBcc() = _state.update { it.copy(showCcBcc = true) }
     fun removeAttachment(attachment: ComposeAttachment) =
         edit { s -> s.copy(attachments = s.attachments.filterNot { it === attachment }) }
@@ -362,7 +367,7 @@ class ComposeViewModel @Inject constructor(
         cc = s.cc,
         bcc = s.bcc,
         subject = s.subject,
-        body = s.body,
+        body = ComposeBody.withQuote(s.body, s.quote),
         inReplyTo = inReplyTo,
         references = references,
         attachments = s.attachments.map { DraftAttachment(it.name, it.mimeType, it.bytes) },
@@ -421,11 +426,15 @@ class ComposeViewModel @Inject constructor(
                         to = to.valid,
                         cc = cc.valid,
                         subject = s.subject,
-                        body = ComposeBody.plain(s.body, signaturePlain),
+                        body = ComposeBody.plain(s.body, signaturePlain, s.quote),
                         attachments = s.attachments.map { MimeBuilder.Attachment(it.name, it.mimeType, it.bytes) },
                         inReplyTo = inReplyTo,
                         references = references,
-                        htmlBody = if (signatureHtml.isBlank()) null else ComposeBody.html(s.body, signatureHtml),
+                        htmlBody = if (signatureHtml.isBlank() && s.quote.isBlank()) {
+                            null
+                        } else {
+                            ComposeBody.html(s.body, signatureHtml, s.quote)
+                        },
                     ),
                 )
             }
