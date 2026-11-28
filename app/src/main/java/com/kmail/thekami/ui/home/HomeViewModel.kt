@@ -10,6 +10,7 @@ import com.kmail.thekami.data.repo.AccountRepository
 import com.kmail.thekami.data.repo.BodyPrefetcher
 import com.kmail.thekami.data.repo.MessageActionResult
 import com.kmail.thekami.data.repo.MessageActionsRepository
+import com.kmail.thekami.data.repo.ReaderMoves
 import com.kmail.thekami.data.repo.SyncRepository
 import com.kmail.thekami.domain.mail.MailError
 import com.kmail.thekami.domain.model.Account
@@ -123,6 +124,7 @@ class HomeViewModel @Inject constructor(
     private val sync: SyncRepository,
     private val actions: MessageActionsRepository,
     private val prefetcher: BodyPrefetcher,
+    private val readerMoves: ReaderMoves,
 ) : ViewModel() {
 
     private val selection = MutableStateFlow<MailboxSelection>(MailboxSelection.Unified)
@@ -338,6 +340,13 @@ class HomeViewModel @Inject constructor(
             if (result != MessageActionResult.Ok) {
                 extras.update { it.copy(hidden = it.hidden - ids.toSet(), notice = result) }
             }
+        }
+    }
+
+    /** Archive or delete done inside the reader: hide the row now and offer Undo, like a swipe does. */
+    fun takeReaderMoves() {
+        readerMoves.take().forEach { move ->
+            moveWithUndo(listOf(move.id), if (move.archive) UndoKind.ARCHIVE else UndoKind.DELETE)
         }
     }
 

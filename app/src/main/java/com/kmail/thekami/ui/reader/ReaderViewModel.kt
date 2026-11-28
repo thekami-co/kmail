@@ -9,6 +9,7 @@ import com.kmail.thekami.data.db.FolderDao
 import com.kmail.thekami.data.db.FolderEntity
 import com.kmail.thekami.data.db.MessageDao
 import com.kmail.thekami.data.prefs.ImagePrefs
+import com.kmail.thekami.data.repo.ReaderMoves
 import com.kmail.thekami.data.repo.AccountRepository
 import com.kmail.thekami.data.repo.BodyStore
 import com.kmail.thekami.data.repo.MessageActionResult
@@ -85,6 +86,7 @@ class ReaderViewModel @Inject constructor(
     private val appearanceStore: AppearanceStore,
     private val accountRepository: AccountRepository,
     private val imagePrefs: ImagePrefs,
+    private val readerMoves: ReaderMoves,
 ) : ViewModel() {
 
     val messageId: Long = savedStateHandle["messageId"] ?: -1L
@@ -266,11 +268,8 @@ class ReaderViewModel @Inject constructor(
     fun delete() = move(FolderRole.TRASH)
 
     private fun move(role: FolderRole) {
-        viewModelScope.launch {
-            when (val r = actions.moveToRole(listOf(messageId), role)) {
-                MessageActionResult.Ok -> _state.update { it.copy(finished = true) }
-                else -> _state.update { it.copy(notice = r) }
-            }
-        }
+        // Close at once. The inbox hides the message, offers Undo and does the server move after that.
+        readerMoves.post(messageId, archive = role == FolderRole.ARCHIVE)
+        _state.update { it.copy(finished = true) }
     }
 }

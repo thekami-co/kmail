@@ -5,6 +5,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Animatable
+import kotlinx.coroutines.yield
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -170,6 +171,12 @@ fun HomeScreen(
                 if (result == SnackbarResult.ActionPerformed) vm.undo(event.token)
             }
         }
+    }
+
+    // Archive or delete done inside the reader shows up here, with the same Undo.
+    LaunchedEffect(Unit) {
+        yield() // let the snackbar collector above start first
+        vm.takeReaderMoves()
     }
 
     val mailboxName = mailboxName(state)
