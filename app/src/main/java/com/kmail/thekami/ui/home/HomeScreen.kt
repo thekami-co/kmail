@@ -262,12 +262,6 @@ fun HomeScreen(
                 label = "sync-alpha",
             )
             Column(Modifier.padding(padding).fillMaxSize()) {
-                // Every sync, automatic or not, shows this thin bar. It fades in and out and never moves the list.
-                Box(Modifier.fillMaxWidth().height(4.dp)) {
-                    if (syncAlpha > 0.01f) {
-                        LinearProgressIndicator(Modifier.fillMaxWidth().alpha(syncAlpha))
-                    }
-                }
                 state.error?.let { error ->
                     Banner(stringResource(R.string.home_sync_error, stringResource(error.messageRes())), null)
                 }

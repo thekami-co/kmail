@@ -209,9 +209,8 @@ fun HomeDrawer(
     val scheme = MaterialTheme.colorScheme
 
     ModalDrawerSheet(modifier = Modifier.width(300.dp)) {
-        Column(
-            Modifier.fillMaxHeight().verticalScroll(rememberScrollState()).padding(bottom = 16.dp),
-        ) {
+        Column(Modifier.fillMaxHeight()) {
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             DrawerBrand()
 
             if (active != null) {
@@ -245,7 +244,8 @@ fun HomeDrawer(
 
                 AnimatedVisibility(visible = switching) {
                     Column(Modifier.padding(top = 4.dp)) {
-                        state.sidebar.forEach { entry ->
+                        // The account in use is not offered again. Under All inboxes every account is offered.
+                        state.sidebar.filter { it.account.id != selectedAccountId }.forEach { entry ->
                             val isActive = entry.account.id == active.account.id
                             Row(
                                 Modifier
@@ -359,7 +359,8 @@ fun HomeDrawer(
                 selected = false,
                 onClick = onSettings,
             )
-            DrawerFooter()
+        }
+        DrawerFooter()
         }
     }
 }

@@ -119,7 +119,7 @@ private fun TitleRow(
         IconButton(onClick = onMenu, modifier = Modifier.align(Alignment.CenterStart)) {
             Icon(AppIcons.Menu, contentDescription = stringResource(R.string.home_open_menu))
         }
-        KmailWordmark(modifier = Modifier.align(Alignment.Center))
+        BrandName(modifier = Modifier.align(Alignment.Center))
         Row(Modifier.align(Alignment.CenterEnd), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onSearchOpen) {
                 Icon(AppIcons.Search, contentDescription = stringResource(R.string.home_top_search))
@@ -143,7 +143,9 @@ private fun TitleRow(
                     containerColor = scheme.surfaceContainerHigh,
                     modifier = Modifier.widthIn(min = 280.dp),
                 ) {
-                    state.sidebar.forEach { entry ->
+                    state.sidebar.filter { entry ->
+                        !(state.selection is MailboxSelection.Folder && entry.account.id == active?.account?.id)
+                    }.forEach { entry ->
                         val isActive = state.selection is MailboxSelection.Folder &&
                             entry.account.id == active?.account?.id
                         val unread = inboxUnread(entry.folders)
@@ -179,7 +181,7 @@ private fun TitleRow(
                             },
                         )
                     }
-                    if (state.sidebar.size > 1) {
+                    if (state.sidebar.size > 1 && state.selection != MailboxSelection.Unified) {
                         DropdownMenuItem(
                             text = { Text(stringResource(R.string.home_all_inboxes)) },
                             leadingIcon = { Icon(AppIcons.InboxAll, contentDescription = null) },
