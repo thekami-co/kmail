@@ -100,6 +100,7 @@ fun ComposeScreen(
     var showDiscard by remember { mutableStateOf(false) }
     var fromMenu by remember { mutableStateOf(false) }
     var moreMenu by remember { mutableStateOf(false) }
+    var showSchedule by remember { mutableStateOf(false) }
     var subjectFocused by remember { mutableStateOf(false) }
     var body by remember { mutableStateOf(TextFieldValue()) }
     val sentMessage = stringResource(R.string.compose_sent)
@@ -123,9 +124,25 @@ fun ComposeScreen(
     }
     LaunchedEffect(state.sent) {
         if (state.sent) {
-            Toast.makeText(context, sentMessage, Toast.LENGTH_SHORT).show()
+            val at = state.scheduledAt
+            val text = if (at == null) {
+                sentMessage
+            } else {
+                context.getString(
+                    R.string.compose_scheduled,
+                    android.text.format.DateUtils.formatDateTime(
+                        context, at,
+                        android.text.format.DateUtils.FORMAT_SHOW_DATE or android.text.format.DateUtils.FORMAT_SHOW_TIME,
+                    ),
+                )
+            }
+            Toast.makeText(context, text, Toast.LENGTH_LONG).show()
             onClose()
         }
+    }
+    // Switching to reply all or forward changes the text, so the editor takes it over again.
+    LaunchedEffect(state.mode) {
+        if (!state.loading) body = TextFieldValue(state.body, TextRange.Zero)
     }
     LaunchedEffect(state.closeRequested) { if (state.closeRequested) onClose() }
 
@@ -145,18 +162,7 @@ fun ComposeScreen(
         modifier = modifier,
         topBar = {
             TopAppBar(
-                title = {
-                    Text(
-                        stringResource(
-                            when (vm.mode) {
-                                "reply", "replyall" -> R.string.compose_reply
-                                "forward" -> R.string.compose_forward
-                                "draft" -> R.string.compose_draft
-                                else -> R.string.compose_new
-                            },
-                        ),
-                    )
-                },
+                title = { ModeTitle(state.mode, vm::switchMode) },
                 navigationIcon = {
                     IconButton(onClick = leave) {
                         Icon(AppIcons.Back, contentDescription = stringResource(R.string.reader_back))
@@ -165,6 +171,9 @@ fun ComposeScreen(
                 actions = {
                     IconButton(onClick = { attachLauncher.launch(arrayOf("*/*")) }) {
                         Icon(AppIcons.Attachment, contentDescription = stringResource(R.string.compose_attach))
+                    }
+                    IconButton(onClick = { showSchedule = true }, enabled = canSend) {
+                        Icon(AppIcons.Schedule, contentDescription = stringResource(R.string.compose_schedule))
                     }
                     Button(
                         onClick = vm::send,
@@ -368,6 +377,16 @@ fun ComposeScreen(
         }
     }
 
+    if (showSchedule) {
+        ScheduleDialog(
+            onDismiss = { showSchedule = false },
+            onPick = { at ->
+                showSchedule = false
+                vm.schedule(at)
+            },
+        )
+    }
+
     if (showDiscard) {
         AlertDialog(
             onDismissRequest = { showDiscard = false },
@@ -512,18 +531,14 @@ private fun RecipientRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         FieldLabel(labelRes)
-        FlatInput(
+        RecipientChips(
             value = value,
             onChange = onChange,
-            modifier = Modifier.weight(1f).onFocusChanged {
-                focused = it.isFocused
-                if (it.isFocused) onFocus()
+            modifier = Modifier.weight(1f),
+            onFocusChange = { isFocused ->
+                focused = isFocused
+                if (isFocused) onFocus()
             },
-            keyboardOptions = KeyboardOptions(
-                capitalization = KeyboardCapitalization.None,
-                autoCorrectEnabled = false,
-                keyboardType = KeyboardType.Email,
-            ),
         )
         trailing()
     }

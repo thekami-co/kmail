@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="compose_mode_reply_all">Reply all</string>
+    <string name="compose_recipient_remove">Remove</string>
+    <string name="compose_schedule">Schedule send</string>
+    <string name="compose_scheduled">Scheduled for %1$s</string>
+    <string name="schedule_title">Schedule send</string>
+    <string name="schedule_in_hour">In 1 hour</string>
+    <string name="schedule_tomorrow">Tomorrow morning</string>
+    <string name="schedule_monday">Monday morning</string>
+    <string name="schedule_custom">Pick date and time</string>
+    <string name="schedule_next">Next</string>
+    <string name="schedule_back">Back</string>
+    <string name="schedule_confirm">Schedule</string>
+    <string name="schedule_note">Kmail sends it at that time. Your phone must be on and online then.</string>
+    <string name="scheduled_channel">Scheduled mail</string>
+    <string name="scheduled_failed_title">Scheduled mail was not sent</string>
+    <string name="scheduled_failed_text">Kmail could not send a scheduled message. Open Kmail and write it again.</string>
+</resources>

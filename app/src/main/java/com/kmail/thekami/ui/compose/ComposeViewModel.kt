@@ -14,6 +14,7 @@ import com.kmail.thekami.data.contacts.ContactSuggester
 import com.kmail.thekami.data.contacts.RecentRecipients
 import com.kmail.thekami.data.contacts.Suggestion
 import com.kmail.thekami.data.drafts.DraftStore
+import com.kmail.thekami.data.outbox.ScheduledSends
 import com.kmail.thekami.sync.SyncPrefs
 import com.kmail.thekami.data.prefs.SignatureStore
 import com.kmail.thekami.data.repo.AccountRepository
@@ -63,6 +64,10 @@ sealed interface ComposeError {
 }
 
 data class ComposeUiState(
+    /** new, reply, replyall, forward or draft. A reply can be switched to reply all or forward. */
+    val mode: String = "new",
+    /** Set when the message was scheduled instead of sent. */
+    val scheduledAt: Long? = null,
     val accounts: List<Account> = emptyList(),
     val fromId: String? = null,
     val to: String = "",
@@ -104,6 +109,7 @@ class ComposeViewModel @Inject constructor(
     private val contactSuggester: ContactSuggester,
     private val recentRecipients: RecentRecipients,
     private val syncPrefs: SyncPrefs,
+    private val scheduledSends: ScheduledSends,
 ) : ViewModel() {
 
     val mode: String = savedStateHandle["mode"] ?: "new"
@@ -139,6 +145,7 @@ class ComposeViewModel @Inject constructor(
             references = saved.references
             val savedFrom = saved.accountId?.takeIf { id -> accounts.any { it.id == id } } ?: accounts.firstOrNull()?.id
             _state.value = ComposeUiState(
+                mode = mode,
                 accounts = accounts,
                 fromId = savedFrom,
                 to = saved.to,
@@ -172,8 +179,9 @@ class ComposeViewModel @Inject constructor(
                 } else {
                     ReplyBuilder.reply(parsed, own, mode == "replyall", quoteHeader(parsed))
                 }
-                to = draft.to.joinToString(", ")
-                cc = draft.cc.joinToString(", ")
+                // A trailing comma makes each address a chip right away.
+                to = draft.to.joinToString("") { "$it, " }
+                cc = draft.cc.joinToString("") { "$it, " }
                 subject = draft.subject
                 quote = draft.body
                 inReplyTo = draft.inReplyTo
@@ -183,12 +191,13 @@ class ComposeViewModel @Inject constructor(
                 subject = ReplyBuilder.forwardSubject(source.subject)
             } else {
                 // Offline fallback: the cached header is enough to address a reply.
-                to = source.fromAddress
+                to = source.fromAddress + ", "
                 subject = ReplyBuilder.replySubject(source.subject)
             }
         }
 
         _state.value = ComposeUiState(
+            mode = mode,
             accounts = accounts,
             fromId = fromId,
             to = to,
@@ -269,6 +278,43 @@ class ComposeViewModel @Inject constructor(
     fun onSubject(value: String) = edit { it.copy(subject = value) }
     fun onBody(value: String) = edit { it.copy(body = value) }
     fun removeQuote() = edit { it.copy(quote = "") }
+
+    /** Switches a reply to reply all or forward, and back, and keeps what was typed. */
+    fun switchMode(newMode: String) {
+        val current = _state.value
+        if (newMode == current.mode || sourceId < 0) return
+        viewModelScope.launch {
+            val source = messageDao.getById(sourceId) ?: return@launch
+            val own = current.accounts.firstOrNull { it.id == current.fromId }?.emailAddress.orEmpty()
+            val parsed = loadParsed(source) ?: return@launch
+            val draft = if (newMode == "forward") {
+                ReplyBuilder.forward(parsed, forwardHeader(parsed))
+            } else {
+                ReplyBuilder.reply(parsed, own, newMode == "replyall", quoteHeader(parsed))
+            }
+            inReplyTo = draft.inReplyTo
+            references = draft.references
+            edit {
+                val forward = newMode == "forward"
+                it.copy(
+                    mode = newMode,
+                    to = draft.to.joinToString("") { a -> "$a, " },
+                    cc = draft.cc.joinToString("") { a -> "$a, " },
+                    showCcBcc = draft.cc.isNotEmpty() || it.showCcBcc,
+                    subject = draft.subject,
+                    body = if (forward) ComposeBody.withQuote(it.body, draft.body) else it.body,
+                    quote = if (forward) "" else draft.body,
+                    attachments = if (forward) {
+                        it.attachments + draft.attachments
+                            .map { a -> ComposeAttachment(a.fileName, a.mimeType, a.bytes) }
+                            .filter { n -> it.attachments.none { e -> e.name == n.name } }
+                    } else {
+                        it.attachments
+                    },
+                )
+            }
+        }
+    }
     fun showCcBcc() = _state.update { it.copy(showCcBcc = true) }
     fun removeAttachment(attachment: ComposeAttachment) =
         edit { s -> s.copy(attachments = s.attachments.filterNot { it === attachment }) }
@@ -388,7 +434,12 @@ class ComposeViewModel @Inject constructor(
 
     // ---- send ----
 
-    fun send() {
+    fun send() = deliver(null)
+
+    /** Sends later: the message is kept on the phone and a background job sends it at [atMillis]. */
+    fun schedule(atMillis: Long) = deliver(atMillis)
+
+    private fun deliver(scheduleAt: Long?) {
         val s = _state.value
         if (s.sending || s.loading) return
         val to = Recipients.parse(s.to)
@@ -439,6 +490,14 @@ class ComposeViewModel @Inject constructor(
                 )
             }
             val recipients = (to.valid + cc.valid + bcc.valid).distinct()
+            if (scheduleAt != null) {
+                scheduledSends.schedule(account.id, account.emailAddress, recipients, raw, scheduleAt)
+                finished = true
+                recentRecipients.add(recipients)
+                draftStore.deleteDetached(draftId)
+                _state.update { it.copy(sending = false, sent = true, dirty = false, scheduledAt = scheduleAt) }
+                return@launch
+            }
             when (val r = provider.send(raw, account.emailAddress, recipients)) {
                 is MailResult.Failure -> fail(ComposeError.SendFailed(r.error))
                 is MailResult.Success -> {

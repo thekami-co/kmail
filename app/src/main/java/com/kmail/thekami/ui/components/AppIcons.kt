@@ -38,6 +38,7 @@ import androidx.compose.material.icons.outlined.PictureAsPdf
 import androidx.compose.material.icons.outlined.QrCode2
 import androidx.compose.material.icons.outlined.QrCodeScanner
 import androidx.compose.material.icons.outlined.Report
+import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material.icons.outlined.Sync
@@ -94,6 +95,7 @@ object AppIcons {
     val FolderOpen: ImageVector get() = Icons.Outlined.FolderOpen
     val FolderZip: ImageVector get() = Icons.Outlined.FolderZip
     val Spam: ImageVector get() = Icons.Outlined.Report
+    val Schedule: ImageVector get() = Icons.Outlined.Schedule
     val AddAccount: ImageVector get() = Icons.Outlined.PersonAdd
     val Image: ImageVector get() = Icons.Outlined.Image
     val FilePdf: ImageVector get() = Icons.Outlined.PictureAsPdf

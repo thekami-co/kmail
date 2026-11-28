@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="compose_mode_reply_all">সবাইকে রিপ্লাই</string>
+    <string name="compose_recipient_remove">সরান</string>
+    <string name="compose_schedule">পরে পাঠান</string>
+    <string name="compose_scheduled">%1$s-এ পাঠানো হবে</string>
+    <string name="schedule_title">পরে পাঠান</string>
+    <string name="schedule_in_hour">১ ঘণ্টা পরে</string>
+    <string name="schedule_tomorrow">আগামীকাল সকালে</string>
+    <string name="schedule_monday">সোমবার সকালে</string>
+    <string name="schedule_custom">তারিখ ও সময় বেছে নিন</string>
+    <string name="schedule_next">পরের ধাপ</string>
+    <string name="schedule_back">ফিরে যান</string>
+    <string name="schedule_confirm">নির্ধারণ করুন</string>
+    <string name="schedule_note">Kmail ওই সময়ে পাঠাবে। তখন আপনার ফোন চালু ও অনলাইনে থাকতে হবে।</string>
+    <string name="scheduled_channel">নির্ধারিত মেইল</string>
+    <string name="scheduled_failed_title">নির্ধারিত মেইল পাঠানো যায়নি</string>
+    <string name="scheduled_failed_text">Kmail একটি নির্ধারিত মেইল পাঠাতে পারেনি। Kmail খুলে আবার লিখুন।</string>
+</resources>
