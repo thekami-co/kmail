@@ -4,6 +4,8 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.content.ComponentName
+import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
@@ -124,6 +126,12 @@ class GmailFastService : Service() {
     }
 }
 
+/** False in the Google Play build, where the service is not part of the app. */
+fun fastGmailSupported(context: Context): Boolean = runCatching {
+    context.packageManager.getServiceInfo(ComponentName(context, GmailFastService::class.java), 0)
+    true
+}.getOrDefault(false)
+
 /**
  * Put once in the main content. While the app is on screen it starts the service when a Gmail account
  * exists and the switch is on, and stops it when not. Android only lets a foreground service start
@@ -132,6 +140,7 @@ class GmailFastService : Service() {
 @Composable
 fun FastGmailHost() {
     val context = LocalContext.current.applicationContext
+    if (!fastGmailSupported(context)) return
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {

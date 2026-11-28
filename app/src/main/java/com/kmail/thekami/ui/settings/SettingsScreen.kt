@@ -298,7 +298,7 @@ fun SettingsScreen(
                             vm::setHideContent,
                             enabled = sync.notifications,
                         )
-                        if (accounts.orEmpty().any { it.provider == com.kmail.thekami.domain.model.AccountProvider.GMAIL }) {
+                        if (accounts.orEmpty().any { it.provider == com.kmail.thekami.domain.model.AccountProvider.GMAIL } && com.kmail.thekami.sync.fastGmailSupported(androidx.compose.ui.platform.LocalContext.current)) {
                             HorizontalDivider(Modifier.padding(vertical = 8.dp))
                             SwitchRow(
                                 R.string.settings_fast_gmail,

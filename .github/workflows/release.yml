@@ -120,7 +120,7 @@ jobs:
           gradle --no-daemon --stacktrace \
             testDebugUnitTest \
             assembleRelease \
-            bundleRelease
+            bundlePlay
 
       - name: Verify APK signature
         run: |
@@ -139,7 +139,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: kmail-v${{ steps.version.outputs.name }}-aab
-          path: app/build/outputs/bundle/release/*.aab
+          path: app/build/outputs/bundle/play/*.aab
           if-no-files-found: error
           retention-days: 30
 
@@ -153,7 +153,7 @@ jobs:
           set -euo pipefail
 
           APK=$(find app/build/outputs/apk/release -maxdepth 1 -name '*.apk' -type f | head -1)
-          AAB=$(find app/build/outputs/bundle/release -maxdepth 1 -name '*.aab' -type f | head -1)
+          AAB=$(find app/build/outputs/bundle/play -maxdepth 1 -name '*.aab' -type f | head -1)
 
           test -n "$APK" || { echo "APK not found"; exit 1; }
           test -n "$AAB" || { echo "AAB not found"; exit 1; }

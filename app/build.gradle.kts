@@ -54,6 +54,12 @@ android {
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = signingConfigs.findByName("release")
         }
+        // The build uploaded to Google Play. Same as release, but src/play/AndroidManifest.xml takes out
+        // the foreground service, so Play does not ask for a foreground service declaration and video.
+        create("play") {
+            initWith(getByName("release"))
+            matchingFallbacks += "release"
+        }
     }
 
     // Angus Mail ships duplicate license files.
