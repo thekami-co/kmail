@@ -98,6 +98,7 @@ class SettingsViewModel @Inject constructor(
 
     fun setNotifications(on: Boolean) = syncPrefs.update { it.copy(notifications = on) }
     fun setHideContent(on: Boolean) = syncPrefs.update { it.copy(hideContent = on) }
+    fun setFastGmail(on: Boolean) = syncPrefs.update { it.copy(fastGmail = on) }
 
     // ---- app lock ----
 

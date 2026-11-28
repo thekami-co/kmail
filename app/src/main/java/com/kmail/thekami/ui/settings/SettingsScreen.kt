@@ -298,6 +298,28 @@ fun SettingsScreen(
                             vm::setHideContent,
                             enabled = sync.notifications,
                         )
+                        if (accounts.orEmpty().any { it.provider == com.kmail.thekami.domain.model.AccountProvider.GMAIL }) {
+                            HorizontalDivider(Modifier.padding(vertical = 8.dp))
+                            SwitchRow(
+                                R.string.settings_fast_gmail,
+                                R.string.settings_fast_gmail_desc,
+                                sync.fastGmail,
+                                vm::setFastGmail,
+                                enabled = sync.notifications,
+                            )
+                            val batteryContext = androidx.compose.ui.platform.LocalContext.current
+                            ActionRow(
+                                stringResource(R.string.settings_battery),
+                                stringResource(R.string.settings_battery_desc),
+                                stringResource(R.string.settings_battery_open),
+                                onAction = {
+                                    batteryContext.startActivity(
+                                        android.content.Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+                                            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+                                    )
+                                },
+                            )
+                        }
                     }
 
                     SettingsPage.Privacy.name -> {

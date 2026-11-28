@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fast_channel_name">Fast Gmail checking</string>
+    <string name="fast_notification_title">Kmail is checking Gmail</string>
+    <string name="fast_notification_text">New Gmail mail is notified within about a minute.</string>
+    <string name="settings_fast_gmail">Fast Gmail notifications</string>
+    <string name="settings_fast_gmail_desc">Checks Gmail about every minute so sign-in codes and replies arrive quickly. Android shows a small notification while this runs. Mail on your own domain is not affected.</string>
+    <string name="settings_battery">Battery settings</string>
+    <string name="settings_battery_desc">Set Kmail to \u201cNot optimized\u201d, or Android may pause the checks when the phone is idle.</string>
+    <string name="settings_battery_open">Open</string>
+</resources>
