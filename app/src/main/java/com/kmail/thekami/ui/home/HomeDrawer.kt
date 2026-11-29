@@ -191,6 +191,7 @@ fun HomeDrawer(
     state: HomeUiState,
     onSelect: (MailboxSelection) -> Unit,
     onDrafts: () -> Unit,
+    onContacts: () -> Unit,
     onSettings: () -> Unit,
     onAddAccount: () -> Unit,
 ) {
@@ -354,10 +355,37 @@ fun HomeDrawer(
                 onClick = onDrafts,
             )
             DrawerItem(
+                icon = AppIcons.Contacts,
+                label = stringResource(R.string.sidebar_contacts),
+                selected = false,
+                onClick = onContacts,
+            )
+            DrawerItem(
                 icon = AppIcons.Settings,
                 label = stringResource(R.string.home_settings),
                 selected = false,
                 onClick = onSettings,
+            )
+            val referContext = androidx.compose.ui.platform.LocalContext.current
+            DrawerItem(
+                icon = AppIcons.Share,
+                label = stringResource(R.string.sidebar_refer),
+                selected = false,
+                onClick = {
+                    val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(
+                            android.content.Intent.EXTRA_TEXT,
+                            referContext.getString(R.string.refer_message, com.kmail.thekami.ui.support.GITHUB_URL),
+                        )
+                    }
+                    val chooser = android.content.Intent.createChooser(send, referContext.getString(R.string.refer_chooser))
+                        .putExtra(
+                            android.content.Intent.EXTRA_EXCLUDE_COMPONENTS,
+                            arrayOf(android.content.ComponentName(referContext, com.kmail.thekami.MainActivity::class.java)),
+                        )
+                    runCatching { referContext.startActivity(chooser) }
+                },
             )
         }
         DrawerFooter()

@@ -15,6 +15,7 @@ import com.kmail.thekami.data.contacts.RecentRecipients
 import com.kmail.thekami.data.contacts.Suggestion
 import com.kmail.thekami.data.drafts.DraftStore
 import com.kmail.thekami.data.outbox.ScheduledSends
+import com.kmail.thekami.data.share.IncomingShare
 import com.kmail.thekami.sync.SyncPrefs
 import com.kmail.thekami.data.prefs.SignatureStore
 import com.kmail.thekami.data.repo.AccountRepository
@@ -110,6 +111,7 @@ class ComposeViewModel @Inject constructor(
     private val recentRecipients: RecentRecipients,
     private val syncPrefs: SyncPrefs,
     private val scheduledSends: ScheduledSends,
+    private val incomingShare: IncomingShare,
 ) : ViewModel() {
 
     val mode: String = savedStateHandle["mode"] ?: "new"
@@ -167,6 +169,25 @@ class ComposeViewModel @Inject constructor(
         var subject = ""
         var quote = ""
         var attachments = emptyList<ComposeAttachment>()
+        var shareText = ""
+
+        // Shared from another app, a mailto: link or a picked contact.
+        if (mode == "share") {
+            incomingShare.take()?.let { share ->
+                to = share.to.joinToString("") { "$it, " }
+                cc = share.cc.joinToString("") { "$it, " }
+                subject = share.subject
+                shareText = share.text
+                var total = 0L
+                val list = mutableListOf<ComposeAttachment>()
+                for (uri in share.uris) {
+                    val loaded = withContext(Dispatchers.IO) { readUri(uri, MAX_ATTACHMENT_BYTES - total) } ?: continue
+                    total += loaded.bytes.size
+                    list += loaded
+                }
+                attachments = list
+            }
+        }
 
         val source = if (mode == "reply" || mode == "replyall" || mode == "forward") messageDao.getById(sourceId) else null
         if (source != null) {
@@ -205,7 +226,7 @@ class ComposeViewModel @Inject constructor(
             showCcBcc = cc.isNotBlank(),
             subject = subject,
             // A reply keeps its quote apart. A forward has the forwarded text written in, so it can be edited.
-            body = if (mode == "forward") ComposeBody.start(quote) else "",
+            body = if (mode == "forward") ComposeBody.start(quote) else shareText,
             quote = if (mode == "forward") "" else quote,
             signatureHtml = signatureStore.htmlFor(fromId),
             attachments = attachments,

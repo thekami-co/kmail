@@ -1,6 +1,8 @@
 package com.kmail.thekami
 
+import android.content.Intent
 import android.os.Bundle
+import com.kmail.thekami.data.share.IncomingShare
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -34,9 +36,12 @@ class MainActivity : AppCompatActivity() {
     @Inject lateinit var lockManager: AppLockManager
     @Inject lateinit var lockStore: AppLockStore
     @Inject lateinit var appearanceStore: AppearanceStore
+    @Inject lateinit var incomingShare: IncomingShare
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // A message handed over by another app is written once, not again after a rotation.
+        if (savedInstanceState == null) incomingShare.offerFrom(intent)
         enableEdgeToEdge()
         setContent {
             val appearance by appearanceStore.state.collectAsStateWithLifecycle()
@@ -90,6 +95,12 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        incomingShare.offerFrom(intent)
     }
 
     override fun onStart() {

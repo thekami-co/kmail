@@ -113,6 +113,7 @@ fun HomeScreen(
     onCompose: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenDrafts: () -> Unit,
+    onOpenContacts: () -> Unit,
     modifier: Modifier = Modifier,
     vm: HomeViewModel = hiltViewModel(),
 ) {
@@ -198,6 +199,7 @@ fun HomeScreen(
                     scope.launch { drawerState.close() }
                 },
                 onDrafts = { scope.launch { drawerState.close() }; onOpenDrafts() },
+                onContacts = { scope.launch { drawerState.close() }; onOpenContacts() },
                 onSettings = { scope.launch { drawerState.close() }; onOpenSettings() },
                 onAddAccount = { scope.launch { drawerState.close() }; onAddAccount() },
             )

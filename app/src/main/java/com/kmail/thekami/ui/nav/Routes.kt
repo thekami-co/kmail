@@ -12,6 +12,7 @@ object Routes {
     const val CONNECTED = "connected"
     const val SETTINGS = "settings"
     const val DRAFTS = "drafts"
+    const val CONTACTS = "contacts"
     const val READER = "reader/{messageId}"
     const val COMPOSE = "compose/{mode}/{messageId}?draft={draft}"
 

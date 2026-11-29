@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sidebar_contacts">Contacts</string>
+    <string name="sidebar_refer">Refer a friend</string>
+    <string name="refer_chooser">Share Kmail</string>
+    <string name="refer_message">I use Kmail, a private mail app for any email account, with fast Gmail alerts. Get it here: %1$s</string>
+    <string name="contacts_title">Contacts</string>
+    <string name="contacts_search">Search contacts</string>
+    <string name="contacts_add">Add contact</string>
+    <string name="contacts_allow_title">See your phone contacts</string>
+    <string name="contacts_allow_desc">Kmail suggests people from your phone while you write. Nothing leaves your phone.</string>
+    <string name="contacts_allow">Allow</string>
+    <string name="contacts_empty">No contacts found</string>
+</resources>

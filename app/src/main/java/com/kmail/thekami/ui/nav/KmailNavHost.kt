@@ -34,6 +34,8 @@ import com.kmail.thekami.ui.components.LoadingState
 import com.kmail.thekami.ui.home.HomeScreen
 import com.kmail.thekami.ui.drafts.DraftsScreen
 import com.kmail.thekami.ui.settings.SettingsScreen
+import com.kmail.thekami.data.share.isShareIntent
+import com.kmail.thekami.ui.contacts.ContactsScreen
 import com.kmail.thekami.ui.compose.ComposeScreen
 import com.kmail.thekami.ui.reader.ReaderScreen
 import androidx.navigation.NavType
@@ -65,6 +67,12 @@ fun KmailNavHost(
     }
 
     val reduceMotion = rememberReducedMotion()
+    // Shared from another app, a mailto: link or a picked contact: open the composer for it.
+    val shareVm: ShareViewModel = hiltViewModel()
+    val pendingShare by shareVm.pending.collectAsStateWithLifecycle()
+    LaunchedEffect(pendingShare) {
+        if (pendingShare != null && startRoute == Routes.HOME) navController.navigate(Routes.compose("share", -1L))
+    }
     NavHost(
         navController = navController,
         startDestination = if (startRoute == Routes.WELCOME) Routes.CREDENTIALS else startRoute,
@@ -219,7 +227,12 @@ fun KmailNavHost(
                 navArgument("draft") { type = NavType.StringType; nullable = true; defaultValue = null },
             ),
         ) {
-            ComposeScreen(onClose = { navController.popBackStack() })
+            val shareActivity = LocalContext.current as? android.app.Activity
+            ComposeScreen(onClose = {
+                navController.popBackStack()
+                // Opened from another app's share sheet: go back to that app when done.
+                if (shareActivity?.intent?.let { isShareIntent(it) } == true) shareActivity.finish()
+            })
         }
 
         composable(Routes.SETTINGS) {
@@ -245,6 +258,13 @@ fun KmailNavHost(
             )
         }
 
+        composable(Routes.CONTACTS) {
+            ContactsScreen(
+                onBack = { navController.popBackStack() },
+                onCompose = shareVm::composeTo,
+            )
+        }
+
         composable(Routes.HOME) {
             val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
             val homeContext = LocalContext.current
@@ -261,6 +281,7 @@ fun KmailNavHost(
                 onCompose = { navController.navigate(Routes.compose("new", -1L)) },
                 onOpenSettings = { navController.navigate(Routes.SETTINGS) },
                 onOpenDrafts = { navController.navigate(Routes.DRAFTS) },
+                onOpenContacts = { navController.navigate(Routes.CONTACTS) },
                 onAddAccount = {
                     vm.startNewAccount()
                     navController.navigate(Routes.CREDENTIALS)

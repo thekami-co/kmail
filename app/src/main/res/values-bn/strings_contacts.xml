@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sidebar_contacts">কন্টাক্টস</string>
+    <string name="sidebar_refer">বন্ধুকে জানান</string>
+    <string name="refer_chooser">Kmail শেয়ার করুন</string>
+    <string name="refer_message">আমি Kmail ব্যবহার করি, যেকোনো ইমেইল অ্যাকাউন্টের জন্য একটি প্রাইভেট মেইল অ্যাপ, দ্রুত Gmail অ্যালার্টসহ। এখান থেকে নিন: %1$s</string>
+    <string name="contacts_title">কন্টাক্টস</string>
+    <string name="contacts_search">কন্টাক্ট খুঁজুন</string>
+    <string name="contacts_add">কন্টাক্ট যোগ করুন</string>
+    <string name="contacts_allow_title">ফোনের কন্টাক্ট দেখুন</string>
+    <string name="contacts_allow_desc">লেখার সময় Kmail আপনার ফোন থেকে মানুষের নাম সাজেস্ট করে। কিছুই ফোনের বাইরে যায় না।</string>
+    <string name="contacts_allow">অনুমতি দিন</string>
+    <string name="contacts_empty">কোনো কন্টাক্ট পাওয়া যায়নি</string>
+</resources>
