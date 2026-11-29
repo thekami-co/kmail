@@ -58,6 +58,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -155,6 +157,9 @@ fun ComposeScreen(
         onClose()
     }
     BackHandler(enabled = state.sending) { }
+    // While the message is on its way nothing can be typed, so nothing typed can be lost.
+    val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
+    LaunchedEffect(state.sending) { if (state.sending) focusManager.clearFocus() }
     DisposableEffect(Unit) { onDispose { vm.leave() } }
     val canSend = !state.sending && !state.loading
 
@@ -164,7 +169,7 @@ fun ComposeScreen(
             TopAppBar(
                 title = { ModeTitle(state.mode, vm::switchMode) },
                 navigationIcon = {
-                    IconButton(onClick = leave) {
+                    IconButton(onClick = leave, enabled = !state.sending) {
                         Icon(AppIcons.Back, contentDescription = stringResource(R.string.reader_back))
                     }
                 },
@@ -175,26 +180,16 @@ fun ComposeScreen(
                     IconButton(onClick = { showSchedule = true }, enabled = canSend) {
                         Icon(AppIcons.Schedule, contentDescription = stringResource(R.string.compose_schedule))
                     }
-                    Button(
-                        onClick = vm::send,
-                        enabled = canSend,
-                        shape = CircleShape,
-                        contentPadding = PaddingValues(horizontal = 16.dp),
-                        modifier = Modifier.height(36.dp),
-                    ) {
-                        AnimatedContent(targetState = state.sending, label = "send-icon") { sending ->
-                            if (sending) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.size(16.dp),
-                                    strokeWidth = 2.dp,
-                                    color = LocalContentColor.current,
-                                )
+                    IconButton(onClick = vm::send, enabled = canSend) {
+                        Icon(
+                            AppIcons.Send,
+                            contentDescription = stringResource(R.string.compose_send),
+                            tint = if (canSend) {
+                                MaterialTheme.colorScheme.primary
                             } else {
-                                Icon(AppIcons.Send, contentDescription = null, modifier = Modifier.size(18.dp))
-                            }
-                        }
-                        Spacer(Modifier.width(8.dp))
-                        Text(stringResource(R.string.compose_send))
+                                MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+                            },
+                        )
                     }
                     Box {
                         IconButton(onClick = { moreMenu = true }) {
@@ -220,11 +215,21 @@ fun ComposeScreen(
                 .imePadding()
                 .fillMaxSize()
                 .graphicsLayer { this.alpha = appear }
+                .then(
+                    if (state.sending) {
+                        Modifier.pointerInput(Unit) {
+                            awaitPointerEventScope {
+                                while (true) {
+                                    awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
+                                }
+                            }
+                        }
+                    } else {
+                        Modifier
+                    },
+                )
                 .verticalScroll(rememberScrollState()),
         ) {
-            if (state.sending) {
-                LinearProgressIndicator(Modifier.fillMaxWidth())
-            }
             state.error?.let { error ->
                 val text = when (error) {
                     ComposeError.NoRecipient -> stringResource(R.string.compose_error_no_recipient)

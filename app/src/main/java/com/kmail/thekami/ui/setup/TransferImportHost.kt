@@ -7,7 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.LinearProgressIndicator
+import com.kmail.thekami.ui.components.KmailSpinner
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -105,7 +105,7 @@ private fun ProgressDialog(state: ImportUiState.Importing) {
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(stringResource(R.string.import_progress, state.index, state.total, state.email))
-                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                KmailSpinner()
             }
         },
         confirmButton = {},

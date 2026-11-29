@@ -14,7 +14,11 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.res.stringResource
@@ -62,7 +66,8 @@ fun KmailNavHost(
 
     val start by appStart.startRoute.collectAsStateWithLifecycle()
     val startRoute = start ?: run {
-        LoadingState(message = stringResource(R.string.loading_generic))
+        // The first screen is known within a blink, so show only the background, no spinner.
+        Box(Modifier.fillMaxSize())
         return
     }
 
@@ -227,11 +232,21 @@ fun KmailNavHost(
                 navArgument("draft") { type = NavType.StringType; nullable = true; defaultValue = null },
             ),
         ) {
+            val entry = it
             val shareActivity = LocalContext.current as? android.app.Activity
+            // Only a composer that was opened by another app goes back to that app when it closes.
+            val fromShare = remember { entry.arguments?.getString("mode") == "share" && shareVm.fromShare() }
+            BackHandler(enabled = fromShare) {
+                shareVm.clearFromShare()
+                navController.popBackStack()
+                shareActivity?.finish()
+            }
             ComposeScreen(onClose = {
                 navController.popBackStack()
-                // Opened from another app's share sheet: go back to that app when done.
-                if (shareActivity?.intent?.let { isShareIntent(it) } == true) shareActivity.finish()
+                if (fromShare) {
+                    shareVm.clearFromShare()
+                    shareActivity?.finish()
+                }
             })
         }
 

@@ -39,3 +39,6 @@ keystore.properties
 
 # Icon conversion work (SVG sources and agent prompt), not part of the app
 .icon-work/
+.txt
+BUGS.txt
+

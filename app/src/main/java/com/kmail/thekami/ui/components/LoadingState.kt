@@ -1,6 +1,5 @@
 package com.kmail.thekami.ui.components
 
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -13,7 +12,7 @@ fun LoadingState(
     modifier: Modifier = Modifier,
 ) {
     StateLayout(modifier) {
-        CircularProgressIndicator()
+        KmailSpinner()
         Text(
             text = message,
             style = MaterialTheme.typography.bodyMedium,

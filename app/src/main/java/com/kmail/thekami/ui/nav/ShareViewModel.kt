@@ -14,4 +14,10 @@ class ShareViewModel @Inject constructor(
     val pending: StateFlow<IncomingShare.Request?> = share.pending
 
     fun composeTo(address: String) = share.offer(IncomingShare.Request(to = listOf(address)))
+
+    fun fromShare(): Boolean = share.finishOnClose
+
+    fun clearFromShare() {
+        share.finishOnClose = false
+    }
 }

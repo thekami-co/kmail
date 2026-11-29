@@ -34,12 +34,20 @@ class IncomingShare @Inject constructor() {
     private val _pending = MutableStateFlow<Request?>(null)
     val pending: StateFlow<Request?> = _pending.asStateFlow()
 
+    /** True while a composer opened by another app is wanted: closing it returns to that app. */
+    @Volatile
+    var finishOnClose: Boolean = false
+
     fun offer(request: Request) {
+        finishOnClose = false
         _pending.value = request
     }
 
     fun offerFrom(intent: Intent?) {
-        fromIntent(intent)?.let { _pending.value = it }
+        fromIntent(intent)?.let {
+            finishOnClose = true
+            _pending.value = it
+        }
     }
 
     fun take(): Request? = _pending.value.also { _pending.value = null }
