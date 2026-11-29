@@ -1,143 +1,868 @@
 package com.kmail.thekami.ui.components
 
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Reply
-import androidx.compose.material.icons.automirrored.outlined.ReplyAll
-import androidx.compose.material.icons.automirrored.outlined.Send
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.automirrored.rounded.OpenInNew
-import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.AllInbox
-import androidx.compose.material.icons.outlined.AlternateEmail
-import androidx.compose.material.icons.outlined.Archive
-import androidx.compose.material.icons.outlined.AttachFile
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.Description
-import androidx.compose.material.icons.outlined.Dns
-import androidx.compose.material.icons.outlined.Download
-import androidx.compose.material.icons.outlined.Drafts
-import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.EditNote
-import androidx.compose.material.icons.outlined.Fingerprint
-import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.FolderOpen
-import androidx.compose.material.icons.outlined.FolderZip
-import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Inbox
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.InsertDriveFile
-import androidx.compose.material.icons.outlined.Language
-import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Mail
-import androidx.compose.material.icons.outlined.MarkEmailUnread
-import androidx.compose.material.icons.outlined.Palette
-import androidx.compose.material.icons.outlined.Person
-import androidx.compose.material.icons.outlined.PersonAdd
-import androidx.compose.material.icons.outlined.PictureAsPdf
-import androidx.compose.material.icons.outlined.QrCode2
-import androidx.compose.material.icons.outlined.QrCodeScanner
-import androidx.compose.material.icons.outlined.Report
-import androidx.compose.material.icons.outlined.Contacts
-import androidx.compose.material.icons.outlined.Schedule
-import androidx.compose.material.icons.outlined.Share
-import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.outlined.StarBorder
-import androidx.compose.material.icons.outlined.Sync
-import androidx.compose.material.icons.outlined.Visibility
-import androidx.compose.material.icons.outlined.VisibilityOff
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material.icons.rounded.KeyboardArrowUp
-import androidx.compose.material.icons.rounded.Menu
-import androidx.compose.material.icons.rounded.MoreVert
-import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.Star
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.unit.dp
 
+private fun hugeIcon(
+    name: String,
+    mirror: Boolean = false,
+    build: ImageVector.Builder.() -> Unit,
+): ImageVector = ImageVector.Builder(
+    name = name,
+    defaultWidth = 24.dp,
+    defaultHeight = 24.dp,
+    viewportWidth = 24f,
+    viewportHeight = 24f,
+    autoMirror = mirror,
+).apply(build).build()
+
+private fun ImageVector.Builder.line(
+    d: String,
+    width: Float = 1.5f,
+    fillType: PathFillType = PathFillType.NonZero,
+) {
+    addPath(
+        pathData = addPathNodes(d),
+        pathFillType = fillType,
+        fill = null,
+        stroke = SolidColor(Color.Black),
+        strokeLineWidth = width,
+        strokeLineCap = StrokeCap.Round,
+        strokeLineJoin = StrokeJoin.Round,
+    )
+}
+
+private fun ImageVector.Builder.filled(d: String) {
+    addPath(
+        pathData = addPathNodes(d),
+        fill = SolidColor(Color.Black),
+        stroke = SolidColor(Color.Black),
+        strokeLineWidth = 1.5f,
+        strokeLineCap = StrokeCap.Round,
+        strokeLineJoin = StrokeJoin.Round,
+    )
+}
+
 /**
  * Every icon in the app, in one place. To change an icon, change its line here.
  *
- * Icons are Material Symbols (Apache 2.0): outlined for content, rounded for arrows and controls.
- * Back, chevron, send, reply and open-in-new flip in right-to-left languages.
+ * Icons are Hugeicons (Stroke Rounded): 24x24 with 1.5 round strokes, built as plain ImageVectors.
+ * Back, chevrons, send, reply, forward and open-in-new flip in right-to-left languages.
  */
 object AppIcons {
-    val Back: ImageVector get() = Icons.AutoMirrored.Rounded.ArrowBack
-    val Menu: ImageVector get() = Icons.Rounded.Menu
-    val More: ImageVector get() = Icons.Rounded.MoreVert
-    val Close: ImageVector get() = Icons.Rounded.Close
-    val Check: ImageVector get() = Icons.Rounded.Check
-    val Search: ImageVector get() = Icons.Rounded.Search
-    val ChevronRight: ImageVector get() = Icons.AutoMirrored.Rounded.KeyboardArrowRight
-    val ChevronDown: ImageVector get() = Icons.Rounded.KeyboardArrowDown
-    val ChevronUp: ImageVector get() = Icons.Rounded.KeyboardArrowUp
-    val OpenInNew: ImageVector get() = Icons.AutoMirrored.Rounded.OpenInNew
-    val Trash: ImageVector get() = Icons.Outlined.Delete
-    val Archive: ImageVector get() = Icons.Outlined.Archive
-    val StarOutline: ImageVector get() = Icons.Outlined.StarBorder
-    val Star: ImageVector get() = Icons.Rounded.Star
-    val Reply: ImageVector get() = Icons.AutoMirrored.Outlined.Reply
-    val ReplyAll: ImageVector get() = Icons.AutoMirrored.Outlined.ReplyAll
-    val Send: ImageVector get() = Icons.AutoMirrored.Outlined.Send
-    val MarkUnread: ImageVector get() = Icons.Outlined.MarkEmailUnread
-    val Pencil: ImageVector get() = Icons.Outlined.Edit
-    val Attachment: ImageVector get() = Icons.Outlined.AttachFile
-    val Download: ImageVector get() = Icons.Outlined.Download
-    val Inbox: ImageVector get() = Icons.Outlined.Inbox
-    val InboxAll: ImageVector get() = Icons.Outlined.AllInbox
-    val Mail: ImageVector get() = Icons.Outlined.Mail
-    val MailOpen: ImageVector get() = Icons.Outlined.Drafts
-    val NoteEdit: ImageVector get() = Icons.Outlined.EditNote
-    val Folder: ImageVector get() = Icons.Outlined.Folder
-    val FolderOpen: ImageVector get() = Icons.Outlined.FolderOpen
-    val FolderZip: ImageVector get() = Icons.Outlined.FolderZip
-    val Spam: ImageVector get() = Icons.Outlined.Report
-    val Schedule: ImageVector get() = Icons.Outlined.Schedule
-    val Contacts: ImageVector get() = Icons.Outlined.Contacts
-    val Share: ImageVector get() = Icons.Outlined.Share
-    val AddAccount: ImageVector get() = Icons.Outlined.PersonAdd
-    val Image: ImageVector get() = Icons.Outlined.Image
-    val FilePdf: ImageVector get() = Icons.Outlined.PictureAsPdf
-    val Document: ImageVector get() = Icons.Outlined.Description
-    val File: ImageVector get() = Icons.Outlined.InsertDriveFile
-    val Settings: ImageVector get() = Icons.Outlined.Settings
-    val AccountCircle: ImageVector get() = Icons.Outlined.AccountCircle
-    val Palette: ImageVector get() = Icons.Outlined.Palette
-    val Language: ImageVector get() = Icons.Outlined.Language
-    val Sync: ImageVector get() = Icons.Outlined.Sync
-    val Info: ImageVector get() = Icons.Outlined.Info
-    val QrCode: ImageVector get() = Icons.Outlined.QrCode2
-    val QrScan: ImageVector get() = Icons.Outlined.QrCodeScanner
-    val Lock: ImageVector get() = Icons.Outlined.Lock
-    val Eye: ImageVector get() = Icons.Outlined.Visibility
-    val EyeOff: ImageVector get() = Icons.Outlined.VisibilityOff
-    val At: ImageVector get() = Icons.Outlined.AlternateEmail
-    val Fingerprint: ImageVector get() = Icons.Outlined.Fingerprint
-    val Server: ImageVector get() = Icons.Outlined.Dns
-    val Account: ImageVector get() = Icons.Outlined.Person
-
-    /** reply, turned around. Material has no mirrored forward arrow, so this one keeps its own path. */
-    val Forward: ImageVector by lazy {
-        ImageVector.Builder(
-            name = "Forward",
-            defaultWidth = 24.dp,
-            defaultHeight = 24.dp,
-            viewportWidth = 24f,
-            viewportHeight = 24f,
-            autoMirror = true,
-        ).addGroup(scaleX = -1f, pivotX = 12f)
-            .addPath(
-                pathData = addPathNodes(
-                    "M8 9.8v.9l1.7.3c2.6.4 4.5 1.4 5.9 2.7-1.7-.5-3.5-.8-5.6-.8H8v1.3L5.8 12zM10 5l-7 7 7 7v-4.1c5 0 8.5 1.6 11 5.1-1-5-4-10-11-11",
-                ),
-                fill = SolidColor(Color.Black),
+    val Back: ImageVector by lazy {
+        hugeIcon("Back", mirror = true) {
+            line(
+                "M11.5 8.45596V9L17.5 9C18.4319 9 18.8978 9 19.2654 9.15224C19.7554 9.35523 20.1448 9.74458 20.3478 " +
+                "10.2346C20.5 10.6022 20.5 11.0681 20.5 12C20.5 12.9319 20.5 13.3978 20.3478 13.7654C20.1448 14.2554 " +
+                "19.7554 14.6448 19.2654 14.8478C18.8978 15 18.4319 15 17.5 15H11.5V15.544C11.5 17.6268 11.5 18.6681 " +
+                "10.8997 18.9422C10.2994 19.2163 9.58174 18.5026 8.14642 17.0751L4.58281 13.5311C3.86094 12.8132 3.5 " +
+                "12.4542 3.5 12C3.5 11.5458 3.86094 11.1868 4.58281 10.4689L8.14643 6.92487C9.58175 5.49743 10.2994 " +
+                "4.78372 10.8997 5.05779C11.5 5.33185 11.5 6.37322 11.5 8.45596Z",
             )
-            .clearGroup()
-            .build()
+        }
+    }
+
+    val Menu: ImageVector by lazy {
+        hugeIcon("Menu") {
+            line("M4 5L16 5")
+            line("M4 12L20 12")
+            line("M4 19L12 19")
+        }
+    }
+
+    val More: ImageVector by lazy {
+        hugeIcon("More") {
+            line(
+                "M11.9967 12.5V12M11.9967 6.5V6M11.9967 18.5V18M12.9967 12.5C12.9967 11.9477 12.549 11.5 11.9967 " +
+                "11.5C11.4444 11.5 10.9967 11.9477 10.9967 12.5C10.9967 13.0523 11.4444 13.5 11.9967 13.5C12.549 13.5 " +
+                "12.9967 13.0523 12.9967 12.5ZM12.9967 6.5C12.9967 5.94772 12.549 5.5 11.9967 5.5C11.4444 5.5 10.9967 " +
+                "5.94772 10.9967 6.5C10.9967 7.05228 11.4444 7.5 11.9967 7.5C12.549 7.5 12.9967 7.05228 12.9967 " +
+                "6.5ZM12.9967 18.5C12.9967 17.9477 12.549 17.5 11.9967 17.5C11.4444 17.5 10.9967 17.9477 10.9967 " +
+                "18.5C10.9967 19.0523 11.4444 19.5 11.9967 19.5C12.549 19.5 12.9967 19.0523 12.9967 18.5Z",
+            )
+        }
+    }
+
+    val Close: ImageVector by lazy {
+        hugeIcon("Close") {
+            line(
+                "M12.0003 14.0863L7.51859 18.5679C6.94243 19.144 6.00828 19.144 5.43212 18.5679C4.85596 17.9918 " +
+                "4.85596 17.0577 5.43212 16.4816L9.91387 12L5.43212 7.51845C4.85596 6.94232 4.85596 6.00823 5.43212 " +
+                "5.4321C6.00828 4.85597 6.94243 4.85597 7.51859 5.4321L12.0003 9.91365L16.4814 5.43278C17.0578 " +
+                "4.85638 17.9925 4.85669 18.5686 5.43346C19.1441 6.0097 19.1438 6.94326 18.5679 7.51913L14.0868 " +
+                "12L18.5679 16.4809C19.1443 17.0573 19.144 17.9919 18.5672 18.5679C17.9909 19.1434 17.0573 19.1431 " +
+                "16.4814 18.5672L12.0003 14.0863Z",
+            )
+        }
+    }
+
+    val Check: ImageVector by lazy {
+        hugeIcon("Check") {
+            line("M5 13.2592L7.58583 15.9568C8.2525 16.6523 8.58583 17 9.00004 17C9.41425 17 9.74759 16.6523 10.4143 15.9568L19 7")
+        }
+    }
+
+    val Search: ImageVector by lazy {
+        hugeIcon("Search") {
+            line("M17 17L21 21")
+            line(
+                "M19 11C19 6.58172 15.4183 3 11 3C6.58172 3 3 6.58172 3 11C3 15.4183 6.58172 19 11 19C15.4183 19 19 " +
+                "15.4183 19 11Z",
+            )
+        }
+    }
+
+    val ChevronRight: ImageVector by lazy {
+        hugeIcon("ChevronRight", mirror = true) {
+            line("M9.00005 18C9.00005 18 15 13.5811 15 12C15 10.4188 9 6 9 6")
+        }
+    }
+
+    val ChevronDown: ImageVector by lazy {
+        hugeIcon("ChevronDown") {
+            line("M18 9.00005C18 9.00005 13.5811 15 12 15C10.4188 15 6 9 6 9")
+        }
+    }
+
+    val ChevronUp: ImageVector by lazy {
+        hugeIcon("ChevronUp") {
+            line("M18 15C18 15 13.5811 9.00001 12 9C10.4188 8.99999 6 15 6 15")
+        }
+    }
+
+    val OpenInNew: ImageVector by lazy {
+        hugeIcon("OpenInNew", mirror = true) {
+            line("M9 6.65032C9 6.65032 15.9383 6.10759 16.9154 7.08463C17.8924 8.06167 17.3496 15 17.3496 15M16.5 7.5L6.5 17.5")
+        }
+    }
+
+    val Trash: ImageVector by lazy {
+        hugeIcon("Trash") {
+            line(
+                "M18.8516 16.3743L19.5 6H4.5L5.14839 16.3743C5.315 19.0401 5.39831 20.373 6.26426 21.1865C7.13021 22 " +
+                "8.46571 22 11.1367 22H12.8633C15.5343 22 16.8698 22 17.7357 21.1865C18.6017 20.373 18.685 19.0401 " +
+                "18.8516 16.3743Z",
+            )
+            line(
+                "M15.5 6H21M15.5 6L15.3721 4.97683C15.1595 3.2762 13.7139 2 12 2C10.2861 2 8.84047 3.2762 8.6279 " +
+                "4.97683L8.5 6M15.5 6H8.5M3 6H8.5",
+            )
+            line("M9.5 11V17M14.5 11V17")
+        }
+    }
+
+    val Archive: ImageVector by lazy {
+        hugeIcon("Archive") {
+            line(
+                "M13.9378 3H10.0622C8.09477 3 7.11106 3 6.34921 3.5158C5.58736 4.0316 5.22202 4.94495 4.49134 " +
+                "6.77166L2.42914 11.9272C2.21522 12.4619 2.10826 12.7293 2.05413 13.0104C2 13.2915 2 13.5795 2 " +
+                "14.1555V15C2 17.8284 2 19.2426 2.87868 20.1213C3.75736 21 5.17157 21 8 21H16C18.8284 21 20.2426 21 " +
+                "21.1213 20.1213C22 19.2426 22 17.8284 22 15V14.1555C22 13.5795 22 13.2915 21.9459 13.0104C21.8917 " +
+                "12.7294 21.7848 12.4619 21.5709 11.9271L19.5087 6.77166C18.778 4.94495 18.4126 4.0316 17.6508 " +
+                "3.5158C16.8889 3 15.9052 3 13.9378 3Z",
+            )
+            line(
+                "M2.5 13H5.58579C6.16263 13 6.45105 13 6.71982 13.0766C6.86747 13.1187 7.00978 13.1776 7.14394 " +
+                "13.2523C7.38816 13.3882 7.59211 13.5921 8 14C8.40789 14.4079 8.61184 14.6118 8.85606 14.7477C8.99022 " +
+                "14.8224 9.13253 14.8813 9.28018 14.9234C9.54895 15 9.83737 15 10.4142 15H13.5858C14.1626 15 14.4511 " +
+                "15 14.7198 14.9234C14.8675 14.8813 15.0098 14.8224 15.1439 14.7477C15.3882 14.6118 15.5921 14.4079 " +
+                "16 14C16.4079 13.5921 16.6118 13.3882 16.8561 13.2523C16.9902 13.1776 17.1325 13.1187 17.2802 " +
+                "13.0766C17.5489 13 17.8374 13 18.4142 13H21.5",
+            )
+        }
+    }
+
+    val StarOutline: ImageVector by lazy {
+        hugeIcon("StarOutline") {
+            line(
+                "M12.7972 2.90494C13.2554 3.57043 13.9479 4.70769 14.6514 6.04507C15.1942 7.07701 15.4657 7.59298 " +
+                "15.8551 7.86959C16.2444 8.14621 16.812 8.2313 17.9472 8.40149C19.5204 8.63736 20.6806 8.89214 " +
+                "21.3467 9.05516C21.735 9.15017 21.9976 9.50036 21.9976 9.9001C21.9976 10.1262 21.9127 10.344 21.7606 " +
+                "10.5113C21.0637 11.2777 20.3487 12.0836 19.4701 12.961C18.605 13.8249 18.1724 14.2569 18.0253 " +
+                "14.7261C17.8781 15.1954 17.9834 15.7792 18.1939 16.9469C18.3735 17.9433 18.5569 19.1306 18.6921 " +
+                "20.4219C18.7528 21.0024 18.2921 21.5 17.7085 21.5C17.6522 21.5 17.5967 21.4962 17.542 " +
+                "21.4824C17.0502 21.3578 15.919 20.7845 14.1246 19.7243C13.0722 19.1025 12.5461 18.7917 11.9993 " +
+                "18.7917C11.4526 18.7917 10.9265 19.1026 9.87427 19.7244C8.08025 20.7845 6.94977 21.3578 6.45797 " +
+                "21.4824C6.40334 21.4962 6.34784 21.5 6.29148 21.5C5.70788 21.5 5.24716 21.0024 5.30793 " +
+                "20.4219C5.44314 19.1306 5.6265 17.9433 5.80612 16.9469C6.01661 15.7792 6.12186 15.1954 5.97471 " +
+                "14.7261C5.82756 14.2569 5.395 13.8249 4.52987 12.961C3.65132 12.0836 2.93633 11.2777 2.23944 " +
+                "10.5113C2.08729 10.344 2.00244 10.1262 2.00244 9.9001C2.00244 9.50036 2.265 9.15017 2.65328 " +
+                "9.05516C3.31945 8.89214 4.4796 8.63736 6.05284 8.40149C7.18801 8.2313 7.75559 8.14621 8.14498 " +
+                "7.86958C8.53437 7.59295 8.80577 7.07698 9.34859 6.04505C10.0521 4.70768 10.7445 3.57044 11.2026 " +
+                "2.90495C11.3825 2.64364 11.6827 2.5 11.9999 2.5C12.3171 2.5 12.6173 2.64364 12.7972 2.90494Z",
+            )
+        }
+    }
+
+    val Star: ImageVector by lazy {
+        hugeIcon("Star") {
+            filled(
+                "M12.7972 2.90494C13.2554 3.57043 13.9479 4.70769 14.6514 6.04507C15.1942 7.07701 15.4657 7.59298 " +
+                "15.8551 7.86959C16.2444 8.14621 16.812 8.2313 17.9472 8.40149C19.5204 8.63736 20.6806 8.89214 " +
+                "21.3467 9.05516C21.735 9.15017 21.9976 9.50036 21.9976 9.9001C21.9976 10.1262 21.9127 10.344 21.7606 " +
+                "10.5113C21.0637 11.2777 20.3487 12.0836 19.4701 12.961C18.605 13.8249 18.1724 14.2569 18.0253 " +
+                "14.7261C17.8781 15.1954 17.9834 15.7792 18.1939 16.9469C18.3735 17.9433 18.5569 19.1306 18.6921 " +
+                "20.4219C18.7528 21.0024 18.2921 21.5 17.7085 21.5C17.6522 21.5 17.5967 21.4962 17.542 " +
+                "21.4824C17.0502 21.3578 15.919 20.7845 14.1246 19.7243C13.0722 19.1025 12.5461 18.7917 11.9993 " +
+                "18.7917C11.4526 18.7917 10.9265 19.1026 9.87427 19.7244C8.08025 20.7845 6.94977 21.3578 6.45797 " +
+                "21.4824C6.40334 21.4962 6.34784 21.5 6.29148 21.5C5.70788 21.5 5.24716 21.0024 5.30793 " +
+                "20.4219C5.44314 19.1306 5.6265 17.9433 5.80612 16.9469C6.01661 15.7792 6.12186 15.1954 5.97471 " +
+                "14.7261C5.82756 14.2569 5.395 13.8249 4.52987 12.961C3.65132 12.0836 2.93633 11.2777 2.23944 " +
+                "10.5113C2.08729 10.344 2.00244 10.1262 2.00244 9.9001C2.00244 9.50036 2.265 9.15017 2.65328 " +
+                "9.05516C3.31945 8.89214 4.4796 8.63736 6.05284 8.40149C7.18801 8.2313 7.75559 8.14621 8.14498 " +
+                "7.86958C8.53437 7.59295 8.80577 7.07698 9.34859 6.04505C10.0521 4.70768 10.7445 3.57044 11.2026 " +
+                "2.90495C11.3825 2.64364 11.6827 2.5 11.9999 2.5C12.3171 2.5 12.6173 2.64364 12.7972 2.90494Z",
+            )
+        }
+    }
+
+    val Reply: ImageVector by lazy {
+        hugeIcon("Reply", mirror = true) {
+            line("M21.5 6.99939L14.0518 10.5592C12.747 11.1464 11.253 11.1464 9.94818 10.5592L2.5 6.99939")
+            line(
+                "M21.9867 14.0649C22 13.4586 22 12.7745 22 11.9994V9.99939C22 6.69956 22 5.04964 20.9749 " +
+                "4.02452C19.9497 2.99939 18.2998 2.99939 15 2.99939H9C5.70017 2.99939 4.05025 2.99939 3.02513 " +
+                "4.02452C2 5.04964 2 6.69956 2 9.99939V11.9994C2 15.2992 2 16.9491 3.02513 17.9743C4.05025 18.9994 " +
+                "5.70017 18.9994 9 18.9994H13.5815",
+            )
+            line(
+                "M17.8214 14.0365L16.7204 14.9312C15.9068 15.5924 15.5 15.923 15.5 16.3579C15.5 16.7928 15.9068 " +
+                "17.1234 16.7204 17.7846L17.8214 18.6794M15.9643 16.3579H17.3571H17.3571C19.0929 16.3579 19.9607 " +
+                "16.3579 20.6071 16.7311C21.0306 16.9756 21.3823 17.3273 21.6268 17.7508C22 18.3972 22 19.2651 22 " +
+                "21.0008",
+            )
+        }
+    }
+
+    val ReplyAll: ImageVector by lazy {
+        hugeIcon("ReplyAll", mirror = true) {
+            line("M21.5 6.99915L14.0518 10.559C12.747 11.1461 11.253 11.1461 9.94818 10.559L2.5 6.99915")
+            line(
+                "M21.9729 14.5367C22 13.8193 22 12.9825 22 11.9991V9.99915C22 6.69931 22 5.0494 20.9749 " +
+                "4.02427C19.9497 2.99915 18.2998 2.99915 15 2.99915H9C5.70017 2.99915 4.05025 2.99915 3.02513 " +
+                "4.02427C2 5.0494 2 6.69931 2 9.99915V11.9991C2 15.299 2 16.9489 3.02513 17.974C4.05025 18.9991 " +
+                "5.70017 18.9991 9 18.9991H9.71094",
+            )
+            line(
+                "M18.6686 14.5011L17.539 15.3958C16.7043 16.057 16.287 16.3876 16.287 16.8225C16.287 17.2574 16.7043 " +
+                "17.588 17.539 18.2492L18.6686 19.144M16.7633 16.8225H17.2396C19.0204 16.8225 19.9107 16.8225 20.5739 " +
+                "17.1957C21.0084 17.4402 21.3692 17.7919 21.62 18.2154C21.9276 18.7346 21.9881 19.3968 22 " +
+                "20.5368V21.0011M14.3816 14.5011L13.2521 15.3958C12.4174 16.057 12 16.3876 12 16.8225C12 17.2574 " +
+                "12.4174 17.588 13.2521 18.2492L14.3816 19.144",
+            )
+        }
+    }
+
+    val Send: ImageVector by lazy {
+        hugeIcon("Send", mirror = true) {
+            line(
+                "M8.87038 6.13264L14.7327 4.19538C18.033 3.10476 19.6831 2.55945 20.5579 3.43426C21.4327 4.30907 " +
+                "20.8874 5.95922 19.7968 9.25953L17.8595 15.1218C16.6236 18.8619 16.0056 20.7319 14.8796 " +
+                "20.9603C14.6411 21.0087 14.3955 21.0129 14.1549 20.9727C13.019 20.7832 12.3132 18.9359 10.9016 " +
+                "15.2413C10.6328 14.5376 10.4983 14.1858 10.2574 13.9127C10.2018 13.8497 10.1424 13.7903 10.0795 " +
+                "13.7348C9.80638 13.4938 9.45455 13.3594 8.75089 13.0906C5.05627 11.679 3.20896 10.9732 3.01945 " +
+                "9.83727C2.97931 9.59669 2.98353 9.35108 3.03189 9.11259C3.26025 7.98657 5.13029 7.36859 8.87038 " +
+                "6.13264Z",
+            )
+            line("M12.8008 11.1865L15.498 8.48926")
+        }
+    }
+
+    val MarkUnread: ImageVector by lazy {
+        hugeIcon("MarkUnread") {
+            line(
+                "M21 12V12.5C21 16.9783 21 19.2175 19.6088 20.6088C18.2175 22 15.9783 22 11.5 22C7.02166 22 4.78249 " +
+                "22 3.39124 20.6088C2 19.2175 2 16.9783 2 12.5C2 8.02166 2 5.78249 3.39124 4.39124C4.78249 3 7.02166 " +
+                "3 11.5 3H12",
+            )
+            line("M22 5.5C22 7.433 20.433 9 18.5 9C16.567 9 15 7.433 15 5.5C15 3.567 16.567 2 18.5 2C20.433 2 22 3.567 22 5.5Z")
+            line(
+                "M21 14H16.0743C15.2322 14 14.5706 14.7036 14.1995 15.4472C13.7963 16.2551 12.9889 17 11.5 17C10.0111 " +
+                "17 9.20373 16.2551 8.80054 15.4472C8.42942 14.7036 7.76777 14 6.92566 14H2",
+            )
+        }
+    }
+
+    val Pencil: ImageVector by lazy {
+        hugeIcon("Pencil") {
+            line(
+                "M15.2141 5.98239L16.6158 4.58063C17.39 3.80646 18.6452 3.80646 19.4194 4.58063C20.1935 5.3548 " +
+                "20.1935 6.60998 19.4194 7.38415L18.0176 8.78591M15.2141 5.98239L6.98023 14.2163C5.93493 15.2616 " +
+                "5.41226 15.7842 5.05637 16.4211C4.70047 17.058 4.3424 18.5619 4 20C5.43809 19.6576 6.94199 19.2995 " +
+                "7.57889 18.9436C8.21579 18.5877 8.73844 18.0651 9.78375 17.0198L18.0176 8.78591M15.2141 " +
+                "5.98239L18.0176 8.78591",
+            )
+            line("M11 20H17")
+        }
+    }
+
+    val Attachment: ImageVector by lazy {
+        hugeIcon("Attachment") {
+            line(
+                "M19.75 13.5L13.4069 19.8431C12.346 20.904 10.9071 21.5 9.40685 21.5C6.28266 21.5 3.75 18.9673 3.75 " +
+                "15.8431C3.75 14.3429 4.34599 12.904 5.40686 11.8431L13.6109 3.63909C14.3403 2.90974 15.3295 2.5 " +
+                "16.3609 2.5C18.5088 2.5 20.25 4.2412 20.25 6.38909C20.25 7.42054 19.8403 8.40974 19.1109 " +
+                "9.13909L11.3713 16.8787C10.9735 17.2765 10.4339 17.5 9.87132 17.5C8.69975 17.5 7.75 16.5503 7.75 " +
+                "15.3787C7.75 14.8161 7.9735 14.2765 8.37132 13.8787L14.25 8",
+            )
+        }
+    }
+
+    val Download: ImageVector by lazy {
+        hugeIcon("Download") {
+            line(
+                "M2.99969 17.0002C2.99969 17.9302 2.99969 18.3952 3.10192 18.7767C3.37932 19.8119 4.18796 20.6206 " +
+                "5.22324 20.898C5.60474 21.0002 6.06972 21.0002 6.99969 21.0002L16.9997 21.0002C17.9297 21.0002 " +
+                "18.3947 21.0002 18.7762 20.898C19.8114 20.6206 20.6201 19.8119 20.8975 18.7767C20.9997 18.3952 " +
+                "20.9997 17.9302 20.9997 17.0002",
+            )
+            line(
+                "M16.4998 11.5002C16.4998 11.5002 13.1856 16.0002 11.9997 16.0002C10.8139 16.0002 7.49976 11.5002 " +
+                "7.49976 11.5002M11.9997 15.0002V3.00016",
+            )
+        }
+    }
+
+    val Inbox: ImageVector get() = Icons.Outlined.Inbox
+
+    val InboxAll: ImageVector get() = Icons.Outlined.AllInbox
+
+    val Mail: ImageVector get() = Icons.Outlined.Mail
+
+    val MailOpen: ImageVector by lazy {
+        hugeIcon("MailOpen") {
+            line(
+                "M5.00035 7L3.78154 7.81253C2.90783 8.39501 2.47097 8.68625 2.23422 9.13041C1.99747 9.57457 1.99923 " +
+                "10.0966 2.00273 11.1406C2.00696 12.3975 2.01864 13.6782 2.05099 14.9741C2.12773 18.0487 2.16611 " +
+                "19.586 3.29651 20.7164C4.42691 21.8469 5.98497 21.8858 9.10108 21.9637C11.0397 22.0121 12.9611 " +
+                "22.0121 14.8996 21.9637C18.0158 21.8858 19.5738 21.8469 20.7042 20.7164C21.8346 19.586 21.873 " +
+                "18.0487 21.9497 14.9741C21.9821 13.6782 21.9937 12.3975 21.998 11.1406C22.0015 10.0966 22.0032 " +
+                "9.57456 21.7665 9.13041C21.5297 8.68625 21.0929 8.39501 20.2191 7.81253L19.0003 7",
+            )
+            line(
+                "M2 10L8.91302 14.1478C10.417 15.0502 11.169 15.5014 12 15.5014C12.831 15.5014 13.583 15.0502 15.087 " +
+                "14.1478L22 10",
+            )
+            line(
+                "M4.99998 12V6C4.99998 4.11438 4.99998 3.17157 5.58577 2.58579C6.17156 2 7.11437 2 8.99998 " +
+                "2H15C16.8856 2 17.8284 2 18.4142 2.58579C19 3.17157 19 4.11438 19 6V12",
+            )
+            line("M10 10H14M10 6H14")
+        }
+    }
+
+    val NoteEdit: ImageVector by lazy {
+        hugeIcon("NoteEdit") {
+            line("M9.99219 11H13.4922M9.99219 7H16.9922")
+            line("M5.99219 6H2.99219M5.99219 12H2.99219M5.99219 18H2.99219")
+            line(
+                "M8.99219 21.9388C7.41097 21.8363 6.39738 21.562 5.66376 20.8284C4.49219 19.6569 4.49219 17.7712 " +
+                "4.49219 14V10C4.49219 6.22877 4.49219 4.34315 5.66376 3.17158C6.83533 2 8.72096 2 12.4922 " +
+                "2H12.9922C16.7634 2 18.649 2 19.8206 3.17157C20.9922 4.34315 20.9922 6.22877 20.9922 10V10.5",
+            )
+            line(
+                "M19.856 14.4393L20.5511 15.1317C21.1392 15.7174 21.1392 16.6672 20.5511 17.2529L16.9093 " +
+                "20.9485C16.6228 21.2338 16.2563 21.4262 15.8581 21.5003L13.601 21.9883C13.2446 22.0653 12.9273 " +
+                "21.7502 13.0036 21.395L13.4841 19.1598C13.5584 18.7631 13.7516 18.3981 14.0381 18.1128L17.7262 " +
+                "14.4393C18.3143 13.8536 19.2679 13.8536 19.856 14.4393Z",
+            )
+        }
+    }
+
+    val Folder: ImageVector by lazy {
+        hugeIcon("Folder") {
+            line(
+                "M11 4L16 4C18.8284 4 20.2426 4 21.1213 4.87868C21.7619 5.51922 21.9355 6.44435 21.9825 7.99446C22 " +
+                "8.57076 22 9.23344 22 10V14M22 14V15C22 17.8284 22 19.2426 21.1213 20.1213C20.2426 21 18.8284 21 16 " +
+                "21L8 21C5.17157 21 3.75736 21 2.87868 20.1213C2 19.2426 2 17.8284 2 15V9C2 6.17157 2 4.75736 2.87868 " +
+                "3.87868C3.75736 3 5.17157 3 8 3H8.3076C9.13435 3 9.54772 3 9.89081 3.19355C10.2339 3.3871 10.4477 " +
+                "3.7409 10.8753 4.44849L12.1427 6.54596C12.5702 7.25356 12.784 7.60736 13.1271 7.80091C13.4702 " +
+                "7.99446 13.8836 7.99446 14.7103 7.99446H16C18.8284 7.99446 20.2426 7.99446 21.1213 8.87314C22 " +
+                "9.75182 22 11.1679 22 14Z",
+            )
+        }
+    }
+
+    val FolderOpen: ImageVector get() = Icons.Outlined.FolderOpen
+
+    val FolderZip: ImageVector by lazy {
+        hugeIcon("FolderZip") {
+            line(
+                "M16 6.49446C18.8284 6.49446 20.2426 6.49446 21.1213 7.37314C22 8.25182 22 9.66603 22 12.4945V14.5C22 " +
+                "17.3284 22 18.7426 21.1213 19.6213C20.2426 20.5 18.8284 20.5 16 20.5H8C5.17157 20.5 3.75736 20.5 " +
+                "2.87868 19.6213C2 18.7426 2 17.3284 2 14.5V8.99183C2 6.65409 2 5.48521 2.61604 4.67881C2.7778 " +
+                "4.46706 2.96706 4.2778 3.17881 4.11604C3.98521 3.5 5.15409 3.5 7.49183 3.5C8.16633 3.5 8.50358 3.5 " +
+                "8.81392 3.60442C8.8976 3.63257 8.97932 3.66623 9.05854 3.70518C9.35239 3.84965 9.59179 4.08719 " +
+                "10.0706 4.56227L11.1259 5.62211C11.5572 6.0553 11.7729 6.27189 11.8864 6.5469C12 6.8219 12 7.12755 " +
+                "12 7.73886V14.5",
+            )
+            line("M10 14.5H14")
+            line("M10 10.5H14")
+        }
+    }
+
+    val Spam: ImageVector by lazy {
+        hugeIcon("Spam") {
+            line("M21.5 7L14.0518 10.5598C12.747 11.147 11.253 11.147 9.94818 10.5598L2.5 7")
+            line(
+                "M22 12V10C22 6.70017 22 5.05025 20.9749 4.02513C19.9497 3 18.2998 3 15 3H9C5.70017 3 4.05025 3 " +
+                "3.02513 4.02513C2 5.05025 2 6.70017 2 10V12C2 15.2998 2 16.9497 3.02513 17.9749C4.05025 19 5.70017 " +
+                "19 9 19H12.17",
+            )
+            line(
+                "M16.0505 15C15.4022 15.6353 15 16.5207 15 17.5C15 19.433 16.567 21 18.5 21C19.4793 21 20.3647 " +
+                "20.5978 21 19.9495M16.0505 15C16.6818 14.3814 17.5463 14 18.5 14C20.433 14 22 15.567 22 17.5C22 " +
+                "18.4537 21.6186 19.3182 21 19.9495M16.0505 15L21 19.9495",
+            )
+        }
+    }
+
+    val Schedule: ImageVector by lazy {
+        hugeIcon("Schedule") {
+            line("M12 8V12L13.5 13.5")
+            line(
+                "M19.5454 16.4534C21.1818 17.337 22 17.7789 22 18.5C22 19.2211 21.1818 19.663 19.5454 20.5466L18.4311 " +
+                "21.1484C17.1744 21.827 16.5461 22.1663 16.2439 21.9196C15.504 21.3154 16.6567 19.7561 16.9403 " +
+                "19.2037C17.2277 18.644 17.2225 18.3459 16.9403 17.7963C16.6567 17.2439 15.504 15.6846 16.2439 " +
+                "15.0804C16.5461 14.8337 17.1744 15.173 18.4311 15.8516L19.5454 16.4534Z",
+            )
+            line(
+                "M13.0261 21.948C12.6888 21.9824 12.3464 22 12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 " +
+                "2C17.5228 2 22 6.47715 22 12C22 12.6849 21.9311 13.3538 21.8 14",
+            )
+        }
+    }
+
+    val Contacts: ImageVector by lazy {
+        hugeIcon("Contacts") {
+            line(
+                "M13.5 22H12.5C8.72876 22 6.84315 22 5.67157 20.8284C4.5 19.6569 4.5 17.7712 4.5 14V10C4.5 6.22876 " +
+                "4.5 4.34315 5.67157 3.17157C6.84315 2 8.72876 2 12.5 2H13.5C17.2712 2 19.1569 2 20.3284 3.17157C21.5 " +
+                "4.34315 21.5 6.22876 21.5 10V14C21.5 17.7712 21.5 19.6569 20.3284 20.8284C19.1569 22 17.2712 22 13.5 " +
+                "22Z",
+            )
+            line(
+                "M17 17C16.8565 15.401 15.3644 14.1351 13.4975 14.0284L13 14C12.8223 14.0042 12.6567 14.0097 12.5004 " +
+                "14.0163C10.65 14.094 9.14209 15.4167 9 17M15 9C15 10.1046 14.1046 11 13 11C11.8954 11 11 10.1046 11 " +
+                "9C11 7.89543 11.8954 7 13 7C14.1046 7 15 7.89543 15 9Z",
+            )
+            line("M4.5 6H2.5M4.5 12H2.5M4.5 18H2.5")
+        }
+    }
+
+    val Share: ImageVector by lazy {
+        hugeIcon("Share") {
+            line(
+                "M10.0017 3C7.05534 3.03208 5.41096 3.21929 4.31838 4.31188C2.99988 5.63037 2.99988 7.75248 2.99988 " +
+                "11.9966C2.99988 16.2409 2.99988 18.363 4.31838 19.6815C5.63688 21 7.75899 21 12.0032 21C16.2474 21 " +
+                "18.3695 21 19.688 19.6815C20.7808 18.5887 20.9678 16.9438 20.9999 13.9963",
+            )
+            line("M14 3H18C19.4142 3 20.1213 3 20.5607 3.43934C21 3.87868 21 4.58579 21 6V10M20 4L11 13")
+        }
+    }
+
+    val AddAccount: ImageVector by lazy {
+        hugeIcon("AddAccount") {
+            line(
+                "M18.5 7C18.5 9.20914 16.7091 11 14.5 11C12.2909 11 10.5 9.20914 10.5 7C10.5 4.79086 12.2909 3 14.5 " +
+                "3C16.7091 3 18.5 4.79086 18.5 7Z",
+            )
+            line("M8 11C6.34315 11 5 9.65685 5 8C5 6.34315 6.34315 5 8 5")
+            line("M14 21H8.875C7.83947 21 7 20.1046 7 19C7 16.5 9.8125 14 14.5 14C14.6691 14 14.8358 14.0033 15 14.0096")
+            line("M4 19.9992H3.5C2.67157 19.9992 2 19.2317 2 18.2849C2 16.673 3.27307 15.0612 5.5 14.3613")
+            line("M19 15V21M16 18H22")
+        }
+    }
+
+    val Image: ImageVector by lazy {
+        hugeIcon("Image") {
+            line("M6 7.5A1.5 1.5 0 1 0 9 7.5A1.5 1.5 0 1 0 6 7.5Z")
+            line(
+                "M2.5 12C2.5 7.52166 2.5 5.28249 3.89124 3.89124C5.28249 2.5 7.52166 2.5 12 2.5C16.4783 2.5 18.7175 " +
+                "2.5 20.1088 3.89124C21.5 5.28249 21.5 7.52166 21.5 12C21.5 16.4783 21.5 18.7175 20.1088 " +
+                "20.1088C18.7175 21.5 16.4783 21.5 12 21.5C7.52166 21.5 5.28249 21.5 3.89124 20.1088C2.5 18.7175 2.5 " +
+                "16.4783 2.5 12Z",
+            )
+            line("M5 21C9.37246 15.775 14.2741 8.88406 21.4975 13.5424")
+        }
+    }
+
+    val FilePdf: ImageVector by lazy {
+        hugeIcon("FilePdf") {
+            line(
+                "M20 13V10.6569C20 9.83935 20 9.4306 19.8478 9.06306C19.6955 8.69552 19.4065 8.40649 18.8284 " +
+                "7.82843L14.0919 3.09188C13.593 2.593 13.3436 2.34355 13.0345 2.19575C12.9702 2.165 12.9044 2.13772 " +
+                "12.8372 2.11401C12.5141 2 12.1614 2 11.4558 2C8.21082 2 6.58831 2 5.48933 2.88607C5.26731 3.06508 " +
+                "5.06508 3.26731 4.88607 3.48933C4 4.58831 4 6.21082 4 9.45584V13M13 2.5V3C13 5.82843 13 7.24264 " +
+                "13.8787 8.12132C14.7574 9 16.1716 9 19 9H19.5",
+            )
+            line(
+                "M19.75 16H17.25C16.6977 16 16.25 16.4477 16.25 17V19M16.25 19V22M16.25 19H19.25M4.25 22V19.5M4.25 " +
+                "19.5V16H6C6.9665 16 7.75 16.7835 7.75 17.75C7.75 18.7165 6.9665 19.5 6 19.5H4.25ZM10.25 " +
+                "16H11.75C12.8546 16 13.75 16.8954 13.75 18V20C13.75 21.1046 12.8546 22 11.75 22H10.25V16Z",
+            )
+        }
+    }
+
+    val Document: ImageVector by lazy {
+        hugeIcon("Document") {
+            line(
+                "M12.8809 7.01656L17.6538 8.28825M11.8578 10.8134L14.2442 11.4492M11.9765 17.9664L12.9311 " +
+                "18.2208C15.631 18.9401 16.981 19.2998 18.0445 18.6893C19.108 18.0787 19.4698 16.7363 20.1932 " +
+                "14.0516L21.2163 10.2548C21.9398 7.57005 22.3015 6.22768 21.6875 5.17016C21.0735 4.11264 19.7235 " +
+                "3.75295 17.0235 3.03358L16.0689 2.77924C13.369 2.05986 12.019 1.70018 10.9555 2.31074C9.89196 2.9213 " +
+                "9.53023 4.26367 8.80678 6.94841L7.78366 10.7452C7.0602 13.4299 6.69848 14.7723 7.3125 " +
+                "15.8298C7.92652 16.8874 9.27651 17.2471 11.9765 17.9664Z",
+            )
+            line(
+                "M12 20.9462L11.0477 21.2055C8.35403 21.939 7.00722 22.3057 5.94619 21.6832C4.88517 21.0607 4.52429 " +
+                "19.692 3.80253 16.9546L2.78182 13.0833C2.06006 10.3459 1.69918 8.97718 2.31177 7.89892C2.84167 " +
+                "6.96619 4 7.00015 5.5 7.00003",
+            )
+        }
+    }
+
+    val File: ImageVector by lazy {
+        hugeIcon("File") {
+            line("M8 7L16 7")
+            line("M8 11L12 11")
+            line(
+                "M13 21.5V21C13 18.1716 13 16.7574 13.8787 15.8787C14.7574 15 16.1716 15 19 15H19.5M20 13.3431V10C20 " +
+                "6.22876 20 4.34315 18.8284 3.17157C17.6569 2 15.7712 2 12 2C8.22877 2 6.34315 2 5.17157 3.17157C4 " +
+                "4.34314 4 6.22876 4 10L4 14.5442C4 17.7892 4 19.4117 4.88607 20.5107C5.06508 20.7327 5.26731 20.9349 " +
+                "5.48933 21.1139C6.58831 22 8.21082 22 11.4558 22C12.1614 22 12.5141 22 12.8372 21.886C12.9044 " +
+                "21.8623 12.9702 21.835 13.0345 21.8043C13.3436 21.6564 13.593 21.407 14.0919 20.9081L18.8284 " +
+                "16.1716C19.4065 15.5935 19.6955 15.3045 19.8478 14.9369C20 14.5694 20 14.1606 20 13.3431Z",
+            )
+        }
+    }
+
+    val Settings: ImageVector by lazy {
+        hugeIcon("Settings") {
+            line(
+                "M3.95631 10.5829L3.03254 9.07084C2.74505 8.60024 2.7389 8.00978 3.01652 7.5333L3.63533 " +
+                "6.47124C3.90953 6.00064 4.41721 5.71571 4.96162 5.7269L6.69131 5.76245C6.92616 5.76728 7.15379 " +
+                "5.68727 7.34333 5.54846C7.79531 5.21745 8.28334 4.93276 8.80042 4.70139C9.01191 4.60675 9.19222 " +
+                "4.45165 9.30469 4.24903L10.1203 2.77965C10.3847 2.30328 10.8865 2.00781 11.4312 " +
+                "2.00781H12.6937C13.2384 2.00781 13.7403 2.30329 14.0047 2.77966L14.8202 4.24902C14.9327 4.45165 " +
+                "15.113 4.60675 15.3245 4.70139C15.8416 4.93274 16.3296 5.2174 16.7815 5.54838C16.9711 5.68718 " +
+                "17.1987 5.76718 17.4336 5.76235L19.1634 5.72676C19.7078 5.71557 20.2155 6.00049 20.4897 " +
+                "6.47111L21.1085 7.53314C21.3862 8.00963 21.38 8.60009 21.0925 9.07068L20.1687 10.5828C20.0481 " +
+                "10.7803 20.002 11.0134 20.0235 11.2439C20.0707 11.7486 20.0707 12.267 20.0235 12.7717C20.002 13.0022 " +
+                "20.0481 13.2353 20.1687 13.4329L21.0924 14.9448C21.3799 15.4154 21.3861 16.0058 21.1084 " +
+                "16.4823L20.4896 17.5444C20.2154 18.015 19.7077 18.2999 19.1633 18.2887L17.4338 18.2531C17.1989 " +
+                "18.2483 16.9713 18.3283 16.7817 18.4671C16.3297 18.7982 15.8416 19.0829 15.3245 19.3142C15.113 " +
+                "19.4089 14.9327 19.564 14.8202 19.7666L14.0047 21.236C13.7403 21.7123 13.2384 22.0078 12.6937 " +
+                "22.0078H11.4312C10.8866 22.0078 10.3847 21.7123 10.1203 21.236L9.30468 19.7665C9.19222 19.5639 " +
+                "9.01191 19.4088 8.80042 19.3142C8.28329 19.0828 7.79519 18.798 7.34316 18.467C7.15362 18.3282 " +
+                "6.92597 18.2482 6.69111 18.253L4.96175 18.2886C4.41733 18.2998 3.90963 18.0148 3.63543 " +
+                "17.5442L3.01663 16.4822C2.739 16.0057 2.74515 15.4152 3.03264 14.9446L3.95631 13.4327C4.07699 " +
+                "13.2351 4.12309 13.002 4.10154 12.7715C4.05437 12.267 4.05438 11.7486 4.10154 11.244C4.12308 11.0135 " +
+                "4.07699 10.7805 3.95631 10.5829Z",
+            )
+            line("M8.5625 12.0078A3.5 3.5 0 1 0 15.5625 12.0078A3.5 3.5 0 1 0 8.5625 12.0078Z")
+        }
+    }
+
+    val AccountCircle: ImageVector by lazy {
+        hugeIcon("AccountCircle") {
+            line(
+                "M18.4984 19.1511C17.3377 17.4018 15.2947 16.2009 12.9313 16.0569L11.9984 16C11.6652 16.0083 11.3547 " +
+                "16.0194 11.0617 16.0325C8.71722 16.1376 6.66598 17.3796 5.5 19.1511",
+            )
+            line(
+                "M14.9961 10C14.9961 11.6569 13.6529 13 11.9961 13C10.3392 13 8.99609 11.6569 8.99609 10C8.99609 " +
+                "8.34315 10.3392 7 11.9961 7C13.6529 7 14.9961 8.34315 14.9961 10Z",
+            )
+            line(
+                "M22 12C22 17.5228 17.5228 22 12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2C17.5228 2 22 " +
+                "6.47715 22 12Z",
+            )
+        }
+    }
+
+    val Palette: ImageVector by lazy {
+        hugeIcon("Palette") {
+            line(
+                "M21.8205 10.4127C22.062 11.8519 22.1827 12.5715 21.2423 13.9326C21.1459 14.0722 20.8966 14.3713 " +
+                "20.777 14.4911C19.6103 15.6586 18.4308 15.6586 16.0716 15.6586H14.1392C13.5085 15.6586 13.1931 " +
+                "15.6586 12.9639 15.7142C11.9586 15.9581 11.3031 16.9391 11.453 17.9755C11.4872 18.2118 11.6043 " +
+                "18.5085 11.8386 19.102C11.9345 19.3449 11.9824 19.4664 12.0136 19.7304C12.1292 20.7084 11.0869 " +
+                "21.9508 10.1158 21.9926C9.85358 22.0039 9.83681 22.0002 9.80326 21.9926C7.66174 21.51 5.66204 " +
+                "20.3123 4.18389 18.4421C0.736789 14.0808 1.43146 7.71364 5.73548 4.22064C10.0395 0.727643 16.323 " +
+                "1.43156 19.7701 5.79289C20.868 7.1819 21.5457 8.77438 21.8205 10.4127Z",
+                fillType = PathFillType.EvenOdd,
+            )
+            line(
+                "M7.36719 7.74976H7.24219M7.49219 7.74976C7.49219 7.88783 7.38026 7.99976 7.24219 7.99976C7.10412 " +
+                "7.99976 6.99219 7.88783 6.99219 7.74976C6.99219 7.61169 7.10412 7.49976 7.24219 7.49976C7.38026 " +
+                "7.49976 7.49219 7.61169 7.49219 7.74976Z",
+            )
+            line(
+                "M7.36719 15.7498H7.24219M7.49219 15.7498C7.49219 15.8878 7.38026 15.9998 7.24219 15.9998C7.10412 " +
+                "15.9998 6.99219 15.8878 6.99219 15.7498C6.99219 15.6117 7.10412 15.4998 7.24219 15.4998C7.38026 " +
+                "15.4998 7.49219 15.6117 7.49219 15.7498Z",
+            )
+            line(
+                "M11.8672 5.74976H11.7422M11.9922 5.74976C11.9922 5.88783 11.8803 5.99976 11.7422 5.99976C11.6041 " +
+                "5.99976 11.4922 5.88783 11.4922 5.74976C11.4922 5.61169 11.6041 5.49976 11.7422 5.49976C11.8803 " +
+                "5.49976 11.9922 5.61169 11.9922 5.74976Z",
+            )
+            line(
+                "M16.3672 7.74976H16.2422M16.4922 7.74976C16.4922 7.88783 16.3803 7.99976 16.2422 7.99976C16.1041 " +
+                "7.99976 15.9922 7.88783 15.9922 7.74976C15.9922 7.61169 16.1041 7.49976 16.2422 7.49976C16.3803 " +
+                "7.49976 16.4922 7.61169 16.4922 7.74976Z",
+            )
+            line(
+                "M18.3672 11.7498H18.2422M18.4922 11.7498C18.4922 11.8878 18.3803 11.9998 18.2422 11.9998C18.1041 " +
+                "11.9998 17.9922 11.8878 17.9922 11.7498C17.9922 11.6117 18.1041 11.4998 18.2422 11.4998C18.3803 " +
+                "11.4998 18.4922 11.6117 18.4922 11.7498Z",
+            )
+            line(
+                "M5.86719 11.7498H5.74219M5.99219 11.7498C5.99219 11.8878 5.88026 11.9998 5.74219 11.9998C5.60412 " +
+                "11.9998 5.49219 11.8878 5.49219 11.7498C5.49219 11.6117 5.60412 11.4998 5.74219 11.4998C5.88026 " +
+                "11.4998 5.99219 11.6117 5.99219 11.7498Z",
+            )
+        }
+    }
+
+    val Language: ImageVector by lazy {
+        hugeIcon("Language") {
+            line(
+                "M2 12C2 13.0519 2.18046 14.0616 2.51212 15M13.0137 8.99997H21.5015M11 15H2.51212M21.5015 " +
+                "8.99997C20.266 5.50439 16.9323 2.99997 13.0137 2.99997C14.6146 2.99997 15.9226 6.76197 16.0091 " +
+                "11.5M21.5015 8.99997C21.7803 9.78864 21.9522 10.6278 22 11.5M2.51212 15C3.74763 18.4956 7.08134 21 " +
+                "11 21C9.45582 21 8.18412 17.4999 8.01831 13",
+            )
+            line(
+                "M2 5.29734C2 4.19897 2 3.64979 2.18738 3.22389C2.3861 2.77223 2.72861 2.40921 3.15476 2.1986C3.55661 " +
+                "2 4.07478 2 5.11111 2H6C7.88562 2 8.82843 2 9.41421 2.62085C10 3.2417 10 4.24095 10 " +
+                "6.23944V8.49851C10 9.37026 10 9.80613 9.73593 9.95592C9.47186 10.1057 9.12967 9.86392 8.4453 " +
+                "9.38036L8.34103 9.30669C7.84086 8.95329 7.59078 8.77658 7.30735 8.68563C7.02392 8.59468 6.72336 " +
+                "8.59468 6.12223 8.59468H5.11111C4.07478 8.59468 3.55661 8.59468 3.15476 8.39608C2.72861 8.18547 " +
+                "2.3861 7.82245 2.18738 7.37079C2 6.94489 2 6.39571 2 5.29734Z",
+            )
+            line(
+                "M22 17.2973C22 16.199 22 15.6498 21.8126 15.2239C21.6139 14.7722 21.2714 14.4092 20.8452 " +
+                "14.1986C20.4434 14 19.9252 14 18.8889 14H18C16.1144 14 15.1716 14 14.5858 14.6209C14 15.2417 14 " +
+                "16.2409 14 18.2394V20.4985C14 21.3703 14 21.8061 14.2641 21.9559C14.5281 22.1057 14.8703 21.8639 " +
+                "15.5547 21.3804L15.659 21.3067C16.1591 20.9533 16.4092 20.7766 16.6926 20.6856C16.9761 20.5947 " +
+                "17.2766 20.5947 17.8778 20.5947H18.8889C19.9252 20.5947 20.4434 20.5947 20.8452 20.3961C21.2714 " +
+                "20.1855 21.6139 19.8225 21.8126 19.3708C22 18.9449 22 18.3957 22 17.2973Z",
+            )
+        }
+    }
+
+    val Sync: ImageVector by lazy {
+        hugeIcon("Sync") {
+            line(
+                "M3.04712 13C3.01082 12.6717 2.99219 12.338 2.99219 12C2.99219 7.02944 7.02162 3 11.9922 3C14.8195 3 " +
+                "17.3422 4.30367 18.9922 6.34267M20.9373 11C20.9736 11.3283 20.9922 11.662 20.9922 12C20.9922 16.9706 " +
+                "16.9628 21 11.9922 21C9.16492 21 6.64214 19.6963 4.99219 17.6573",
+            )
+            line("M15.9922 7H16.9922C18.4064 7 19.1135 7 19.5528 6.56066C19.9922 6.12132 19.9922 5.41421 19.9922 4V3")
+            line("M7.99219 17H6.99219C5.57797 17 4.87087 17 4.43153 17.4393C3.99219 17.8787 3.99219 18.5858 3.99219 20V21")
+        }
+    }
+
+    val Info: ImageVector by lazy {
+        hugeIcon("Info") {
+            line("M2 11.9999A10 10 0 1 0 22 11.9999A10 10 0 1 0 2 11.9999Z")
+            line("M12 15.9999L12 11.9999")
+            line(
+                "M11.875 8.24994L12 8.24994M11.75 8.24994C11.75 8.11187 11.8619 7.99994 12 7.99994C12.1381 7.99994 " +
+                "12.25 8.11187 12.25 8.24994C12.25 8.38801 12.1381 8.49994 12 8.49994C11.8619 8.49994 11.75 8.38801 " +
+                "11.75 8.24994Z",
+            )
+        }
+    }
+
+    val QrCode: ImageVector by lazy {
+        hugeIcon("QrCode") {
+            line(
+                "M3 6C3 4.58579 3 3.87868 3.43934 3.43934C3.87868 3 4.58579 3 6 3C7.41421 3 8.12132 3 8.56066 " +
+                "3.43934C9 3.87868 9 4.58579 9 6C9 7.41421 9 8.12132 8.56066 8.56066C8.12132 9 7.41421 9 6 9C4.58579 " +
+                "9 3.87868 9 3.43934 8.56066C3 8.12132 3 7.41421 3 6Z",
+            )
+            line(
+                "M3 18C3 16.5858 3 15.8787 3.43934 15.4393C3.87868 15 4.58579 15 6 15C7.41421 15 8.12132 15 8.56066 " +
+                "15.4393C9 15.8787 9 16.5858 9 18C9 19.4142 9 20.1213 8.56066 20.5607C8.12132 21 7.41421 21 6 " +
+                "21C4.58579 21 3.87868 21 3.43934 20.5607C3 20.1213 3 19.4142 3 18Z",
+            )
+            line("M3 12L9 12")
+            line("M12 3V8")
+            line(
+                "M15 6C15 4.58579 15 3.87868 15.4393 3.43934C15.8787 3 16.5858 3 18 3C19.4142 3 20.1213 3 20.5607 " +
+                "3.43934C21 3.87868 21 4.58579 21 6C21 7.41421 21 8.12132 20.5607 8.56066C20.1213 9 19.4142 9 18 " +
+                "9C16.5858 9 15.8787 9 15.4393 8.56066C15 8.12132 15 7.41421 15 6Z",
+            )
+            line(
+                "M21 12H15C13.5858 12 12.8787 12 12.4393 12.4393C12 12.8787 12 13.5858 12 15M12 17.7692V20.5385M15 " +
+                "15V16.5C15 17.9464 15.7837 18 17 18C17.5523 18 18 18.4477 18 19M16 21H15M18 15C19.4142 15 20.1213 15 " +
+                "20.5607 15.44C21 15.8799 21 16.5881 21 18.0043C21 19.4206 21 20.1287 20.5607 20.5687C20.24 20.8898 " +
+                "19.7767 20.9766 19 21",
+            )
+        }
+    }
+
+    val QrScan: ImageVector by lazy {
+        hugeIcon("QrScan") {
+            line(
+                "M2.5 8.18677C2.60406 6.08705 2.91537 4.77792 3.84664 3.84664C4.77792 2.91537 6.08705 2.60406 8.18677 " +
+                "2.5M21.5 8.18677C21.3959 6.08705 21.0846 4.77792 20.1534 3.84664C19.2221 2.91537 17.9129 2.60406 " +
+                "15.8132 2.5M15.8132 21.5C17.9129 21.3959 19.2221 21.0846 20.1534 20.1534C21.0846 19.2221 21.3959 " +
+                "17.9129 21.5 15.8132M8.18676 21.5C6.08705 21.3959 4.77792 21.0846 3.84664 20.1534C2.91537 19.2221 " +
+                "2.60406 17.9129 2.5 15.8132",
+            )
+            line(
+                "M10 13C9.06812 13 8.60218 13 8.23463 12.8478C7.74458 12.6448 7.35523 12.2554 7.15224 11.7654C7 " +
+                "11.3978 7 10.9319 7 10C7 9.06812 7 8.60218 7.15224 8.23463C7.35523 7.74458 7.74458 7.35523 8.23463 " +
+                "7.15224C8.60218 7 9.06812 7 10 7C10.9319 7 11.3978 7 11.7654 7.15224C12.2554 7.35523 12.6448 7.74458 " +
+                "12.8478 8.23463C13 8.60218 13 9.06812 13 10C13 10.9319 13 11.3978 12.8478 11.7654C12.6448 12.2554 " +
+                "12.2554 12.6448 11.7654 12.8478C11.3978 13 10.9319 13 10 13Z",
+            )
+            line("M17 7V7.01")
+            line("M17 11V13C17 14.8856 17 15.8284 16.4142 16.4142C15.8284 17 14.8856 17 13 17")
+            line("M9 17H7")
+        }
+    }
+
+    val Lock: ImageVector by lazy {
+        hugeIcon("Lock") {
+            line(
+                "M2.5 8.18689C2.60406 6.08717 2.91537 4.77804 3.84664 3.84676C4.77792 2.91549 6.08705 2.60418 8.18677 " +
+                "2.50012M21.5 8.18689C21.3959 6.08717 21.0846 4.77804 20.1534 3.84676C19.2221 2.91549 17.9129 2.60418 " +
+                "15.8132 2.50012M15.8132 21.5001C17.9129 21.396 19.2221 21.0847 20.1534 20.1535C21.0846 19.2222 " +
+                "21.3959 17.913 21.5 15.8133M8.18676 21.5001C6.08705 21.396 4.77792 21.0847 3.84664 20.1535C2.91537 " +
+                "19.2222 2.60406 17.913 2.5 15.8133",
+            )
+            line(
+                "M9.5 10.5545C9.5 9.7128 9.36781 8.41337 9.87602 7.65569C10.9985 5.98217 13.38 6.20448 14.22 " +
+                "7.83797C14.6323 8.63969 14.4769 9.76055 14.496 10.5545M9.5 10.5545C8.20267 10.5545 7.93843 11.2972 " +
+                "7.74002 11.8797C7.55687 12.535 7.37042 14.0997 7.65602 15.8142C7.86969 16.9064 8.70479 17.3868 " +
+                "9.42297 17.4477C10.1098 17.5059 13.0097 17.4837 13.8492 17.4837C15.1501 17.4837 15.9624 17.1977 " +
+                "16.344 15.887C16.5272 14.8676 16.5773 13.0447 16.272 11.8797C15.8676 10.7146 15.0523 10.5545 14.496 " +
+                "10.5545M9.5 10.5545C10.8736 10.5 13.7107 10.5108 14.496 10.5545",
+            )
+        }
+    }
+
+    val Eye: ImageVector by lazy {
+        hugeIcon("Eye") {
+            line("M2 8C2 8 6.47715 3 12 3C17.5228 3 22 8 22 8")
+            line(
+                "M21.544 13.045C21.848 13.4713 22 13.6845 22 14C22 14.3155 21.848 14.5287 21.544 14.955C20.1779 " +
+                "16.8706 16.6892 21 12 21C7.31078 21 3.8221 16.8706 2.45604 14.955C2.15201 14.5287 2 14.3155 2 14C2 " +
+                "13.6845 2.15201 13.4713 2.45604 13.045C3.8221 11.1294 7.31078 7 12 7C16.6892 7 20.1779 11.1294 " +
+                "21.544 13.045Z",
+            )
+            line(
+                "M15 14C15 12.3431 13.6569 11 12 11C10.3431 11 9 12.3431 9 14C9 15.6569 10.3431 17 12 17C13.6569 17 " +
+                "15 15.6569 15 14Z",
+            )
+        }
+    }
+
+    val EyeOff: ImageVector by lazy {
+        hugeIcon("EyeOff") {
+            line("M12 13.5V16.5")
+            line("M16 13L17 15.5")
+            line("M19.5 11L21.5 13")
+            line("M2.5 13L4.5 11")
+            line("M8 13L7 15.5")
+            line("M2 7.5C2 7.5 5 13.5 12 13.5C19 13.5 22 7.5 22 7.5")
+        }
+    }
+
+    val At: ImageVector by lazy {
+        hugeIcon("At") {
+            line(
+                "M15.6 8.40033V12.9003C15.6 14.3915 16.8088 15.6003 18.3 15.6003C19.7912 15.6003 21 14.3915 21 " +
+                "12.9003V12C21 7.02944 16.9706 3 12 3C7.02944 3 3 7.02944 3 12C3 16.9706 7.02944 21 12 21C14.0265 21 " +
+                "15.8965 20.3302 17.4009 19.2M15.6 12.0003C15.6 13.9886 13.9882 15.6003 12 15.6003C10.0118 15.6003 " +
+                "8.4 13.9886 8.4 12.0003C8.4 10.0121 10.0118 8.40033 12 8.40033C13.9882 8.40033 15.6 10.0121 15.6 " +
+                "12.0003Z",
+            )
+        }
+    }
+
+    val Fingerprint: ImageVector by lazy {
+        hugeIcon("Fingerprint") {
+            line("M2 12C2 9.74879 2.74389 7.67132 3.99927 6")
+            line("M6.99902 3.33825C8.47006 2.48713 10.178 2 11.9998 2C15.2714 2 18.1761 3.57111 20.0005 6")
+            line("M21.5423 9C21.8397 9.94704 22.0001 10.9548 22.0001 12C22.0001 13.4222 21.7032 14.7751 21.168 16")
+            line("M3.5 17.5L3.94975 17.0503C5.2625 15.7375 6 13.957 6 12.1005V12C6 10.9071 6.29219 9.88249 6.80272 8.99996")
+            line("M9 6.80269C9.88252 6.29218 10.9071 6 12 6C15.3137 6 18 8.68629 18 12")
+            line("M17.7252 15C17.3204 17.1914 16.4742 19.2888 15.2265 21.1603L15 21.5")
+            line("M10 12C10 10.8954 10.8954 10 12 10C13.1046 10 14 10.8954 14 12V12.3431C14 13.5901 13.8295 14.8194 13.5013 16")
+            line("M12.2678 19C11.6591 20.0903 10.8987 21.1013 10 22")
+            line("M9.70633 15C9.1534 17.0489 7.84524 18.8467 6 20")
+        }
+    }
+
+    val Server: ImageVector by lazy {
+        hugeIcon("Server") {
+            line(
+                "M19 4H5C4.06812 4 3.60218 4 3.23463 4.15224C2.74458 4.35523 2.35523 4.74458 2.15224 5.23463C2 " +
+                "5.60218 2 6.06812 2 7C2 7.93188 2 8.39782 2.15224 8.76537C2.35523 9.25542 2.74458 9.64477 3.23463 " +
+                "9.84776C3.60218 10 4.06812 10 5 10H19C19.9319 10 20.3978 10 20.7654 9.84776C21.2554 9.64477 21.6448 " +
+                "9.25542 21.8478 8.76537C22 8.39782 22 7.93188 22 7C22 6.06812 22 5.60218 21.8478 5.23463C21.6448 " +
+                "4.74458 21.2554 4.35523 20.7654 4.15224C20.3978 4 19.9319 4 19 4Z",
+            )
+            line(
+                "M19 14H5C4.06812 14 3.60218 14 3.23463 14.1522C2.74458 14.3552 2.35523 14.7446 2.15224 15.2346C2 " +
+                "15.6022 2 16.0681 2 17C2 17.9319 2 18.3978 2.15224 18.7654C2.35523 19.2554 2.74458 19.6448 3.23463 " +
+                "19.8478C3.60218 20 4.06812 20 5 20H19C19.9319 20 20.3978 20 20.7654 19.8478C21.2554 19.6448 21.6448 " +
+                "19.2554 21.8478 18.7654C22 18.3978 22 17.9319 22 17C22 16.0681 22 15.6022 21.8478 15.2346C21.6448 " +
+                "14.7446 21.2554 14.3552 20.7654 14.1522C20.3978 14 19.9319 14 19 14Z",
+            )
+            line(
+                "M6.125 7H6M6.25 7C6.25 7.13807 6.13807 7.25 6 7.25C5.86193 7.25 5.75 7.13807 5.75 7C5.75 6.86193 " +
+                "5.86193 6.75 6 6.75C6.13807 6.75 6.25 6.86193 6.25 7Z",
+            )
+            line(
+                "M10.125 7H10M10.25 7C10.25 7.13807 10.1381 7.25 10 7.25C9.86193 7.25 9.75 7.13807 9.75 7C9.75 " +
+                "6.86193 9.86193 6.75 10 6.75C10.1381 6.75 10.25 6.86193 10.25 7Z",
+            )
+            line(
+                "M6.125 17H6M6.25 17C6.25 17.1381 6.13807 17.25 6 17.25C5.86193 17.25 5.75 17.1381 5.75 17C5.75 " +
+                "16.8619 5.86193 16.75 6 16.75C6.13807 16.75 6.25 16.8619 6.25 17Z",
+            )
+            line(
+                "M10.125 17H10M10.25 17C10.25 17.1381 10.1381 17.25 10 17.25C9.86193 17.25 9.75 17.1381 9.75 17C9.75 " +
+                "16.8619 9.86193 16.75 10 16.75C10.1381 16.75 10.25 16.8619 10.25 17Z",
+            )
+        }
+    }
+
+    val Account: ImageVector by lazy {
+        hugeIcon("Account") {
+            line("M8 7A4 4 0 1 0 16 7A4 4 0 1 0 8 7Z")
+            line("M12 14C7 14 4 16.5 4 19C4 20.1046 4.89543 21 6 21H18C19.1046 21 20 20.1046 20 19C20 16.5 17 14 12 14Z")
+        }
+    }
+
+    val Forward: ImageVector by lazy {
+        hugeIcon("Forward", mirror = true) {
+            line(
+                "M13 8.5H13.5V4.69635C13.5 4.31176 13.8118 4 14.1963 4C14.39 4 14.5749 4.08062 14.7066 " +
+                "4.22252L20.6598 10.6336C20.8785 10.8691 21 11.1786 21 11.5C21 11.8214 20.8785 12.1309 20.6598 " +
+                "12.3664L14.7066 18.7775C14.5749 18.9194 14.39 19 14.1963 19C13.8118 19 13.5 18.6882 13.5 " +
+                "18.3037V14.5C7.94555 14.5 4.94688 18.5162 4.19199 19.6847C4.06738 19.8776 3.85713 20 3.6275 " +
+                "20C3.28094 20 3 19.7191 3 19.3725V18.5C3 12.9772 7.47715 8.5 13 8.5Z",
+            )
+        }
     }
 }

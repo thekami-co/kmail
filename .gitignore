@@ -36,3 +36,6 @@ keystore.properties
 *.pem
 .env
 .env.*
+
+# Icon conversion work (SVG sources and agent prompt), not part of the app
+.icon-work/
