@@ -121,8 +121,7 @@ fun CredentialsScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .safeDrawingPadding(),
+            .background(MaterialTheme.colorScheme.background),
     ) {
         AnimatedContent(
             targetState = showForm,
@@ -208,7 +207,7 @@ private fun FormStep(
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
 
-    Column(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize().safeDrawingPadding()) {
         TopBar(onHelp = onHelp, onBack = onBack)
         // The links live inside the scrolling area: they must not ride up with the keyboard.
         Column(
