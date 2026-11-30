@@ -80,7 +80,7 @@ fun KmailNavHost(
     }
     NavHost(
         navController = navController,
-        startDestination = if (startRoute == Routes.WELCOME) Routes.CREDENTIALS else startRoute,
+        startDestination = startRoute,
         enterTransition = KmailTransitions.enter(reduceMotion),
         exitTransition = KmailTransitions.exit(reduceMotion),
         popEnterTransition = KmailTransitions.popEnter(reduceMotion),

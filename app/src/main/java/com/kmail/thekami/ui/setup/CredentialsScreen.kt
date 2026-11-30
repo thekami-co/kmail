@@ -28,22 +28,18 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.rounded.AlternateEmail
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Mail
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -71,7 +67,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
@@ -145,7 +140,7 @@ fun CredentialsScreen(
             label = "loginStep",
         ) { form ->
             if (!form) {
-                ChooseStep(
+                LoginChooseStep(
                     shown = shown,
                     onHelp = { showHelp = true },
                     onGoogle = onGoogle,
@@ -195,131 +190,6 @@ fun CredentialsScreen(
                 onImportFile()
             },
         )
-    }
-}
-
-// ---- step 1: Google or other email ----
-
-@Composable
-private fun ChooseStep(
-    shown: Boolean,
-    onHelp: () -> Unit,
-    onGoogle: () -> Unit,
-    onOther: () -> Unit,
-    onOtherWays: () -> Unit,
-) {
-    val scheme = MaterialTheme.colorScheme
-    Column(Modifier.fillMaxSize()) {
-        TopBar(onHelp = onHelp, onBack = null)
-        Column(
-            modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Column(
-                modifier = Modifier.widthIn(max = 480.dp).fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp),
-            ) {
-                Reveal(shown, 0) {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(
-                            text = stringResource(R.string.credentials_title),
-                            style = MaterialTheme.typography.headlineLarge,
-                            modifier = Modifier.semantics { heading() },
-                        )
-                        Text(
-                            text = stringResource(R.string.login_choose_subtitle),
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = scheme.onSurfaceVariant,
-                        )
-                    }
-                }
-                Reveal(shown, 1) {
-                    Column(Modifier.padding(top = 24.dp)) {
-                        ProviderRow(
-                            leading = { Icon(GoogleG, contentDescription = null, tint = Color.Unspecified, modifier = Modifier.size(24.dp)) },
-                            title = stringResource(R.string.provider_google_title),
-                            subtitle = stringResource(R.string.provider_google_sub),
-                            badge = stringResource(R.string.login_recommended),
-                            onClick = onGoogle,
-                        )
-                        ProviderRow(
-                            leading = {
-                                Icon(Icons.Rounded.AlternateEmail, contentDescription = null, tint = scheme.onSurfaceVariant, modifier = Modifier.size(22.dp))
-                            },
-                            title = stringResource(R.string.provider_other_title),
-                            subtitle = stringResource(R.string.provider_other_sub),
-                            onClick = onOther,
-                            showDivider = false,
-                        )
-                    }
-                }
-                Reveal(shown, 2) {
-                    Column(Modifier.padding(top = 16.dp)) {
-                        TextButton(
-                            onClick = onOtherWays,
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                        ) {
-                            Text(stringResource(R.string.login_other_ways), style = MaterialTheme.typography.labelLarge)
-                        }
-                        Row(
-                            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                            horizontalArrangement = Arrangement.Center,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Icon(Icons.Rounded.Lock, contentDescription = null, tint = scheme.onSurfaceVariant, modifier = Modifier.size(14.dp))
-                            Spacer(Modifier.size(6.dp))
-                            Text(
-                                text = stringResource(R.string.login_privacy_note),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = scheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-                }
-            }
-        }
-        // No keyboard on this step, so the links can stay pinned to the bottom.
-        Box(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
-            LegalLinks()
-        }
-    }
-}
-
-@Composable
-private fun ProviderRow(
-    leading: @Composable () -> Unit,
-    title: String,
-    subtitle: String,
-    onClick: () -> Unit,
-    badge: String? = null,
-    showDivider: Boolean = true,
-) {
-    val scheme = MaterialTheme.colorScheme
-    Column {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(MaterialTheme.shapes.large)
-                .clickable(role = Role.Button, onClick = onClick)
-                .padding(vertical = 14.dp, horizontal = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(
-                modifier = Modifier.size(44.dp).background(scheme.surfaceContainerHigh, CircleShape),
-                contentAlignment = Alignment.Center,
-            ) { leading() }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(title, style = MaterialTheme.typography.titleMedium)
-                    if (badge != null) {
-                        Text(badge, style = MaterialTheme.typography.labelSmall, color = scheme.primary)
-                    }
-                }
-                Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
-            }
-            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = scheme.onSurfaceVariant)
-        }
-        if (showDivider) HorizontalDivider(modifier = Modifier.padding(start = 64.dp), color = scheme.outlineVariant)
     }
 }
 
@@ -424,7 +294,7 @@ private fun TopBar(onHelp: () -> Unit, onBack: (() -> Unit)?) {
 
 /** Fades in and slides up a little, one step after the previous section. */
 @Composable
-private fun Reveal(visible: Boolean, index: Int, content: @Composable () -> Unit) {
+internal fun Reveal(visible: Boolean, index: Int, content: @Composable () -> Unit) {
     val delay = index * 70
     AnimatedVisibility(
         visible = visible,
@@ -542,7 +412,7 @@ private fun WayRow(icon: ImageVector, label: String, onClick: () -> Unit) {
 }
 
 /** The four-colour Google "G", drawn as a vector so no image file is needed. */
-private val GoogleG: ImageVector by lazy {
+internal val GoogleG: ImageVector by lazy {
     ImageVector.Builder(
         name = "GoogleG",
         defaultWidth = 24.dp,
