@@ -44,7 +44,8 @@ fun ServerScreen(
 ) {
     AuthLayout(
         title = title,
-        overline = protocol,
+        overline = stringResource(R.string.setup_step_overline, if (protocol == "IMAP") 2 else 3, 3, protocol),
+        subtitle = stringResource(if (protocol == "IMAP") R.string.server_subtitle else R.string.server_subtitle_out),
         modifier = modifier,
         bottomBar = { AuthPrimaryButton(text = continueLabel, onClick = onContinue) },
     ) {

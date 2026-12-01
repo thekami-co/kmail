@@ -1,11 +1,28 @@
 package com.kmail.thekami.ui.setup
 
+import androidx.annotation.StringRes
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
 import com.kmail.thekami.R
+import com.kmail.thekami.ui.components.AppIcons
 import com.kmail.thekami.ui.components.ErrorState
-import com.kmail.thekami.ui.components.LoadingState
+import com.kmail.thekami.ui.components.StateLayout
 
 @Composable
 fun ConnectingScreen(
@@ -23,18 +40,48 @@ fun ConnectingScreen(
         )
         return
     }
-    val intro = stringResource(R.string.connecting_message)
-    val stage = (state as? ConnectState.Testing)?.stage?.let {
-        stringResource(
-            when (it) {
-                ConnectStage.INCOMING -> R.string.connecting_incoming
-                ConnectStage.OUTGOING -> R.string.connecting_outgoing
-                ConnectStage.SAVING -> R.string.connecting_saving
-            },
+    // Index of the step that is running now. Steps before it are done.
+    val current = when (state) {
+        is ConnectState.Testing -> state.stage.ordinal
+        is ConnectState.Connected -> 3
+        else -> 0
+    }
+    StateLayout(modifier) {
+        Text(
+            text = stringResource(R.string.connecting_message),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+        Column(
+            modifier = Modifier.padding(top = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            StageRow(R.string.connecting_step_incoming, index = 0, current = current)
+            StageRow(R.string.connecting_step_outgoing, index = 1, current = current)
+            StageRow(R.string.connecting_step_saving, index = 2, current = current)
+        }
+    }
+}
+
+@Composable
+private fun StageRow(@StringRes label: Int, index: Int, current: Int) {
+    val scheme = MaterialTheme.colorScheme
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(22.dp), contentAlignment = Alignment.Center) {
+            when {
+                index < current -> Icon(AppIcons.Check, contentDescription = null, tint = scheme.primary, modifier = Modifier.size(20.dp))
+                index == current -> CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                else -> Box(Modifier.size(10.dp).border(1.5.dp, scheme.outline, CircleShape))
+            }
+        }
+        Text(
+            text = stringResource(label),
+            style = MaterialTheme.typography.bodyLarge,
+            color = if (index <= current) scheme.onSurface else scheme.onSurfaceVariant,
         )
     }
-    LoadingState(
-        message = if (stage == null) intro else intro + "\n\n" + stage,
-        modifier = modifier,
-    )
 }

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <string name="add_account_title">Add an account</string>
+    <string name="add_account_subtitle">Your other accounts stay exactly as they are.</string>
+    <string name="add_account_more">More ways to add one</string>
+    <string name="setup_step_format">Step %1$d of %2$d</string>
+    <string name="setup_step_overline">Step %1$d of %2$d · %3$s</string>
+    <string name="form_auto_note">Server settings are filled in for you on the next step.</string>
+    <string name="server_subtitle">Filled in from your email address. Change them only if your provider says so.</string>
+    <string name="server_subtitle_out">Used for sending mail. Most providers use the same username and password.</string>
+    <string name="connecting_step_incoming">Incoming server (IMAP)</string>
+    <string name="connecting_step_outgoing">Outgoing server (SMTP)</string>
+    <string name="connecting_step_saving">Saving your account</string>
+</resources>

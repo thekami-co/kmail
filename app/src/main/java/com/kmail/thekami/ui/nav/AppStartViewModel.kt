@@ -10,17 +10,23 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 
 /** Decides once at launch: Home if an account is already saved, otherwise the login screen. */
 @HiltViewModel
 class AppStartViewModel @Inject constructor(
-    accounts: AccountRepository,
+    private val accounts: AccountRepository,
     private val syncPrefs: SyncPrefs,
 ) : ViewModel() {
     val startRoute: StateFlow<String?> = flow {
         emit(if (accounts.observeAccounts().first().isNotEmpty()) Routes.HOME else Routes.CREDENTIALS)
     }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    /** Live. True while at least one account is saved. Picks which login look the screen uses. */
+    val hasAccounts: StateFlow<Boolean> = accounts.observeAccounts()
+        .map { it.isNotEmpty() }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     /** True only once, the first time Home is shown, so the notification permission is asked once. */
     fun takeNotificationPrompt(): Boolean {

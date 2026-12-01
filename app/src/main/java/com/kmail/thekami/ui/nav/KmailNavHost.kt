@@ -89,6 +89,7 @@ fun KmailNavHost(
 
         composable(Routes.CREDENTIALS) {
             val state by vm.credentials.collectAsStateWithLifecycle()
+            val hasAccounts by appStart.hasAccounts.collectAsStateWithLifecycle()
             val context = LocalContext.current
             val pickFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
                 if (uri != null) importVm.loadFile(context.contentResolver, uri)
@@ -100,6 +101,14 @@ fun KmailNavHost(
                 onContinue = { if (vm.submitCredentials()) navController.navigate(Routes.INCOMING) },
                 onGoogle = { navController.navigate(Routes.GOOGLE) },
                 onScanQr = { navController.navigate(Routes.SCAN) },
+                addingAccount = hasAccounts,
+                onClose = {
+                    if (navController.previousBackStackEntry != null) {
+                        navController.popBackStack()
+                    } else {
+                        navController.navigate(Routes.HOME) { popUpTo(navController.graph.id) { inclusive = true } }
+                    }
+                },
                 onImportFile = { pickFile.launch(arrayOf("*/*")) },
             )
             TransferImportHost(

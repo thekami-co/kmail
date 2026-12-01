@@ -82,7 +82,7 @@ import com.kmail.thekami.ui.components.KmailWordmark
 import com.kmail.thekami.ui.components.LegalLinks
 import com.kmail.thekami.ui.components.openLinkAction
 
-private val FieldShape = RoundedCornerShape(16.dp)
+internal val FieldShape = RoundedCornerShape(16.dp)
 
 @Composable
 fun CredentialsScreen(
@@ -93,6 +93,8 @@ fun CredentialsScreen(
     onGoogle: () -> Unit,
     onScanQr: () -> Unit,
     onImportFile: () -> Unit,
+    addingAccount: Boolean = false,
+    onClose: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     var showHelp by rememberSaveable { mutableStateOf(false) }
@@ -117,6 +119,7 @@ fun CredentialsScreen(
         showForm = false
     }
     BackHandler(enabled = showForm) { goBack() }
+    BackHandler(enabled = addingAccount && !showForm) { onClose() }
 
     Column(
         modifier = modifier
@@ -139,7 +142,7 @@ fun CredentialsScreen(
             label = "loginStep",
         ) { form ->
             if (!form) {
-                LoginChooseStep(
+                if (addingAccount) AddAccountStep(shown = shown, onClose = onClose, onHelp = { showHelp = true }, onGoogle = onGoogle, onOther = { showForm = true }, onScanQr = onScanQr, onImportFile = onImportFile) else LoginChooseStep(
                     shown = shown,
                     onHelp = { showHelp = true },
                     onGoogle = onGoogle,
@@ -147,7 +150,7 @@ fun CredentialsScreen(
                     onOtherWays = { showOtherWays = true },
                 )
             } else {
-                FormStep(
+                LoginFormStep(
                     state = state,
                     onEmailChange = onEmailChange,
                     onPasswordChange = onPasswordChange,
@@ -192,83 +195,8 @@ fun CredentialsScreen(
     }
 }
 
-// ---- step 2: email and password ----
-
 @Composable
-private fun FormStep(
-    state: CredentialsUiState,
-    onEmailChange: (String) -> Unit,
-    onPasswordChange: (String) -> Unit,
-    onContinue: () -> Unit,
-    onBack: () -> Unit,
-    onHelp: () -> Unit,
-) {
-    val scheme = MaterialTheme.colorScheme
-    val focus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
-
-    Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-        TopBar(onHelp = onHelp, onBack = onBack)
-        // The links live inside the scrolling area: they must not ride up with the keyboard.
-        Column(
-            modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Column(
-                modifier = Modifier.widthIn(max = 480.dp).fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp),
-            ) {
-                Text(
-                    text = stringResource(R.string.credentials_title),
-                    style = MaterialTheme.typography.headlineMedium,
-                    modifier = Modifier.semantics { heading() },
-                )
-                Text(
-                    text = stringResource(R.string.credentials_subtitle),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = scheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 8.dp),
-                )
-                LoginField(
-                    value = state.email,
-                    onValueChange = onEmailChange,
-                    label = stringResource(R.string.credentials_email_label),
-                    placeholder = "name@example.com",
-                    icon = Icons.Rounded.Mail,
-                    errorText = if (state.emailError) stringResource(R.string.credentials_email_error) else null,
-                    keyboardType = KeyboardType.Email,
-                    imeAction = ImeAction.Next,
-                    modifier = Modifier.padding(top = 24.dp).focusRequester(focus),
-                )
-                LoginField(
-                    value = state.password,
-                    onValueChange = onPasswordChange,
-                    label = stringResource(R.string.login_password_label),
-                    placeholder = null,
-                    icon = Icons.Rounded.Lock,
-                    errorText = if (state.passwordError) stringResource(R.string.login_password_error) else null,
-                    keyboardType = KeyboardType.Password,
-                    imeAction = ImeAction.Done,
-                    onDone = onContinue,
-                    isPassword = true,
-                    modifier = Modifier.padding(top = 8.dp),
-                )
-                Button(
-                    onClick = onContinue,
-                    modifier = Modifier.padding(top = 20.dp).fillMaxWidth().heightIn(min = 56.dp),
-                    shape = FieldShape,
-                ) {
-                    Text(stringResource(R.string.credentials_continue), style = MaterialTheme.typography.titleMedium)
-                }
-                Spacer(Modifier.height(32.dp))
-                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { LegalLinks() }
-                Spacer(Modifier.height(8.dp))
-            }
-        }
-    }
-}
-
-@Composable
-private fun TopBar(onHelp: () -> Unit, onBack: (() -> Unit)?) {
+internal fun TopBar(onHelp: () -> Unit, onBack: (() -> Unit)?) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).heightIn(min = 64.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -306,7 +234,7 @@ internal fun Reveal(visible: Boolean, index: Int, content: @Composable () -> Uni
 }
 
 @Composable
-private fun LoginField(
+internal fun LoginField(
     value: String,
     onValueChange: (String) -> Unit,
     label: String,
