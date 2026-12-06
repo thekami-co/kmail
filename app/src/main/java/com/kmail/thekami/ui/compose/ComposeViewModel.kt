@@ -337,10 +337,13 @@ class ComposeViewModel @Inject constructor(
         }
     }
     fun showCcBcc() = _state.update { it.copy(showCcBcc = true) }
-    fun removeAttachment(attachment: ComposeAttachment) =
+    fun removeAttachment(attachment: ComposeAttachment) {
+        if (_state.value.sending || _state.value.loading) return
         edit { s -> s.copy(attachments = s.attachments.filterNot { it === attachment }) }
+    }
 
     fun addAttachments(uris: List<Uri>) {
+        if (_state.value.sending || _state.value.loading) return
         viewModelScope.launch {
             val added = mutableListOf<ComposeAttachment>()
             var total = _state.value.attachments.sumOf { it.bytes.size.toLong() }
@@ -353,7 +356,9 @@ class ComposeViewModel @Inject constructor(
                 total += loaded.bytes.size
                 added += loaded
             }
-            if (added.isNotEmpty()) edit { it.copy(attachments = it.attachments + added) }
+            if (added.isNotEmpty() && !_state.value.sending && !_state.value.loading) {
+                edit { it.copy(attachments = it.attachments + added) }
+            }
         }
     }
 
@@ -448,6 +453,7 @@ class ComposeViewModel @Inject constructor(
     }
 
     fun discard() {
+        if (_state.value.sending) return
         finished = true
         draftStore.deleteDetached(draftId)
         _state.update { it.copy(dirty = false, closeRequested = true) }

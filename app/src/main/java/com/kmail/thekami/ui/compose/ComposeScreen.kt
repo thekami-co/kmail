@@ -174,7 +174,10 @@ fun ComposeScreen(
                     }
                 },
                 actions = {
-                    IconButton(onClick = { attachLauncher.launch(arrayOf("*/*")) }) {
+                    IconButton(
+                        onClick = { attachLauncher.launch(arrayOf("*/*")) },
+                        enabled = !state.sending && !state.loading,
+                    ) {
                         Icon(AppIcons.Attachment, contentDescription = stringResource(R.string.compose_attach))
                     }
                     IconButton(onClick = { showSchedule = true }, enabled = canSend) {
@@ -192,7 +195,7 @@ fun ComposeScreen(
                         )
                     }
                     Box {
-                        IconButton(onClick = { moreMenu = true }) {
+                        IconButton(onClick = { moreMenu = true }, enabled = !state.sending && !state.loading) {
                             Icon(AppIcons.More, contentDescription = stringResource(R.string.home_more_options))
                         }
                         DropdownMenu(expanded = moreMenu, onDismissRequest = { moreMenu = false }) {
@@ -341,7 +344,7 @@ fun ComposeScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         state.attachments.forEach { attachment ->
-                            AttachmentChip(attachment) { vm.removeAttachment(attachment) }
+                            AttachmentChip(attachment, enabled = !state.sending) { vm.removeAttachment(attachment) }
                         }
                     }
                     FieldDivider()
@@ -441,7 +444,7 @@ private fun SignaturePreview(html: String) {
 /** A file that will be sent: name and size, with a small cross to take it off. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun AttachmentChip(attachment: ComposeAttachment, onRemove: () -> Unit) {
+private fun AttachmentChip(attachment: ComposeAttachment, enabled: Boolean, onRemove: () -> Unit) {
     val context = LocalContext.current
     InputChip(
         selected = false,
@@ -461,7 +464,7 @@ private fun AttachmentChip(attachment: ComposeAttachment, onRemove: () -> Unit) 
             Icon(
                 AppIcons.Close,
                 contentDescription = stringResource(R.string.compose_remove_attachment, attachment.name),
-                modifier = Modifier.size(18.dp).clip(CircleShape).clickable(onClick = onRemove),
+                modifier = Modifier.size(18.dp).clip(CircleShape).clickable(enabled = enabled, onClick = onRemove),
             )
         },
     )
