@@ -5,6 +5,7 @@ import com.kmail.thekami.data.security.SecretCipher
 import com.kmail.thekami.data.security.SecretUnavailableException
 import java.io.File
 import java.nio.file.Files
+import javax.crypto.AEADBadTagException
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertFalse
@@ -22,7 +23,9 @@ internal class FakeCipher : SecretCipher {
     override fun decrypt(blob: EncryptedBlob, aad: ByteArray): ByteArray {
         if (unavailable) throw SecretUnavailableException("temporarily unavailable")
         val c = blob.ciphertext
-        if (c.size < aad.size || !c.copyOfRange(0, aad.size).contentEquals(aad)) throw SecretUnavailableException("aad")
+        if (c.size < aad.size || !c.copyOfRange(0, aad.size).contentEquals(aad)) {
+            throw SecretUnavailableException("aad", AEADBadTagException())
+        }
         return c.copyOfRange(aad.size, c.size)
     }
 }

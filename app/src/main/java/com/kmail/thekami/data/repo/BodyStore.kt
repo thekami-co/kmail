@@ -8,6 +8,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
+import javax.crypto.AEADBadTagException
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.Dispatchers
@@ -84,6 +85,7 @@ class BodyStore(
             f.setLastModified(System.currentTimeMillis())
             plain
         } catch (e: SecretUnavailableException) {
+            if (e.cause is AEADBadTagException) f.delete()
             null
         } catch (e: IOException) {
             null
