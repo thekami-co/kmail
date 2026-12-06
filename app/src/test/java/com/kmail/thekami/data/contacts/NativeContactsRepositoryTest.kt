@@ -40,4 +40,20 @@ class NativeContactsRepositoryTest {
         assertTrue(first.id != second.id)
         assertTrue(first.displayName == second.displayName)
     }
+
+    @Test
+    fun profileModelKeepsOptionalProviderFieldsOnlyWhenPresent() {
+        val profile = alice.copy(
+            organizations = listOf(NativeContactValue("Example · Engineer", "Work")),
+            addresses = listOf(NativeContactValue("1 Main Street", "Home")),
+            websites = listOf(NativeContactValue("https://example.test", null)),
+            events = listOf(NativeContactValue("2000-01-01", "Birthday")),
+            notes = listOf("A local note"),
+        )
+        assertTrue(profile.organizations.single().value.contains("Engineer"))
+        assertTrue(profile.addresses.single().label == "Home")
+        assertTrue(profile.websites.single().value.startsWith("https://"))
+        assertTrue(profile.events.single().label == "Birthday")
+        assertTrue(profile.notes.single() == "A local note")
+    }
 }

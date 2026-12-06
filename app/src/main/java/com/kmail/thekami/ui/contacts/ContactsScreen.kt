@@ -7,7 +7,9 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.BitmapFactory
 import android.net.Uri
+import android.provider.ContactsContract
 import android.provider.Settings
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
@@ -32,9 +34,12 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -44,8 +49,10 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -71,6 +78,7 @@ import com.kmail.thekami.R
 import com.kmail.thekami.data.contacts.NativeContact
 import com.kmail.thekami.data.contacts.NativeContactValue
 import com.kmail.thekami.data.contacts.NativeContactsRepository
+import com.kmail.thekami.data.contacts.contactUri
 import com.kmail.thekami.sync.SyncPrefs
 import com.kmail.thekami.ui.components.AppIcons
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -142,7 +150,12 @@ class ContactProfileViewModel @Inject constructor(
     val loading: StateFlow<Boolean> = _loading.asStateFlow()
 
     init {
+        refresh()
+    }
+
+    fun refresh() {
         viewModelScope.launch {
+            _loading.value = true
             _contact.value = repository.getContact(contactId)
             _loading.value = false
         }
@@ -333,9 +346,36 @@ fun ContactProfileScreen(
     val contact by vm.contact.collectAsStateWithLifecycle()
     val loading by vm.loading.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    var chooseEmail by remember { mutableStateOf(false) }
+    var choosePhone by remember { mutableStateOf(false) }
+    val editor = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { vm.refresh() }
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_RESUME) vm.refresh() }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+    val editContact: (NativeContact) -> Unit = { value ->
+        runCatching {
+            editor.launch(
+                Intent(Intent.ACTION_EDIT)
+                    .setDataAndType(Uri.parse(value.contactUri), ContactsContract.Contacts.CONTENT_ITEM_TYPE),
+            )
+        }.onFailure {
+            Toast.makeText(context, R.string.contacts_editor_unavailable, Toast.LENGTH_LONG).show()
+        }
+    }
     Scaffold(
         modifier = modifier,
-        topBar = { TopAppBar(title = { Text(contact?.displayName ?: stringResource(R.string.contacts_title)) }, navigationIcon = { IconButton(onClick = onBack) { Icon(AppIcons.Back, stringResource(R.string.reader_back)) } }) },
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.contacts_profile_title)) },
+                navigationIcon = { IconButton(onClick = onBack) { Icon(AppIcons.Back, stringResource(R.string.reader_back)) } },
+                actions = {
+                    if (contact != null) TextButton(onClick = { editContact(contact!!) }) { Text(stringResource(R.string.contacts_edit)) }
+                },
+            )
+        },
     ) { padding ->
         val value = contact
         if (loading) {
@@ -346,34 +386,116 @@ fun ContactProfileScreen(
                 TextButton(onClick = onBack) { Text(stringResource(R.string.reader_back)) }
             }
         } else {
-            Column(Modifier.padding(padding).fillMaxSize().padding(horizontal = 20.dp).verticalScroll(androidx.compose.foundation.rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
-                Spacer(Modifier.height(24.dp))
+            val emailAction = {
+                if (value!!.emails.size == 1) onCompose(value.emails.first().value) else chooseEmail = true
+            }
+            val phoneAction = {
+                if (value!!.phones.size == 1) openDialer(context, value.phones.first().value) else choosePhone = true
+            }
+            Column(
+                Modifier.padding(padding).fillMaxSize().verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(horizontal = 20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Spacer(Modifier.height(28.dp))
                 ContactAvatar(value, 96.dp)
                 Spacer(Modifier.height(12.dp))
-                Text(value.displayName, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
+                Text(
+                    value.displayName,
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
                 Spacer(Modifier.height(24.dp))
-                value.emails.forEach { item ->
-                    DetailRow(item, R.string.contacts_email, onAction = { onCompose(item.value) })
-                }
-                value.phones.forEach { item ->
-                    DetailRow(item, R.string.contacts_phone, onAction = { openDialer(context, item.value) })
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                        if (isInstalled(context, "com.whatsapp")) TextButton(onClick = { openWhatsApp(context, item.value) }) { Text(stringResource(R.string.contacts_whatsapp)) }
-                        if (isInstalled(context, "org.telegram.messenger")) TextButton(onClick = { openTelegram(context, item.value) }) { Text(stringResource(R.string.contacts_telegram)) }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilledTonalButton(onClick = phoneAction, enabled = value.phones.isNotEmpty(), modifier = Modifier.weight(1f)) {
+                        Text(stringResource(R.string.contacts_call))
+                    }
+                    FilledTonalButton(onClick = emailAction, enabled = value.emails.isNotEmpty(), modifier = Modifier.weight(1f)) {
+                        Text(stringResource(R.string.contacts_email_action))
                     }
                 }
+                Spacer(Modifier.height(24.dp))
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                if (value.emails.isNotEmpty()) {
+                    ProfileSection(stringResource(R.string.contacts_email)) {
+                        value.emails.forEach { item ->
+                            DetailRow(item, item.label ?: stringResource(R.string.contacts_email), R.string.contacts_email_action) { onCompose(item.value) }
+                        }
+                    }
+                }
+                if (value.phones.isNotEmpty()) {
+                    ProfileSection(stringResource(R.string.contacts_phone)) {
+                        value.phones.forEach { item ->
+                            DetailRow(item, item.label ?: stringResource(R.string.contacts_phone), R.string.contacts_call) { openDialer(context, item.value) }
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                if (isInstalled(context, "com.whatsapp")) TextButton(onClick = { openWhatsApp(context, item.value) }) { Text(stringResource(R.string.contacts_whatsapp)) }
+                                if (isInstalled(context, "org.telegram.messenger")) TextButton(onClick = { openTelegram(context, item.value) }) { Text(stringResource(R.string.contacts_telegram)) }
+                            }
+                        }
+                    }
+                }
+                if (value.organizations.isNotEmpty()) ProfileSection(stringResource(R.string.contacts_organization)) { value.organizations.forEach { DetailRow(it, it.label, null) } }
+                if (value.addresses.isNotEmpty()) ProfileSection(stringResource(R.string.contacts_addresses)) { value.addresses.forEach { DetailRow(it, it.label, null) } }
+                if (value.websites.isNotEmpty()) ProfileSection(stringResource(R.string.contacts_websites)) { value.websites.forEach { DetailRow(it, it.label, null) } }
+                if (value.events.isNotEmpty()) ProfileSection(stringResource(R.string.contacts_events)) { value.events.forEach { DetailRow(it, it.label, null) } }
+                if (value.notes.isNotEmpty()) ProfileSection(stringResource(R.string.contacts_notes)) { value.notes.forEach { Text(it, Modifier.fillMaxWidth().padding(vertical = 6.dp), style = MaterialTheme.typography.bodyLarge) } }
+                Spacer(Modifier.height(24.dp))
             }
+        }
+    }
+    if (chooseEmail && contact != null) {
+        ContactChoiceDialog(stringResource(R.string.contacts_choose_email), contact!!.emails, onDismiss = { chooseEmail = false }) { onCompose(it); chooseEmail = false }
+    }
+    if (choosePhone && contact != null) {
+        ContactChoiceDialog(stringResource(R.string.contacts_choose_phone), contact!!.phones, onDismiss = { choosePhone = false }) { openDialer(context, it); choosePhone = false }
+    }
+}
+
+@Composable
+private fun ProfileSection(title: String, content: @Composable () -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(top = 20.dp)) {
+        Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
+        Spacer(Modifier.height(4.dp))
+        content()
+    }
+}
+
+@Composable
+private fun DetailRow(item: NativeContactValue, label: String?, actionRes: Int?, onAction: (() -> Unit)? = null) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.weight(1f)) {
+            if (!label.isNullOrBlank()) Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(item.value, style = MaterialTheme.typography.bodyLarge, softWrap = true)
+        }
+        if (actionRes != null && onAction != null) {
+            TextButton(onClick = onAction) { Text(stringResource(actionRes)) }
         }
     }
 }
 
 @Composable
-private fun DetailRow(item: NativeContactValue, labelRes: Int, onAction: () -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            Text(item.label ?: stringResource(labelRes), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
-            Text(item.value, style = MaterialTheme.typography.bodyLarge)
-        }
-        TextButton(onClick = onAction) { Text(stringResource(if (labelRes == R.string.contacts_email) R.string.contacts_email_action else R.string.contacts_call)) }
-    }
+private fun ContactChoiceDialog(
+    title: String,
+    values: List<NativeContactValue>,
+    onDismiss: () -> Unit,
+    onChoose: (String) -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = {
+            Column {
+                values.forEach { item ->
+                    TextButton(onClick = { onChoose(item.value) }, modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.Start) {
+                            if (!item.label.isNullOrBlank()) Text(item.label, style = MaterialTheme.typography.labelMedium)
+                            Text(item.value, style = MaterialTheme.typography.bodyLarge)
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.reader_back)) } },
+    )
 }

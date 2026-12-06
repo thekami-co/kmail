@@ -22,7 +22,15 @@ data class NativeContact(
     val photoUri: String?,
     val emails: List<NativeContactValue>,
     val phones: List<NativeContactValue>,
+    val organizations: List<NativeContactValue> = emptyList(),
+    val addresses: List<NativeContactValue> = emptyList(),
+    val websites: List<NativeContactValue> = emptyList(),
+    val events: List<NativeContactValue> = emptyList(),
+    val notes: List<String> = emptyList(),
 )
+
+val NativeContact.contactUri: String
+    get() = ContactsContract.Contacts.CONTENT_URI.buildUpon().appendPath(id.toString()).build().toString()
 
 /** Reads the user's local Contacts Provider without caching or transmitting contact data. */
 @Singleton
@@ -58,12 +66,19 @@ class NativeContactsRepository @Inject constructor(
             ContactsContract.Data.DATA1,
             ContactsContract.Data.DATA2,
             ContactsContract.Data.DATA3,
+            ContactsContract.Data.DATA4,
         )
-        val selection = "${ContactsContract.Data.MIMETYPE} IN (?, ?)"
-        val args = arrayOf(
+        val mimeTypes = listOf(
             ContactsContract.CommonDataKinds.Email.CONTENT_ITEM_TYPE,
             ContactsContract.CommonDataKinds.Phone.CONTENT_ITEM_TYPE,
+            ContactsContract.CommonDataKinds.Organization.CONTENT_ITEM_TYPE,
+            ContactsContract.CommonDataKinds.StructuredPostal.CONTENT_ITEM_TYPE,
+            ContactsContract.CommonDataKinds.Website.CONTENT_ITEM_TYPE,
+            ContactsContract.CommonDataKinds.Event.CONTENT_ITEM_TYPE,
+            ContactsContract.CommonDataKinds.Note.CONTENT_ITEM_TYPE,
         )
+        val selection = "${ContactsContract.Data.MIMETYPE} IN (${mimeTypes.joinToString { "?" }})"
+        val args = mimeTypes.toTypedArray()
         context.contentResolver.query(
             ContactsContract.Data.CONTENT_URI,
             projection,
@@ -95,6 +110,17 @@ class NativeContactsRepository @Inject constructor(
                     mutable.emails += NativeContactValue(rawValue, label)
                 } else if (kind == ContactsContract.CommonDataKinds.Phone.CONTENT_ITEM_TYPE) {
                     mutable.phones += NativeContactValue(rawValue, label)
+                } else if (kind == ContactsContract.CommonDataKinds.Organization.CONTENT_ITEM_TYPE) {
+                    val title = cursor.getString(cursor.getColumnIndexOrThrow(ContactsContract.Data.DATA4)).orEmpty().trim()
+                    mutable.organizations += NativeContactValue(listOf(rawValue, title).filter { it.isNotBlank() }.distinct().joinToString(" · "), label)
+                } else if (kind == ContactsContract.CommonDataKinds.StructuredPostal.CONTENT_ITEM_TYPE) {
+                    mutable.addresses += NativeContactValue(rawValue, label)
+                } else if (kind == ContactsContract.CommonDataKinds.Website.CONTENT_ITEM_TYPE) {
+                    mutable.websites += NativeContactValue(rawValue, label)
+                } else if (kind == ContactsContract.CommonDataKinds.Event.CONTENT_ITEM_TYPE) {
+                    mutable.events += NativeContactValue(rawValue, label)
+                } else if (kind == ContactsContract.CommonDataKinds.Note.CONTENT_ITEM_TYPE) {
+                    mutable.notes += rawValue
                 }
             }
         }
@@ -102,10 +128,12 @@ class NativeContactsRepository @Inject constructor(
     }
 
     private fun labelFor(context: Context, mimeType: String, type: Int, customLabel: String?): String? {
-        val label = if (mimeType == ContactsContract.CommonDataKinds.Email.CONTENT_ITEM_TYPE) {
-            ContactsContract.CommonDataKinds.Email.getTypeLabel(context.resources, type, customLabel)
-        } else {
-            ContactsContract.CommonDataKinds.Phone.getTypeLabel(context.resources, type, customLabel)
+        val label = when (mimeType) {
+            ContactsContract.CommonDataKinds.Email.CONTENT_ITEM_TYPE -> ContactsContract.CommonDataKinds.Email.getTypeLabel(context.resources, type, customLabel)
+            ContactsContract.CommonDataKinds.Phone.CONTENT_ITEM_TYPE -> ContactsContract.CommonDataKinds.Phone.getTypeLabel(context.resources, type, customLabel)
+            ContactsContract.CommonDataKinds.StructuredPostal.CONTENT_ITEM_TYPE -> ContactsContract.CommonDataKinds.StructuredPostal.getTypeLabel(context.resources, type, customLabel)
+            ContactsContract.CommonDataKinds.Event.CONTENT_ITEM_TYPE -> ContactsContract.CommonDataKinds.Event.getTypeLabel(context.resources, type, customLabel)
+            else -> customLabel
         }
         return label?.toString()?.takeIf { it.isNotBlank() }
     }
@@ -116,6 +144,11 @@ class NativeContactsRepository @Inject constructor(
         val photoUri: String?,
         val emails: MutableList<NativeContactValue> = mutableListOf(),
         val phones: MutableList<NativeContactValue> = mutableListOf(),
+        val organizations: MutableList<NativeContactValue> = mutableListOf(),
+        val addresses: MutableList<NativeContactValue> = mutableListOf(),
+        val websites: MutableList<NativeContactValue> = mutableListOf(),
+        val events: MutableList<NativeContactValue> = mutableListOf(),
+        val notes: MutableList<String> = mutableListOf(),
     ) {
         fun build() = NativeContact(
             id,
@@ -123,6 +156,11 @@ class NativeContactsRepository @Inject constructor(
             photoUri,
             emails.distinctBy { it.value.lowercase() },
             phones.distinctBy { it.value },
+            organizations.distinctBy { it.value.lowercase() },
+            addresses.distinctBy { it.value.lowercase() },
+            websites.distinctBy { it.value.lowercase() },
+            events.distinctBy { it.value },
+            notes.distinct(),
         )
     }
 }
