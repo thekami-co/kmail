@@ -42,7 +42,7 @@ object HtmlSanitizer {
             (if (dark) "color:#000;background:transparent}" else "color:#202124;background:#fff}") +
             ".kemoji{font-family:\"Noto Color Emoji\",\"Apple Color Emoji\",\"Segoe UI Emoji\",sans-serif}" +
              "img{max-width:100% !important;height:auto}" +
-             "table{max-width:100% !important;box-sizing:border-box}" +
+             "table{max-width:100%;box-sizing:border-box}" +
              "td,th{max-width:100%;box-sizing:border-box;overflow-wrap:anywhere;word-break:break-word}" +
             "blockquote{margin:8px 0;padding-left:12px;border-left:3px solid #c4c7c5;color:#5f6368}" +
             "details.kmail-quote{margin:8px 0}" +
@@ -144,7 +144,9 @@ object HtmlSanitizer {
             "; style-src 'unsafe-inline'"
         doc.head().prepend("<meta http-equiv=\"Content-Security-Policy\" content=\"$csp\">")
         doc.head().prepend("<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">")
-        doc.head().append(
+        // Defaults must come before sender-authored style blocks. Otherwise the fallback body
+        // color/background below would silently overwrite the email's own branding.
+        doc.head().prepend(
             "<style>${baseCss(darkView && !preservesAuthorDarkMode)}" +
                 (if (darkView && !preservesAuthorDarkMode) DARK_CSS else "") +
                 "</style>",

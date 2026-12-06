@@ -164,8 +164,17 @@ class HtmlSanitizerTest {
                 "https://example.com/a-very-long-path-that-must-wrap-without-expanding-the-cell" +
                 "</td></tr></table>",
         ).html
-        assertTrue(html.contains("table{max-width:100% !important;box-sizing:border-box}"))
+        assertTrue(html.contains("table{max-width:100%;box-sizing:border-box}"))
         assertTrue(html.contains("overflow-wrap:anywhere"))
         assertTrue(html.contains("word-break:break-word"))
+    }
+
+    @Test
+    fun senderBodyBrandingOverridesKmailDefaults() {
+        val html = clean(
+            "<html><head><style>body{background:#123456;color:#fedcba}" +
+                "</style></head><body><table><tr><td>Brand</td></tr></table></body></html>",
+        ).html
+        assertTrue(html.indexOf("background:#123456") < html.indexOf("body{margin:0"))
     }
 }
