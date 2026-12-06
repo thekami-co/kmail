@@ -53,6 +53,12 @@ data class ParsedMessage(
     }
 }
 
+private data class BodyCandidate(
+    val content: String,
+    val html: Boolean,
+    val inAlternative: Boolean,
+)
+
 /**
  * Parses raw RFC 822 bytes. It never calls Part.getContent(), which needs the activation
  * mailcap registry; it reads decoded streams and picks the charset itself.
@@ -63,8 +69,7 @@ object MimeParser {
     private const val MAX_CONTENT_BYTES = 8L * 1024 * 1024
 
     private class Collector {
-        var html: String? = null
-        var text: String? = null
+        val bodies = mutableListOf<BodyCandidate>()
         val attachments = mutableListOf<ParsedAttachment>()
         val inline = LinkedHashMap<String, InlineImage>()
         var parts = 0
@@ -87,8 +92,8 @@ object MimeParser {
                 ?.trim()?.ifEmpty { null },
             references = runCatching { message.getHeader("References", null) }.getOrNull().orEmpty()
                 .split(Regex("\\s+")).filter { it.isNotBlank() },
-            htmlBody = collector.html,
-            textBody = collector.text,
+            htmlBody = collector.selectHtml(),
+            textBody = collector.selectText(),
             inlineImages = collector.inline,
             attachments = collector.attachments,
             unsubscribe = ListUnsubscribe.pick(runCatching { message.getHeader("List-Unsubscribe", null) }.getOrNull()),
@@ -102,13 +107,35 @@ object MimeParser {
             Mailbox(ia.personal?.takeIf { it.isNotBlank() }, address)
         }
 
-    private fun walk(part: MimePart, c: Collector, depth: Int) {
+    private fun Collector.selectHtml(): String? = bodies
+        .asSequence()
+        .filter { it.html && it.isUsableHtml() }
+        .sortedWith(compareBy<BodyCandidate> { !it.inAlternative })
+        .map { it.content }
+        .lastOrNull()
+
+    private fun Collector.selectText(): String? = bodies
+        .asSequence()
+        .filter { !it.html && it.content.isNotBlank() }
+        .sortedWith(compareBy<BodyCandidate> { !it.inAlternative })
+        .map { it.content }
+        .lastOrNull()
+
+    private fun BodyCandidate.isUsableHtml(): Boolean {
+        val body = runCatching { Jsoup.parse(content).body() }.getOrNull() ?: return false
+        return body.text().isNotBlank() || body.select("img,table").isNotEmpty()
+    }
+
+    private fun walk(part: MimePart, c: Collector, depth: Int, inAlternative: Boolean = false) {
         if (depth > MAX_DEPTH || ++c.parts > MAX_PARTS) return
         if (part.isMimeType("multipart/*")) {
             val multipart = MimeMultipart(MimePartDataSource(part))
+            val childInAlternative = inAlternative || part.isMimeType("multipart/alternative")
             for (i in 0 until multipart.count) {
                 // One broken part must not hide the rest of the message.
-                runCatching { walk(multipart.getBodyPart(i) as MimePart, c, depth + 1) }
+                runCatching {
+                    walk(multipart.getBodyPart(i) as MimePart, c, depth + 1, childInAlternative)
+                }
             }
             return
         }
@@ -119,11 +146,15 @@ object MimeParser {
         val type = baseType(part)
         val isAttachment = disposition == Part.ATTACHMENT || fileName != null
         when {
-            !isAttachment && type == "text/html" && c.html == null -> {
-                readText(part, c)?.let { c.html = it }
+            !isAttachment && type == "text/html" -> {
+                readText(part, c)?.let {
+                    c.bodies += BodyCandidate(it, html = true, inAlternative = inAlternative)
+                }
             }
-            !isAttachment && type == "text/plain" && c.text == null -> {
-                readText(part, c)?.let { c.text = it }
+            !isAttachment && type == "text/plain" -> {
+                readText(part, c)?.let {
+                    c.bodies += BodyCandidate(it, html = false, inAlternative = inAlternative)
+                }
             }
             else -> {
                 val cid = (part as? MimeBodyPart)?.contentID?.trim()

@@ -56,6 +56,33 @@ class MimeParserTest {
     }
 
     @Test
+    fun choosesAUsableHtmlAlternativeInsteadOfAnEmptyHtmlPart() {
+        val m = parse(
+            """
+            MIME-Version: 1.0
+            Content-Type: multipart/alternative; boundary="alt"
+
+            --alt
+            Content-Type: text/html; charset=utf-8
+
+            <html><head><style>.unused{color:red}</style></head><body>   </body></html>
+            --alt
+            Content-Type: text/html; charset=utf-8
+
+            <table><tr><td>Company newsletter
+            --alt
+            Content-Type: text/plain; charset=utf-8
+
+            Company newsletter in plain text
+            --alt--
+            """,
+        )
+
+        assertTrue(m.htmlBody!!.contains("Company newsletter"))
+        assertEquals("Company newsletter in plain text", m.textBody!!.trim())
+    }
+
+    @Test
     fun inlineImageIsCollectedByContentIdAndNotListedAsAttachment() {
         val m = parse(
             """
