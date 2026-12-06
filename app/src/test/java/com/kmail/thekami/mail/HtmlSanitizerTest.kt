@@ -142,4 +142,16 @@ class HtmlSanitizerTest {
         val allowed = clean("<table background=\"https://t.example/bg.png\"><tr><td>x</td></tr></table>", allow = true)
         assertTrue(allowed.html.contains("https://t.example/bg.png"))
     }
+
+    @Test
+    fun tableLayoutsGetConservativeMobileOverflowRules() {
+        val html = clean(
+            "<table width=640><tr><td>" +
+                "https://example.com/a-very-long-path-that-must-wrap-without-expanding-the-cell" +
+                "</td></tr></table>",
+        ).html
+        assertTrue(html.contains("table{max-width:100% !important;box-sizing:border-box}"))
+        assertTrue(html.contains("overflow-wrap:anywhere"))
+        assertTrue(html.contains("word-break:break-word"))
+    }
 }

@@ -41,7 +41,9 @@ object HtmlSanitizer {
             "font-family:system-ui,Roboto,sans-serif;font-size:16px;line-height:1.5;" +
             (if (dark) "color:#000;background:transparent}" else "color:#202124;background:#fff}") +
             ".kemoji{font-family:\"Noto Color Emoji\",\"Apple Color Emoji\",\"Segoe UI Emoji\",sans-serif}" +
-            "img{max-width:100% !important;height:auto}table{max-width:100%}" +
+             "img{max-width:100% !important;height:auto}" +
+             "table{max-width:100% !important;box-sizing:border-box}" +
+             "td,th{max-width:100%;box-sizing:border-box;overflow-wrap:anywhere;word-break:break-word}" +
             "blockquote{margin:8px 0;padding-left:12px;border-left:3px solid #c4c7c5;color:#5f6368}" +
             "details.kmail-quote{margin:8px 0}" +
             "details.kmail-quote>summary{display:inline-block;list-style:none;cursor:pointer;padding:0 10px;" +
