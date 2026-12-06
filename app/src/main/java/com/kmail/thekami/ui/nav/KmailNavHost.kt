@@ -294,7 +294,11 @@ fun KmailNavHost(
         }
 
         composable(Routes.HOME) {
-            val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
+            val notificationPermission = rememberLauncherForActivityResult(
+                ActivityResultContracts.RequestPermission(),
+            ) { granted ->
+                appStart.onNotificationPermissionResult(granted)
+            }
             val homeContext = LocalContext.current
             LaunchedEffect(Unit) {
                 if (Build.VERSION.SDK_INT >= 33 &&

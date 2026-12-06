@@ -28,10 +28,13 @@ class AppStartViewModel @Inject constructor(
         .map { it.isNotEmpty() }
         .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
-    /** True only once, the first time Home is shown, so the notification permission is asked once. */
+    /** True when the notification permission has been granted or no longer needs prompting. */
     fun takeNotificationPrompt(): Boolean {
-        if (syncPrefs.askedNotificationPermission) return false
-        syncPrefs.askedNotificationPermission = true
-        return true
+        return !syncPrefs.askedNotificationPermission
+    }
+
+    /** Records the prompt only after the system permission request has completed successfully. */
+    fun onNotificationPermissionResult(granted: Boolean) {
+        if (granted) syncPrefs.askedNotificationPermission = true
     }
 }
