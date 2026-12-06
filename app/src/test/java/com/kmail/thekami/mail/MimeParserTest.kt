@@ -83,6 +83,37 @@ class MimeParserTest {
     }
 
     @Test
+    fun multipartAlternativeHtmlWinsOverAnUnrelatedOuterHtmlCandidate() {
+        val m = parse(
+            """
+            MIME-Version: 1.0
+            Content-Type: multipart/mixed; boundary="mixed"
+
+            --mixed
+            Content-Type: text/html; charset=utf-8
+
+            <p>Unrelated outer HTML</p>
+            --mixed
+            Content-Type: multipart/alternative; boundary="alt"
+
+            --alt
+            Content-Type: text/plain; charset=utf-8
+
+            Preferred plain fallback
+            --alt
+            Content-Type: text/html; charset=utf-8
+
+            <table><tr><td>Preferred alternative HTML</td></tr></table>
+            --alt--
+            --mixed--
+            """,
+        )
+
+        assertTrue(m.htmlBody!!.contains("Preferred alternative HTML"))
+        assertTrue(m.textBody!!.contains("Preferred plain fallback"))
+    }
+
+    @Test
     fun inlineImageIsCollectedByContentIdAndNotListedAsAttachment() {
         val m = parse(
             """

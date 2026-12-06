@@ -110,16 +110,16 @@ object MimeParser {
     private fun Collector.selectHtml(): String? = bodies
         .asSequence()
         .filter { it.html && it.isUsableHtml() }
-        .sortedWith(compareBy<BodyCandidate> { !it.inAlternative })
+        .sortedWith(compareByDescending<BodyCandidate> { it.inAlternative })
         .map { it.content }
-        .lastOrNull()
+        .firstOrNull()
 
     private fun Collector.selectText(): String? = bodies
         .asSequence()
         .filter { !it.html && it.content.isNotBlank() }
-        .sortedWith(compareBy<BodyCandidate> { !it.inAlternative })
+        .sortedWith(compareByDescending<BodyCandidate> { it.inAlternative })
         .map { it.content }
-        .lastOrNull()
+        .firstOrNull()
 
     private fun BodyCandidate.isUsableHtml(): Boolean {
         val body = runCatching { Jsoup.parse(content).body() }.getOrNull() ?: return false
