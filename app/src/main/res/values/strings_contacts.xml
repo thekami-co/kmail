@@ -8,7 +8,16 @@
     <string name="contacts_search">Search contacts</string>
     <string name="contacts_add">Add contact</string>
     <string name="contacts_allow_title">See your phone contacts</string>
-    <string name="contacts_allow_desc">Kmail suggests people from your phone while you write. Nothing leaves your phone.</string>
+    <string name="contacts_allow_desc">Kmail uses your saved phone contacts to show people with email addresses. Nothing leaves your phone.</string>
     <string name="contacts_allow">Allow</string>
     <string name="contacts_empty">No contacts found</string>
+    <string name="contacts_permission_denied_title">Contacts access is off</string>
+    <string name="contacts_permission_denied_desc">Allow Contacts access in Android Settings to view saved phone contacts in Kmail.</string>
+    <string name="contacts_open_settings">Open Settings</string>
+    <string name="contacts_email">Email</string>
+    <string name="contacts_phone">Phone</string>
+    <string name="contacts_email_action">Email</string>
+    <string name="contacts_call">Call</string>
+    <string name="contacts_whatsapp">WhatsApp</string>
+    <string name="contacts_telegram">Telegram</string>
 </resources>

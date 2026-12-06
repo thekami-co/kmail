@@ -41,6 +41,7 @@ import com.kmail.thekami.ui.drafts.DraftsScreen
 import com.kmail.thekami.ui.settings.SettingsScreen
 import com.kmail.thekami.data.share.isShareIntent
 import com.kmail.thekami.ui.contacts.ContactsScreen
+import com.kmail.thekami.ui.contacts.ContactProfileScreen
 import com.kmail.thekami.ui.compose.ComposeScreen
 import com.kmail.thekami.ui.reader.ReaderScreen
 import androidx.navigation.NavType
@@ -289,7 +290,20 @@ fun KmailNavHost(
         composable(Routes.CONTACTS) {
             ContactsScreen(
                 onBack = { navController.popBackStack() },
-                onCompose = shareVm::composeTo,
+                onOpenContact = { navController.navigate(Routes.contactProfile(it)) },
+            )
+        }
+
+        composable(
+            Routes.CONTACT_PROFILE,
+            arguments = listOf(navArgument("contactId") { type = NavType.LongType }),
+        ) {
+            ContactProfileScreen(
+                onBack = { navController.popBackStack() },
+                onCompose = { address ->
+                    shareVm.composeTo(address)
+                    navController.navigate(Routes.compose("share", -1L))
+                },
             )
         }
 
