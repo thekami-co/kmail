@@ -71,6 +71,7 @@ import com.kmail.thekami.R
 import com.kmail.thekami.data.contacts.NativeContact
 import com.kmail.thekami.data.contacts.NativeContactValue
 import com.kmail.thekami.data.contacts.NativeContactsRepository
+import com.kmail.thekami.sync.SyncPrefs
 import com.kmail.thekami.ui.components.AppIcons
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -93,9 +94,12 @@ data class ContactsUiState(
 @HiltViewModel
 class ContactsViewModel @Inject constructor(
     private val repository: NativeContactsRepository,
+    private val syncPrefs: SyncPrefs,
     @ApplicationContext private val context: Context,
 ) : ViewModel() {
-    private val _state = MutableStateFlow(ContactsUiState(allowed = granted()))
+    private val _state = MutableStateFlow(
+        ContactsUiState(allowed = granted(), permissionAsked = syncPrefs.askedContactsPermission),
+    )
     val state: StateFlow<ContactsUiState> = _state.asStateFlow()
     private var reloadJob: Job? = null
 
@@ -106,7 +110,10 @@ class ContactsViewModel @Inject constructor(
         reload()
     }
 
-    fun markPermissionAsked() = _state.update { it.copy(permissionAsked = true) }
+    fun markPermissionAsked() {
+        syncPrefs.askedContactsPermission = true
+        _state.update { it.copy(permissionAsked = true) }
+    }
 
     fun reload() {
         reloadJob?.cancel()
