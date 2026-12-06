@@ -63,6 +63,7 @@ object HtmlSanitizer {
     private val URL_IN_TEXT = Regex("https?://[^\\s<>\"']+", RegexOption.IGNORE_CASE)
     private val SAFE_IMAGE_TYPES = setOf("image/png", "image/jpeg", "image/jpg", "image/gif", "image/webp", "image/bmp")
     private const val QUOTE_SELECTOR = "blockquote, div.gmail_quote, div.protonmail_quote, div.yahoo_quoted"
+    private const val MOBILE_WIDE_THRESHOLD_PX = 480
 
     /** Real emoji only. A joiner counts only between two emoji, so Bengali and Arabic text is never touched. */
     private const val EMOJI_BASE =
@@ -82,6 +83,7 @@ object HtmlSanitizer {
     ): SanitizedHtml {
         val dirty = Jsoup.parse(html)
         val preservesAuthorDarkMode = darkView && hasAuthorDarkMode(dirty)
+        markWideElements(dirty)
         // The cleaner keeps only the body, so move head styles in first (keeping their order).
         dirty.head().select("style").reversed().forEach { dirty.body().prependChild(it) }
         // Protocol-relative URLs cannot be resolved without a base URI and the cleaner would drop them.
@@ -151,8 +153,38 @@ object HtmlSanitizer {
                 (if (darkView && !preservesAuthorDarkMode) DARK_CSS else "") +
                 "</style>",
         )
+        // This comes after sender CSS so only the explicitly marked, fixed-width mobile fallbacks
+        // win on narrow screens. Ordinary tables and the desktop layout are left untouched.
+        doc.body().appendElement("style").text(mobileLayoutCss())
         return SanitizedHtml(doc.outerHtml(), blocked)
     }
+
+    private fun markWideElements(document: org.jsoup.nodes.Document) {
+        document.select("table").forEach { table ->
+            if (declaredWidth(table).orEmpty() >= MOBILE_WIDE_THRESHOLD_PX) {
+                table.addClass("kmail-wide")
+            }
+        }
+        document.select("td, th").forEach { cell ->
+            if (declaredWidth(cell).orEmpty() >= MOBILE_WIDE_THRESHOLD_PX) {
+                cell.addClass("kmail-wide-cell")
+            }
+        }
+    }
+
+    private fun declaredWidth(element: Element): Int? {
+        val attribute = element.attr("width").trim().removeSuffix("px").toIntOrNull()
+        if (attribute != null) return attribute
+        return Regex("(?:^|[;\\s])width\\s*:\\s*(\\d+)(?:px)?", RegexOption.IGNORE_CASE)
+            .find(element.attr("style"))
+            ?.groupValues?.getOrNull(1)?.toIntOrNull()
+    }
+
+    private fun mobileLayoutCss() =
+        "@media screen and (max-width:600px){" +
+            "table.kmail-wide{width:100% !important;max-width:100% !important;min-width:0 !important}" +
+            "td.kmail-wide-cell,th.kmail-wide-cell{width:100% !important;max-width:100% !important;min-width:0 !important}" +
+            "}"
 
     /** Do not override a template that already declares how its colors should behave in dark mode. */
     private fun hasAuthorDarkMode(document: org.jsoup.nodes.Document): Boolean =

@@ -1,5 +1,6 @@
 package com.kmail.thekami.mail
 
+import org.jsoup.Jsoup
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -176,5 +177,18 @@ class HtmlSanitizerTest {
                 "</style></head><body><table><tr><td>Brand</td></tr></table></body></html>",
         ).html
         assertTrue(html.indexOf("body{margin:0") < html.indexOf("background:#123456"))
+    }
+
+    @Test
+    fun onlyFixedWidthMobileTablesReceiveResponsiveFallback() {
+        val html = clean(
+            "<table width=640><tr><td width=640>Wide</td></tr></table>" +
+                "<table width=280><tr><td>Normal</td></tr></table>",
+        ).html
+        val document = Jsoup.parse(html)
+        assertTrue(document.select("table.kmail-wide[width=640]").isNotEmpty())
+        assertFalse(document.select("table.kmail-wide[width=280]").isNotEmpty())
+        assertTrue(document.select("td.kmail-wide-cell[width=640]").isNotEmpty())
+        assertTrue(html.contains("@media screen and (max-width:600px)"))
     }
 }
