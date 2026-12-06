@@ -84,7 +84,6 @@ class BodyStore(
             f.setLastModified(System.currentTimeMillis())
             plain
         } catch (e: SecretUnavailableException) {
-            f.delete()
             null
         } catch (e: IOException) {
             null

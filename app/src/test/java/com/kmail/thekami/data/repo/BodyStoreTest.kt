@@ -15,9 +15,12 @@ import org.junit.Test
 
 /** Not secure: only for tests. It binds the ciphertext to the associated data like AES-GCM does. */
 internal class FakeCipher : SecretCipher {
+    var unavailable = false
+
     override fun encrypt(plain: ByteArray, aad: ByteArray) = EncryptedBlob(byteArrayOf(1, 2, 3), aad + plain)
 
     override fun decrypt(blob: EncryptedBlob, aad: ByteArray): ByteArray {
+        if (unavailable) throw SecretUnavailableException("temporarily unavailable")
         val c = blob.ciphertext
         if (c.size < aad.size || !c.copyOfRange(0, aad.size).contentEquals(aad)) throw SecretUnavailableException("aad")
         return c.copyOfRange(aad.size, c.size)
@@ -76,5 +79,16 @@ class BodyStoreTest {
         s.clear()
         assertFalse(s.has(2))
         assertNotNull(dir)
+    }
+
+    @Test
+    fun temporaryKeystoreFailurePreservesCachedBody() = runTest {
+        val cipher = FakeCipher()
+        val s = BodyStore(dir, cipher, 10_000_000)
+        assertTrue(s.put(1, "cached".toByteArray()))
+        cipher.unavailable = true
+
+        assertNull(s.get(1))
+        assertTrue(s.has(1))
     }
 }
