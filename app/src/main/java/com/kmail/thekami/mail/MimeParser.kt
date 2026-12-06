@@ -13,8 +13,8 @@ import jakarta.mail.internet.MimePart
 import jakarta.mail.internet.MimePartDataSource
 import jakarta.mail.internet.MimeUtility
 import java.io.ByteArrayInputStream
-import java.io.InputStream
 import java.io.ByteArrayOutputStream
+import java.io.InputStream
 import java.nio.charset.Charset
 import java.util.Locale
 import java.util.Properties
