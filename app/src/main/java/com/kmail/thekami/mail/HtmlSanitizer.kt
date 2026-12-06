@@ -95,10 +95,10 @@ object HtmlSanitizer {
         doc.select("style").forEach { el ->
             val css = el.data()
             el.empty()
-            el.appendChild(DataNode(cleanCss(css, allowRemote) { blocked++ }))
+            el.appendChild(DataNode(cleanCss(css, allowRemote, inlineImages) { blocked++ }))
         }
         doc.select("[style]").forEach { el ->
-            el.attr("style", cleanCss(el.attr("style"), allowRemote) { blocked++ })
+            el.attr("style", cleanCss(el.attr("style"), allowRemote, inlineImages) { blocked++ })
         }
         doc.select("img").forEach { img ->
             val src = img.attr("src").trim().let { s ->
@@ -132,7 +132,13 @@ object HtmlSanitizer {
         }
 
         doc.select("[background]").forEach { el ->
-            val value = el.attr("background").trim().lowercase(Locale.ROOT)
+            val source = el.attr("background").trim()
+            val value = source.lowercase(Locale.ROOT)
+            if (value.startsWith("cid:")) {
+                inlineDataUrl(inlineImages, source.substring(4))?.let { el.attr("background", it) }
+                    ?: el.removeAttr("background")
+                return@forEach
+            }
             val remote = value.startsWith("http://") || value.startsWith("https://")
             if (remote && allowRemote) return@forEach
             if (remote) blocked++
@@ -237,7 +243,12 @@ object HtmlSanitizer {
         }
     }
 
-    internal fun cleanCss(css: String, allowRemote: Boolean, onBlocked: () -> Unit): String {
+    internal fun cleanCss(
+        css: String,
+        allowRemote: Boolean,
+        inlineImages: Map<String, InlineImage> = emptyMap(),
+        onBlocked: () -> Unit,
+    ): String {
         var s = IMPORT.replace(css, "")
         s = EXPRESSION.replace(s, "blocked(")
         s = BINDING.replace(s, "")
@@ -246,6 +257,7 @@ object HtmlSanitizer {
             val url = m.groupValues[2].trim().lowercase(Locale.ROOT)
             val remote = url.startsWith("http://") || url.startsWith("https://")
             when {
+                url.startsWith("cid:") -> inlineDataUrl(inlineImages, url.substring(4))?.let { "url($it)" } ?: "none"
                 url.startsWith("data:image/") && !url.startsWith("data:image/svg") -> m.value
                 allowRemote && remote -> m.value
                 else -> {
@@ -254,6 +266,13 @@ object HtmlSanitizer {
                 }
             }
         }
+    }
+
+    private fun inlineDataUrl(images: Map<String, InlineImage>, rawCid: String): String? {
+        val image = findInline(images, rawCid) ?: return null
+        val type = image.mimeType.lowercase(Locale.ROOT)
+        if (type !in SAFE_IMAGE_TYPES) return null
+        return "data:$type;base64," + Base64.getEncoder().encodeToString(image.bytes)
     }
 
     private fun escape(s: String) =

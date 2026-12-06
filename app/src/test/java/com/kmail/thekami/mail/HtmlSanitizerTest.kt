@@ -56,6 +56,18 @@ class HtmlSanitizerTest {
     }
 
     @Test
+    fun cidBackgroundResourcesBecomeSafeDataUris() {
+        val inline = mapOf("logo" to InlineImage("image/png", byteArrayOf(1, 2, 3)))
+        val html = clean(
+            "<table background=\"cid:logo\"><tr><td " +
+                "style=\"background-image:url(cid:logo)\">x</td></tr></table>",
+            inline,
+        ).html
+        assertTrue(html.contains("background=\"data:image/png;base64,AQID\""))
+        assertTrue(html.contains("background-image:url(data:image/png;base64,AQID)"))
+    }
+
+    @Test
     fun unknownCidIsDropped() {
         assertFalse(clean("<img src=\"cid:nope\">").html.contains("cid:"))
     }
