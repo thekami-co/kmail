@@ -850,7 +850,10 @@ private fun EmailWebView(
                 settings.setSupportZoom(false)
                 settings.builtInZoomControls = false
                 settings.useWideViewPort = true
-                settings.loadWithOverviewMode = true
+                // The sanitized document supplies a mobile viewport. Overview mode can replace
+                // that CSS viewport with a desktop-width layout and then scale it unpredictably.
+                settings.loadWithOverviewMode = false
+                settings.textZoom = 100
                 isNestedScrollingEnabled = true
                 overScrollMode = View.OVER_SCROLL_NEVER
                 isVerticalScrollBarEnabled = false

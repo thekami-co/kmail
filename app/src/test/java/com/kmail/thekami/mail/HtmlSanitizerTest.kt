@@ -191,4 +191,12 @@ class HtmlSanitizerTest {
         assertTrue(document.select("td.kmail-wide-cell[width=640]").isNotEmpty())
         assertTrue(html.contains("@media screen and (max-width:600px)"))
     }
+
+    @Test
+    fun sanitizedEmailDeclaresADeviceWidthViewport() {
+        val html = clean("<p>Viewport</p>").html
+        assertTrue(html.contains("name=\"viewport\""))
+        assertTrue(html.contains("width=device-width"))
+        assertTrue(html.contains("initial-scale=1"))
+    }
 }
