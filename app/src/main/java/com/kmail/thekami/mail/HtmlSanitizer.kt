@@ -161,12 +161,12 @@ object HtmlSanitizer {
 
     private fun markWideElements(document: org.jsoup.nodes.Document) {
         document.select("table").forEach { table ->
-            if (declaredWidth(table).orEmpty() >= MOBILE_WIDE_THRESHOLD_PX) {
+            if ((declaredWidth(table) ?: 0) >= MOBILE_WIDE_THRESHOLD_PX) {
                 table.addClass("kmail-wide")
             }
         }
         document.select("td, th").forEach { cell ->
-            if (declaredWidth(cell).orEmpty() >= MOBILE_WIDE_THRESHOLD_PX) {
+            if ((declaredWidth(cell) ?: 0) >= MOBILE_WIDE_THRESHOLD_PX) {
                 cell.addClass("kmail-wide-cell")
             }
         }
