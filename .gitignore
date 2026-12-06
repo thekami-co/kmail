@@ -41,4 +41,5 @@ keystore.properties
 .icon-work/
 .txt
 BUGS.txt
-
+KMAIL_BUG_AUDIT.txt
+KMAIL_BUG_FIX_LOG.txt

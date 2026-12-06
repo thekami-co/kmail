@@ -27,6 +27,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.kmail.thekami.R
 import com.kmail.thekami.ui.theme.rememberReducedMotion
@@ -75,8 +76,11 @@ fun KmailNavHost(
     // Shared from another app, a mailto: link or a picked contact: open the composer for it.
     val shareVm: ShareViewModel = hiltViewModel()
     val pendingShare by shareVm.pending.collectAsStateWithLifecycle()
-    LaunchedEffect(pendingShare) {
-        if (pendingShare != null && startRoute == Routes.HOME) navController.navigate(Routes.compose("share", -1L))
+    val currentRoute = navController.currentBackStackEntryAsState().value?.destination?.route
+    LaunchedEffect(pendingShare, currentRoute) {
+        if (pendingShare != null && currentRoute == Routes.HOME) {
+            navController.navigate(Routes.compose("share", -1L))
+        }
     }
     NavHost(
         navController = navController,
