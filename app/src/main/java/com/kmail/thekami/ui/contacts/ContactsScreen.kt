@@ -205,22 +205,26 @@ private fun isInstalled(context: Context, packageName: String): Boolean = runCat
     true
 }.getOrDefault(false)
 
-private fun openDialer(context: Context, number: String) = runCatching {
-    context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:${Uri.encode(number)}")))
+private fun openDialer(context: Context, number: String) {
+    runCatching { context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:${Uri.encode(number)}"))) }
 }
 
-private fun openWhatsApp(context: Context, number: String) = runCatching {
-    context.startActivity(
-        Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/${number.filter(Char::isDigit)}"))
-            .setPackage("com.whatsapp"),
-    )
+private fun openWhatsApp(context: Context, number: String) {
+    runCatching {
+        context.startActivity(
+            Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/${number.filter(Char::isDigit)}"))
+                .setPackage("com.whatsapp"),
+        )
+    }
 }
 
-private fun openTelegram(context: Context, number: String) = runCatching {
-    context.startActivity(
-        Intent(Intent.ACTION_VIEW, Uri.parse("tg://resolve?phone=${number.filter(Char::isDigit)}"))
-            .setPackage("org.telegram.messenger"),
-    )
+private fun openTelegram(context: Context, number: String) {
+    runCatching {
+        context.startActivity(
+            Intent(Intent.ACTION_VIEW, Uri.parse("tg://resolve?phone=${number.filter(Char::isDigit)}"))
+                .setPackage("org.telegram.messenger"),
+        )
+    }
 }
 
 @Composable
