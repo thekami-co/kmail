@@ -81,6 +81,7 @@ object HtmlSanitizer {
         darkView: Boolean = false,
     ): SanitizedHtml {
         val dirty = Jsoup.parse(html)
+        val preservesAuthorDarkMode = darkView && hasAuthorDarkMode(dirty)
         // The cleaner keeps only the body, so move head styles in first (keeping their order).
         dirty.head().select("style").reversed().forEach { dirty.body().prependChild(it) }
         // Protocol-relative URLs cannot be resolved without a base URI and the cleaner would drop them.
@@ -143,9 +144,22 @@ object HtmlSanitizer {
             "; style-src 'unsafe-inline'"
         doc.head().prepend("<meta http-equiv=\"Content-Security-Policy\" content=\"$csp\">")
         doc.head().prepend("<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">")
-        doc.head().append("<style>${baseCss(darkView)}${if (darkView) DARK_CSS else ""}</style>")
+        doc.head().append(
+            "<style>${baseCss(darkView && !preservesAuthorDarkMode)}" +
+                (if (darkView && !preservesAuthorDarkMode) DARK_CSS else "") +
+                "</style>",
+        )
         return SanitizedHtml(doc.outerHtml(), blocked)
     }
+
+    /** Do not override a template that already declares how its colors should behave in dark mode. */
+    private fun hasAuthorDarkMode(document: org.jsoup.nodes.Document): Boolean =
+        document.select("meta[name=color-scheme], meta[name=supported-color-schemes]").isNotEmpty() ||
+            document.select("style").any {
+                val css = it.data()
+                css.contains("prefers-color-scheme", ignoreCase = true) ||
+                    Regex("color-scheme\\s*:", RegexOption.IGNORE_CASE).containsMatchIn(css)
+            }
 
     /** Content IDs come with or without <>, in any case, and links may percent-encode them. */
     private fun findInline(images: Map<String, InlineImage>, raw: String): InlineImage? {

@@ -103,6 +103,20 @@ class HtmlSanitizerTest {
     }
 
     @Test
+    fun darkViewDoesNotOverrideAuthorColorScheme() {
+        val html = HtmlSanitizer.sanitize(
+            "<meta name=\"color-scheme\" content=\"light dark\"><style>" +
+                "@media (prefers-color-scheme: dark){body{background:#111;color:#eee}}" +
+                "</style><p>Brand</p>",
+            emptyMap(),
+            allowRemote = false,
+            darkView = true,
+        ).html
+        assertFalse(html.contains("html{filter:invert(1)"))
+        assertTrue(html.contains("prefers-color-scheme"))
+    }
+
+    @Test
     fun quotedRepliesAreFoldedWhenThereIsNewText() {
         val html = clean(
             "<p>Thanks, I will look at it tomorrow morning.</p><blockquote>old quoted text that is here</blockquote>",
