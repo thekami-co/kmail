@@ -138,8 +138,15 @@ class ContactProfileViewModel @Inject constructor(
     private val contactId: Long = savedStateHandle.get<Long>("contactId") ?: -1L
     private val _contact = MutableStateFlow<NativeContact?>(null)
     val contact: StateFlow<NativeContact?> = _contact.asStateFlow()
+    private val _loading = MutableStateFlow(true)
+    val loading: StateFlow<Boolean> = _loading.asStateFlow()
 
-    init { viewModelScope.launch { _contact.value = repository.getContact(contactId) } }
+    init {
+        viewModelScope.launch {
+            _contact.value = repository.getContact(contactId)
+            _loading.value = false
+        }
+    }
 }
 
 private val AVATAR_COLORS = listOf(
@@ -324,14 +331,20 @@ fun ContactProfileScreen(
     vm: ContactProfileViewModel = hiltViewModel(),
 ) {
     val contact by vm.contact.collectAsStateWithLifecycle()
+    val loading by vm.loading.collectAsStateWithLifecycle()
     val context = LocalContext.current
     Scaffold(
         modifier = modifier,
         topBar = { TopAppBar(title = { Text(contact?.displayName ?: stringResource(R.string.contacts_title)) }, navigationIcon = { IconButton(onClick = onBack) { Icon(AppIcons.Back, stringResource(R.string.reader_back)) } }) },
     ) { padding ->
         val value = contact
-        if (value == null) {
+        if (loading) {
             Box(Modifier.padding(padding).fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+        } else if (value == null) {
+            Column(Modifier.padding(padding).fillMaxSize().padding(32.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(stringResource(R.string.contacts_unavailable), style = MaterialTheme.typography.titleMedium)
+                TextButton(onClick = onBack) { Text(stringResource(R.string.reader_back)) }
+            }
         } else {
             Column(Modifier.padding(padding).fillMaxSize().padding(horizontal = 20.dp).verticalScroll(androidx.compose.foundation.rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
                 Spacer(Modifier.height(24.dp))

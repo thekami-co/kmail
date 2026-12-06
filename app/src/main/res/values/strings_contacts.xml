@@ -20,4 +20,5 @@
     <string name="contacts_call">Call</string>
     <string name="contacts_whatsapp">WhatsApp</string>
     <string name="contacts_telegram">Telegram</string>
+    <string name="contacts_unavailable">This contact is no longer available.</string>
 </resources>
