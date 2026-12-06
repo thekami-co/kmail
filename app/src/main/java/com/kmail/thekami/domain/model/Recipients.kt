@@ -1,14 +1,15 @@
 package com.kmail.thekami.domain.model
 
-/** Parses the text of a To, Cc or Bcc field. Separators are commas, semicolons and whitespace. */
+/** Parses the text of a To, Cc or Bcc field. Display names may precede an address in angle brackets. */
 object Recipients {
     data class Result(val valid: List<String>, val invalid: List<String>)
 
     fun parse(text: String): Result {
         val valid = LinkedHashSet<String>()
         val invalid = mutableListOf<String>()
-        text.split(Regex("[,;\\s]+"))
-            .map { it.trim().trim('<', '>') }
+        TOKEN.findAll(text)
+            .map { it.value.trim() }
+            .map { token -> token.substringAfter('<', token).substringBeforeLast('>').trim() }
             .filter { it.isNotEmpty() }
             .forEach { token ->
                 val email = normalizeEmail(token)
@@ -16,4 +17,6 @@ object Recipients {
             }
         return Result(valid.toList(), invalid)
     }
+
+    private val TOKEN = Regex("[^,;<>]*<[^<>]+>|[^,;\\s]+")
 }

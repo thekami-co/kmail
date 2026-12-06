@@ -1,6 +1,7 @@
 package com.kmail.thekami.domain.model
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class RecipientsTest {
@@ -23,5 +24,12 @@ class RecipientsTest {
         val r = Recipients.parse("  ,; ")
         assertEquals(emptyList<String>(), r.valid)
         assertEquals(emptyList<String>(), r.invalid)
+    }
+
+    @Test
+    fun displayNamesWithSpacesAreAccepted() {
+        val r = Recipients.parse("Alice Smith <alice@example.com>, \"Bob Jones\" <bob@example.com>")
+        assertEquals(listOf("alice@example.com", "bob@example.com"), r.valid)
+        assertTrue(r.invalid.isEmpty())
     }
 }
