@@ -25,7 +25,7 @@
     <string name="contacts_edit">Edit</string>
     <string name="contacts_choose_email">Choose an email address</string>
     <string name="contacts_choose_phone">Choose a phone number</string>
-    <string name="contacts_editor_unavailable">The phone's contact editor is unavailable.</string>
+    <string name="contacts_editor_unavailable">The phone contact editor is unavailable.</string>
     <string name="contacts_organization">Organization</string>
     <string name="contacts_addresses">Addresses</string>
     <string name="contacts_websites">Websites</string>

@@ -362,7 +362,7 @@ fun ContactProfileScreen(
                     .setDataAndType(Uri.parse(value.contactUri), ContactsContract.Contacts.CONTENT_ITEM_TYPE),
             )
         }.onFailure {
-            Toast.makeText(context, R.string.contacts_editor_unavailable, Toast.LENGTH_LONG).show()
+            Toast.makeText(context, context.getString(R.string.contacts_editor_unavailable), Toast.LENGTH_LONG).show()
         }
     }
     Scaffold(
