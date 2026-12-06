@@ -23,6 +23,7 @@ private class RecordingProvider : MailProvider {
     override val capabilities = ProviderCapabilities(supportsPush = false, supportsCategories = false)
     var flagResult: MailResult<Unit> = MailResult.Success(Unit)
     var moveResult: MailResult<Unit> = MailResult.Success(Unit)
+    var flagFailureOnCall: Int? = null
     val flagCalls = mutableListOf<List<Long>>()
     val moveCalls = mutableListOf<Pair<List<Long>, String>>()
 
@@ -42,6 +43,7 @@ private class RecordingProvider : MailProvider {
         folder: RemoteFolder, uidValidity: Long, uids: List<Long>, isRead: Boolean?, isStarred: Boolean?,
     ): MailResult<Unit> {
         flagCalls += uids
+        if (flagFailureOnCall == flagCalls.size) return MailResult.Failure(MailError.Network("x"))
         return flagResult
     }
     override suspend fun moveMessages(
@@ -150,5 +152,21 @@ class MessageActionsRepositoryTest {
         assertTrue(repo.moveToFolder(listOf(1), other) is MessageActionResult.Failed)
         assertTrue(provider.moveCalls.isEmpty())
         assertTrue(messages.rows.all { it.removedAtMillis == null })
+    }
+
+    @Test
+    fun partialBatchResultReportsCompletedMessagesAndLeavesFailedBatchUnchanged() = runTest {
+        val (_, archive, _) = seed()
+        messages.insertIgnoringDuplicates(listOf(msg(archive, 20)))
+        provider.flagFailureOnCall = 2
+
+        val result = repo.setRead(listOf(1, 2, 3), true)
+
+        assertEquals(
+            MessageActionResult.Partial(2, 3, MailError.Network("x")),
+            result,
+        )
+        assertTrue(messages.rows.filter { it.id < 3 }.all { it.isRead })
+        assertTrue(!messages.rows.first { it.id == 3L }.isRead)
     }
 }

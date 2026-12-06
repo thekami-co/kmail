@@ -27,4 +27,12 @@ fun actionNoticeText(result: MessageActionResult): String? = when (result) {
         R.string.home_action_error,
         result.error?.let { stringResource(it.messageRes()) } ?: stringResource(R.string.error_unknown),
     )
+    is MessageActionResult.Partial -> stringResource(
+        R.string.home_action_partial,
+        result.completed,
+        result.total,
+        result.missingRole?.let { stringResource(R.string.home_notice_no_folder, stringResource(roleName(it))) }
+            ?: result.error?.let { stringResource(it.messageRes()) }
+            ?: stringResource(R.string.error_unknown),
+    )
 }

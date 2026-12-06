@@ -159,6 +159,7 @@
     <string name="home_cancel_selection">Cancel selection</string>
     <string name="home_notice_no_folder">This account has no %1$s folder.</string>
     <string name="home_action_error">Couldn’t complete the action: %1$s</string>
+    <string name="home_action_partial">Completed %1$d of %2$d messages. %3$s</string>
 
     <string name="home_settings">Settings</string>
     <string name="settings_title">Settings</string>

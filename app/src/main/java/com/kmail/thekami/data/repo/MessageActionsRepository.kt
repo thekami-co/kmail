@@ -17,6 +17,12 @@ sealed interface MessageActionResult {
     data class NoTargetFolder(val role: FolderRole) : MessageActionResult
     /** [error] is null when the account no longer exists. */
     data class Failed(val error: MailError?) : MessageActionResult
+    data class Partial(
+        val completed: Int,
+        val total: Int,
+        val error: MailError? = null,
+        val missingRole: FolderRole? = null,
+    ) : MessageActionResult
 }
 
 /**
@@ -37,18 +43,28 @@ class MessageActionsRepository @Inject constructor(
 
     suspend fun moveToRole(ids: List<Long>, role: FolderRole): MessageActionResult {
         val now = System.currentTimeMillis()
-        for (batch in batches(ids)) {
-            if (batch.folder.role == role) continue
+        val batches = batches(ids)
+        val total = batches.sumOf { it.messages.size }
+        var completed = 0
+        for (batch in batches) {
+            if (batch.folder.role == role) {
+                completed += batch.messages.size
+                continue
+            }
             val target = folderDao.listByAccount(batch.folder.accountId).firstOrNull { it.role == role }
-                ?: return MessageActionResult.NoTargetFolder(role)
-            val provider = providers.forAccount(batch.folder.accountId) ?: return MessageActionResult.Failed(null)
+                ?: return partial(completed, total, missingRole = role)
+            val provider = providers.forAccount(batch.folder.accountId)
+                ?: return partial(completed, total)
             when (
                 val r = provider.moveMessages(
                     remote(batch.folder), batch.uidValidity, batch.messages.map { it.uid }, remote(target),
                 )
             ) {
-                is MailResult.Failure -> return MessageActionResult.Failed(r.error)
-                is MailResult.Success -> messageDao.markRemoved(batch.messages.map { it.id }, now)
+                is MailResult.Failure -> return partial(completed, total, r.error)
+                is MailResult.Success -> {
+                    messageDao.markRemoved(batch.messages.map { it.id }, now)
+                    completed += batch.messages.size
+                }
             }
         }
         return MessageActionResult.Ok
@@ -57,35 +73,50 @@ class MessageActionsRepository @Inject constructor(
     /** Moves to a folder the user picked. All messages must belong to the target folder's account. */
     suspend fun moveToFolder(ids: List<Long>, target: FolderEntity): MessageActionResult {
         val now = System.currentTimeMillis()
-        for (batch in batches(ids)) {
-            if (batch.folder.id == target.id) continue
-            if (batch.folder.accountId != target.accountId) {
-                return MessageActionResult.Failed(MailError.Unsupported("different_account"))
+        val batches = batches(ids)
+        val total = batches.sumOf { it.messages.size }
+        var completed = 0
+        for (batch in batches) {
+            if (batch.folder.id == target.id) {
+                completed += batch.messages.size
+                continue
             }
-            val provider = providers.forAccount(target.accountId) ?: return MessageActionResult.Failed(null)
+            if (batch.folder.accountId != target.accountId) {
+                return partial(completed, total, MailError.Unsupported("different_account"))
+            }
+            val provider = providers.forAccount(target.accountId) ?: return partial(completed, total)
             when (
                 val r = provider.moveMessages(
                     remote(batch.folder), batch.uidValidity, batch.messages.map { it.uid }, remote(target),
                 )
             ) {
-                is MailResult.Failure -> return MessageActionResult.Failed(r.error)
-                is MailResult.Success -> messageDao.markRemoved(batch.messages.map { it.id }, now)
+                is MailResult.Failure -> return partial(completed, total, r.error)
+                is MailResult.Success -> {
+                    messageDao.markRemoved(batch.messages.map { it.id }, now)
+                    completed += batch.messages.size
+                }
             }
         }
         return MessageActionResult.Ok
     }
 
     private suspend fun flags(ids: List<Long>, isRead: Boolean?, isStarred: Boolean?): MessageActionResult {
-        for (batch in batches(ids)) {
-            val provider = providers.forAccount(batch.folder.accountId) ?: return MessageActionResult.Failed(null)
+        val batches = batches(ids)
+        val total = batches.sumOf { it.messages.size }
+        var completed = 0
+        for (batch in batches) {
+            val provider = providers.forAccount(batch.folder.accountId) ?: return partial(completed, total)
             when (
                 val r = provider.updateFlags(
                     remote(batch.folder), batch.uidValidity, batch.messages.map { it.uid }, isRead, isStarred,
                 )
             ) {
-                is MailResult.Failure -> return MessageActionResult.Failed(r.error)
-                is MailResult.Success -> batch.messages.forEach {
-                    messageDao.updateFlags(it.id, isRead ?: it.isRead, isStarred ?: it.isStarred)
+                is MailResult.Failure -> return partial(completed, total, r.error)
+                is MailResult.Success -> {
+                    batch.messages.forEach {
+                        messageDao.updateFlags(it.id, isRead ?: it.isRead, isStarred ?: it.isStarred)
+                    }
+                    completed += batch.messages.size
                 }
             }
         }
@@ -98,4 +129,16 @@ class MessageActionsRepository @Inject constructor(
         }
 
     private fun remote(f: FolderEntity) = RemoteFolder(f.remoteName, f.displayName, f.role)
+
+    private fun partial(
+        completed: Int,
+        total: Int,
+        error: MailError? = null,
+        missingRole: FolderRole? = null,
+    ): MessageActionResult = if (completed == 0) {
+        if (missingRole != null) MessageActionResult.NoTargetFolder(missingRole)
+        else MessageActionResult.Failed(error)
+    } else {
+        MessageActionResult.Partial(completed, total, error, missingRole)
+    }
 }
