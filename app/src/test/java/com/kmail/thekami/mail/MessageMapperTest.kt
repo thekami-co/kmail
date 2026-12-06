@@ -53,4 +53,17 @@ class MessageMapperTest {
         val m = parse("From: a@b.com\nContent-Type: multipart/mixed; boundary=zz\n\n--zz\n\nx\n--zz--\n")
         assertTrue(MessageMapper.toHeader(1, m).hasAttachments)
     }
+
+    @Test
+    fun nestedAttachmentCountsEvenWhenTopLevelIsRelated() {
+        val m = parse(
+            "From: a@b.com\n" +
+                "Content-Type: multipart/related; boundary=outer\n\n" +
+                "--outer\nContent-Type: multipart/alternative; boundary=inner\n\n" +
+                "--inner\nContent-Type: text/plain\n\ntext\n" +
+                "--inner\nContent-Type: application/pdf\nContent-Disposition: attachment; filename=doc.pdf\n\nfile\n" +
+                "--inner--\n--outer--\n",
+        )
+        assertTrue(MessageMapper.toHeader(1, m).hasAttachments)
+    }
 }
