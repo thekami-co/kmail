@@ -355,6 +355,7 @@ fun ComposeScreen(
                     body = it
                     vm.onBody(it.text)
                 },
+                enabled = !state.loading,
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp),
                 textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
                 cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
