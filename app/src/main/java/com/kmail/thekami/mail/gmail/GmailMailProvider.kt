@@ -51,7 +51,7 @@ class GmailMailProvider(
         val q = afterUid?.let { "after:${afterSeconds(it)}" }
         val listed = when (
             val r = listIds(
-                baseLabels(folder), q,
+                baseLabels(folder), gmailQuery(folder, q),
                 maxTotal = if (afterUid == null) limit else MAX_NEW,
                 maxPages = if (afterUid == null) 1 else MAX_NEW_PAGES,
             )
@@ -77,7 +77,7 @@ class GmailMailProvider(
         limit: Int,
     ): MailResult<List<RemoteMessageHeader>> {
         val q = "before:${GmailUid.secondsFor(beforeUid) + 1}"
-        val listed = when (val r = listIds(baseLabels(folder), q, maxTotal = limit + OLDER_EXTRA, maxPages = 1)) {
+        val listed = when (val r = listIds(baseLabels(folder), gmailQuery(folder, q), maxTotal = limit + OLDER_EXTRA, maxPages = 1)) {
             is MailResult.Failure -> return r
             is MailResult.Success -> r.value
         }
@@ -97,15 +97,15 @@ class GmailMailProvider(
     ): MailResult<List<RemoteFlags>> {
         val q = "after:${afterSeconds(fromUid)}"
         val base = baseLabels(folder)
-        val all = when (val r = listIds(base, q, MAX_FLAGS, MAX_FLAG_PAGES)) {
+        val all = when (val r = listIds(base, gmailQuery(folder, q), MAX_FLAGS, MAX_FLAG_PAGES)) {
             is MailResult.Failure -> return r
             is MailResult.Success -> r.value
         }
-        val unread = when (val r = listIds(base + "UNREAD", q, MAX_FLAGS, MAX_FLAG_PAGES)) {
+        val unread = when (val r = listIds(base + "UNREAD", gmailQuery(folder, q), MAX_FLAGS, MAX_FLAG_PAGES)) {
             is MailResult.Failure -> return r
             is MailResult.Success -> r.value
         }
-        val starred = when (val r = listIds(base + "STARRED", q, MAX_FLAGS, MAX_FLAG_PAGES)) {
+        val starred = when (val r = listIds(base + "STARRED", gmailQuery(folder, q), MAX_FLAGS, MAX_FLAG_PAGES)) {
             is MailResult.Failure -> return r
             is MailResult.Success -> r.value
         }
@@ -212,6 +212,13 @@ class GmailMailProvider(
 
     private fun baseLabels(folder: RemoteFolder): List<String> =
         if (folder.remoteName == GmailLabels.ALL_MAIL) emptyList() else listOf(folder.remoteName)
+
+    private fun gmailQuery(folder: RemoteFolder, query: String?): String? =
+        if (folder.remoteName == GmailLabels.ALL_MAIL) {
+            listOfNotNull("-in:spam", "-in:trash", query).joinToString(" ")
+        } else {
+            query
+        }
 
     /** One hour of slack: a bumped UID can be a little later than the real receive time. */
     private fun afterSeconds(uid: Long): Long = (GmailUid.secondsFor(uid) - AFTER_SLACK_SECONDS).coerceAtLeast(0)
