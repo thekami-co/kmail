@@ -518,7 +518,10 @@ class ComposeViewModel @Inject constructor(
             }
             val recipients = (to.valid + cc.valid + bcc.valid).distinct()
             if (scheduleAt != null) {
-                scheduledSends.schedule(account.id, account.emailAddress, recipients, raw, scheduleAt)
+                if (scheduledSends.schedule(account.id, account.emailAddress, recipients, raw, scheduleAt) == null) {
+                    fail(ComposeError.SendFailed(null))
+                    return@launch
+                }
                 finished = true
                 recentRecipients.add(recipients)
                 draftStore.deleteDetached(draftId)

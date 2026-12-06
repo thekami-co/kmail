@@ -54,23 +54,28 @@ class ScheduledSends @Inject constructor(
     private val prefs = context.getSharedPreferences("kmail_scheduled", Context.MODE_PRIVATE)
     private val dir get() = File(context.filesDir, "scheduled").also { it.mkdirs() }
 
-    fun schedule(accountId: String, from: String, recipients: List<String>, raw: ByteArray, atMillis: Long): String {
+    fun schedule(accountId: String, from: String, recipients: List<String>, raw: ByteArray, atMillis: Long): String? {
         val id = UUID.randomUUID().toString().replace("-", "")
-        File(dir, "$id.eml").writeBytes(raw)
-        val json = JSONObject()
-            .put("account", accountId)
-            .put("from", from)
-            .put("to", JSONArray(recipients))
-            .put("at", atMillis)
-        prefs.edit().putString(id, json.toString()).apply()
-        val request = OneTimeWorkRequestBuilder<ScheduledSendWorker>()
-            .setInitialDelay((atMillis - System.currentTimeMillis()).coerceAtLeast(0L), TimeUnit.MILLISECONDS)
-            .setInputData(workDataOf("id" to id))
-            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
-            .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 1, TimeUnit.MINUTES)
-            .build()
-        WorkManager.getInstance(context).enqueueUniqueWork("scheduled-$id", ExistingWorkPolicy.REPLACE, request)
-        return id
+        return try {
+            File(dir, "$id.eml").writeBytes(raw)
+            val json = JSONObject()
+                .put("account", accountId)
+                .put("from", from)
+                .put("to", JSONArray(recipients))
+                .put("at", atMillis)
+            prefs.edit().putString(id, json.toString()).apply()
+            val request = OneTimeWorkRequestBuilder<ScheduledSendWorker>()
+                .setInitialDelay((atMillis - System.currentTimeMillis()).coerceAtLeast(0L), TimeUnit.MILLISECONDS)
+                .setInputData(workDataOf("id" to id))
+                .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+                .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 1, TimeUnit.MINUTES)
+                .build()
+            WorkManager.getInstance(context).enqueueUniqueWork("scheduled-$id", ExistingWorkPolicy.REPLACE, request)
+            id
+        } catch (e: Exception) {
+            remove(id)
+            null
+        }
     }
 
     fun load(id: String): Item? = runCatching {
