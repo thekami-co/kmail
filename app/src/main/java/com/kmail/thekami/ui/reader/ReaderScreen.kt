@@ -858,6 +858,7 @@ private fun EmailWebView(
                 webViewClient = object : WebViewClient() {
                     override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                         val url = request.url
+                        if (url.host == EMAIL_BASE_HOST) return true
                         if (url.scheme?.lowercase() in setOf("http", "https", "mailto", "tel")) {
                             currentOnLink(url.toString())
                         }
@@ -871,9 +872,12 @@ private fun EmailWebView(
             view.settings.blockNetworkLoads = !allowRemote
             if (view.tag != html) {
                 view.tag = html
-                view.loadDataWithBaseURL(null, html, "text/html", "utf-8", null)
+                view.loadDataWithBaseURL(EMAIL_BASE_URL, html, "text/html", "utf-8", null)
             }
         },
         onRelease = { it.destroy() },
     )
 }
+
+private const val EMAIL_BASE_HOST = "email.invalid"
+private const val EMAIL_BASE_URL = "https://email.invalid/"
