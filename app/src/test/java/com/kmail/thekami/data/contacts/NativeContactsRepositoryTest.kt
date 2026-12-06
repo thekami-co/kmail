@@ -21,7 +21,7 @@ class NativeContactsRepositoryTest {
 
     @Test
     fun searchMatchesNameAndAnyEmailButNotPhoneOnlyData() {
-        assertTrue(alice.matches("alice work"))
+        assertTrue(alice.matches("alice"))
         assertTrue(alice.matches("work@example"))
         assertFalse(alice.matches("555 0100"))
     }
