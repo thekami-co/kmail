@@ -41,6 +41,9 @@ internal class FakeFolderDao : FolderDao {
     override suspend fun getById(id: Long) = rows.firstOrNull { it.id == id }
     override fun observeAll() = flowOf(rows.toList())
     override suspend fun listByAccount(accountId: String) = rows.filter { it.accountId == accountId }
+    override suspend fun deleteById(id: Long) {
+        rows.removeAll { it.id == id }
+    }
 }
 
 internal class FakeMessageDao : MessageDao {
@@ -237,6 +240,21 @@ class SyncRepositoryTest {
         assertEquals(2, folders.rows.size)
         assertEquals(2, messages.rows.size)
         assertEquals(listOf<Long?>(null, null, 1L, 1L), provider.fetchCalls)
+    }
+
+    @Test
+    fun syncAccountRemovesFoldersMissingFromRemoteList() = runTest {
+        provider.folders = MailResult.Success(
+            listOf(RemoteFolder("INBOX", "INBOX", FolderRole.INBOX)),
+        )
+        val staleId = folders.insert(
+            FolderEntity(accountId = "a", remoteName = "Old", displayName = "Old", role = FolderRole.CUSTOM),
+        )
+        provider.onFetch = { MailResult.Success(FolderSnapshot(5, 2, emptyList())) }
+
+        assertNull(repo.syncAccount("a"))
+        assertNull(folders.getById(staleId))
+        assertEquals(listOf("INBOX"), folders.listByAccount("a").map { it.remoteName })
     }
 
     @Test

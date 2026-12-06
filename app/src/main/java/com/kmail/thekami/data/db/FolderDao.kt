@@ -28,4 +28,7 @@ interface FolderDao {
 
     @Query("SELECT * FROM folders WHERE accountId = :accountId")
     suspend fun listByAccount(accountId: String): List<FolderEntity>
+
+    @Query("DELETE FROM folders WHERE id = :id")
+    suspend fun deleteById(id: Long)
 }

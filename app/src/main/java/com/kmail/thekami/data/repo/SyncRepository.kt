@@ -44,6 +44,10 @@ class SyncRepository @Inject constructor(
                 is MailResult.Failure -> return@withLock result.error
                 is MailResult.Success -> result.value
             }
+            val remoteNames = remote.mapTo(HashSet()) { it.remoteName }
+            folderDao.listByAccount(accountId)
+                .filter { it.remoteName !in remoteNames }
+                .forEach { folderDao.deleteById(it.id) }
             for (rf in remote) {
                 val existing = folderDao.find(accountId, rf.remoteName)
                 if (existing == null) {
