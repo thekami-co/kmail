@@ -108,8 +108,10 @@ interface MessageDao {
     fun observeUnreadInbox(limit: Int): Flow<List<MessageEntity>>
 
     @Query(
-        "SELECT folderId AS folderId, COUNT(*) AS count FROM messages " +
-            "WHERE isRead = 0 AND removedAtMillis IS NULL GROUP BY folderId",
+        "SELECT m.folderId AS folderId, COUNT(*) AS count FROM messages m " +
+            "JOIN folders f ON f.id = m.folderId " +
+            "WHERE f.role = 'INBOX' AND m.uidValidity = f.uidValidity " +
+            "AND m.isRead = 0 AND m.removedAtMillis IS NULL GROUP BY m.folderId",
     )
     fun observeUnreadCounts(): Flow<List<FolderUnread>>
 
