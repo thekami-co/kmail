@@ -175,6 +175,6 @@ class HtmlSanitizerTest {
             "<html><head><style>body{background:#123456;color:#fedcba}" +
                 "</style></head><body><table><tr><td>Brand</td></tr></table></body></html>",
         ).html
-        assertTrue(html.indexOf("background:#123456") < html.indexOf("body{margin:0"))
+        assertTrue(html.indexOf("body{margin:0") < html.indexOf("background:#123456"))
     }
 }
