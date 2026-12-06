@@ -164,7 +164,18 @@ class AngusMailProvider(
                     val count = f.messageCount
                     if (count == 0) emptyArray() else f.getMessages(maxOf(1, count - limit + 1), count)
                 } else {
-                    uf.getMessagesByUID(afterUid + 1, UIDFolder.LASTUID)
+                    val anchor = uf.getMessageByUID(afterUid)
+                    if (anchor != null) {
+                        val first = anchor.messageNumber + 1
+                        if (first > f.messageCount) {
+                            emptyArray()
+                        } else {
+                            f.getMessages(first, minOf(f.messageCount, first + limit - 1))
+                        }
+                    } else {
+                        val end = minOf(MAX_IMAP_UINT32, afterUid + UID_LOOKAHEAD)
+                        uf.getMessagesByUID(afterUid + 1, end).take(limit).toTypedArray()
+                    }
                 }
 
                 val profile = FetchProfile().apply {
@@ -393,5 +404,6 @@ class AngusMailProvider(
 
     private companion object {
         const val MAX_RAW_BYTES = 25L * 1024 * 1024
+        const val UID_LOOKAHEAD = 1_000L
     }
 }
