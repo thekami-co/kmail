@@ -13,6 +13,8 @@ import jakarta.mail.internet.MimePart
 import jakarta.mail.internet.MimePartDataSource
 import jakarta.mail.internet.MimeUtility
 import java.io.ByteArrayInputStream
+import java.io.InputStream
+import java.io.ByteArrayOutputStream
 import java.nio.charset.Charset
 import java.util.Locale
 import java.util.Properties
@@ -58,6 +60,7 @@ data class ParsedMessage(
 object MimeParser {
     private const val MAX_DEPTH = 12
     private const val MAX_PARTS = 200
+    private const val MAX_CONTENT_BYTES = 8L * 1024 * 1024
 
     private class Collector {
         var html: String? = null
@@ -65,6 +68,7 @@ object MimeParser {
         val attachments = mutableListOf<ParsedAttachment>()
         val inline = LinkedHashMap<String, InlineImage>()
         var parts = 0
+        var contentBytes = 0L
     }
 
     fun parse(raw: ByteArray): ParsedMessage {
@@ -115,15 +119,20 @@ object MimeParser {
         val type = baseType(part)
         val isAttachment = disposition == Part.ATTACHMENT || fileName != null
         when {
-            !isAttachment && type == "text/html" && c.html == null -> c.html = readText(part)
-            !isAttachment && type == "text/plain" && c.text == null -> c.text = readText(part)
+            !isAttachment && type == "text/html" && c.html == null -> {
+                readText(part, c)?.let { c.html = it }
+            }
+            !isAttachment && type == "text/plain" && c.text == null -> {
+                readText(part, c)?.let { c.text = it }
+            }
             else -> {
                 val cid = (part as? MimeBodyPart)?.contentID?.trim()
                     ?.removePrefix("<")?.removeSuffix(">")?.takeIf { it.isNotEmpty() }
-                val bytes = part.inputStream.use { it.readBytes() }
-                if (cid != null && type.startsWith("image/")) c.inline[cid] = InlineImage(type, bytes)
-                if (cid == null || disposition == Part.ATTACHMENT) {
-                    c.attachments += ParsedAttachment(fileName ?: defaultName(type), type, bytes)
+                readBytes(part.inputStream, c)?.let { bytes ->
+                    if (cid != null && type.startsWith("image/")) c.inline[cid] = InlineImage(type, bytes)
+                    if (cid == null || disposition == Part.ATTACHMENT) {
+                        c.attachments += ParsedAttachment(fileName ?: defaultName(type), type, bytes)
+                    }
                 }
             }
         }
@@ -133,13 +142,33 @@ object MimeParser {
         runCatching { ContentType(part.contentType).baseType.lowercase(Locale.ROOT) }
             .getOrDefault("application/octet-stream")
 
-    private fun readText(part: MimePart): String {
-        val bytes = part.inputStream.use { it.readBytes() }
+    private fun readText(part: MimePart, c: Collector): String? {
+        val bytes = readBytes(part.inputStream, c) ?: return null
         val name = runCatching { ContentType(part.contentType).getParameter("charset") }.getOrNull()
         val charset = name?.let { runCatching { Charset.forName(MimeUtility.javaCharset(it)) }.getOrNull() }
             ?: Charsets.UTF_8
         return String(bytes, charset)
     }
+
+    private fun readBytes(input: InputStream, c: Collector): ByteArray? {
+        val remaining = (MAX_CONTENT_BYTES - c.contentBytes).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+        if (remaining <= 0) return null
+        val output = ByteArrayOutputStream(minOf(remaining, BUFFER_SIZE))
+        val buffer = ByteArray(BUFFER_SIZE)
+        input.use { stream ->
+            var left = remaining
+            while (left > 0) {
+                val count = stream.read(buffer, 0, minOf(left, buffer.size))
+                if (count <= 0) break
+                output.write(buffer, 0, count)
+                c.contentBytes += count
+                left -= count
+            }
+        }
+        return output.toByteArray()
+    }
+
+    private const val BUFFER_SIZE = 8 * 1024
 
     private fun defaultName(type: String) = when (type) {
         "text/calendar" -> "invite.ics"
