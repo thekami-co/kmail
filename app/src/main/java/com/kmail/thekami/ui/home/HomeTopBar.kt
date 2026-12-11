@@ -1,5 +1,7 @@
 package com.kmail.thekami.ui.home
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.CubicBezierEasing
@@ -44,7 +46,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
@@ -128,7 +129,6 @@ private fun TitleRow(
                 if (active != null) {
                     TopBarAvatar(
                         email = active.account.emailAddress,
-                        color = Color(active.account.colorArgb),
                         size = 34.dp,
                         modifier = Modifier
                             .clip(CircleShape)
@@ -159,7 +159,7 @@ private fun TitleRow(
                                 )
                             },
                             leadingIcon = {
-                                TopBarAvatar(entry.account.emailAddress, Color(entry.account.colorArgb), 28.dp)
+                                TopBarAvatar(entry.account.emailAddress, 28.dp)
                             },
                             trailingIcon = {
                                 if (isActive) {
@@ -233,7 +233,7 @@ private fun SearchRow(query: String, placeholder: String, onQuery: (String) -> U
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = { focusManager.clearFocus(); onClose() }) {
-                        Icon(AppIcons.Back, contentDescription = stringResource(R.string.reader_back))
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.settings_navigate_up))
                     }
                     BasicTextField(
                         value = query,
@@ -271,14 +271,14 @@ private fun SearchRow(query: String, placeholder: String, onQuery: (String) -> U
 }
 
 @Composable
-private fun TopBarAvatar(email: String, color: Color, size: Dp, modifier: Modifier = Modifier) {
+private fun TopBarAvatar(email: String, size: Dp, modifier: Modifier = Modifier) {
     Box(
-        modifier.size(size).clip(CircleShape).background(color),
+        modifier.size(size).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             email.take(1).uppercase(),
-            color = Color.White,
+            color = MaterialTheme.colorScheme.onPrimaryContainer,
             fontWeight = FontWeight.SemiBold,
             style = MaterialTheme.typography.labelLarge,
         )

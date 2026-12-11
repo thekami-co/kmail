@@ -102,15 +102,15 @@ private fun DrawerBrand() {
 }
 
 @Composable
-private fun AccountAvatar(email: String, color: Color, size: Dp) {
+private fun AccountAvatar(email: String, size: Dp) {
     Box(
-        Modifier.size(size).clip(CircleShape).background(color),
+        Modifier.size(size).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             email.take(1).uppercase(),
             style = MaterialTheme.typography.labelLarge,
-            color = Color.White,
+            color = MaterialTheme.colorScheme.onPrimaryContainer,
         )
     }
 }
@@ -224,7 +224,7 @@ fun HomeDrawer(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    AccountAvatar(active.account.emailAddress, Color(active.account.colorArgb), 30.dp)
+                    AccountAvatar(active.account.emailAddress, 30.dp)
                     Text(
                         text = active.account.emailAddress,
                         style = MaterialTheme.typography.bodyMedium,
@@ -263,7 +263,7 @@ fun HomeDrawer(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(16.dp),
                             ) {
-                                AccountAvatar(entry.account.emailAddress, Color(entry.account.colorArgb), 26.dp)
+                                AccountAvatar(entry.account.emailAddress, 26.dp)
                                 Text(
                                     text = entry.account.emailAddress,
                                     style = MaterialTheme.typography.bodyMedium,

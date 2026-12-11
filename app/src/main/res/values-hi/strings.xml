@@ -297,4 +297,18 @@
     <string name="palette_indigo">इंडिगो</string>
     <string name="palette_wallpaper">वॉलपेपर</string>
     <string name="palette_selected">चुना गया</string>
+    <string name="settings_summary_inbox">स्वाइप क्रियाएँ और प्रेषक फ़ोटो</string>
+    <string name="settings_summary_images">दूरस्थ चित्र और विश्वसनीय प्रेषक</string>
+    <string name="settings_summary_on">चालू</string>
+    <string name="settings_summary_off">बंद</string>
+    <string name="settings_summary_sync_off">बैकग्राउंड सिंक बंद है</string>
+    <string name="settings_summary_sync_interval">हर %1$d मिनट</string>
+    <string name="settings_summary_links_in_app">ऐप में ब्राउज़र</string>
+    <string name="settings_summary_links_external">बाहरी ब्राउज़र</string>
+    <string name="settings_navigate_up">पिछली स्क्रीन पर जाएँ</string>
+    <plurals name="settings_accounts_count">
+        <item quantity="one">%1$d खाता</item>
+        <item quantity="other">%1$d खाते</item>
+    </plurals>
+    <string name="settings_images">चित्र और प्रेषक</string>
 </resources>

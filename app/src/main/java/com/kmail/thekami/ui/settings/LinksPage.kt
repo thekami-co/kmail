@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.MaterialTheme
@@ -47,9 +48,9 @@ internal fun LinksPage() {
 private fun LinkChoice(@StringRes title: Int, @StringRes desc: Int, selected: Boolean, onSelect: () -> Unit) {
     Row(
         Modifier
-            .fillMaxWidth()
+            .fillMaxWidth().heightIn(min = 72.dp)
             .selectable(selected = selected, role = Role.RadioButton, onClick = onSelect)
-            .padding(horizontal = 20.dp, vertical = 12.dp),
+            .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         RadioButton(selected = selected, onClick = null)
@@ -57,8 +58,10 @@ private fun LinkChoice(@StringRes title: Int, @StringRes desc: Int, selected: Bo
             Text(stringResource(title), style = MaterialTheme.typography.bodyLarge)
             Text(
                 stringResource(desc),
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
             )
         }
     }

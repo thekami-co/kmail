@@ -1,5 +1,7 @@
 package com.kmail.thekami.ui.reader
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import com.kmail.thekami.ui.components.LinkOpener
 import com.kmail.thekami.ui.components.AppIcons
 import android.content.ActivityNotFoundException
@@ -118,7 +120,6 @@ import com.kmail.thekami.domain.mail.MailError
 import com.kmail.thekami.mail.Mailbox
 import com.kmail.thekami.mail.ParsedAttachment
 import com.kmail.thekami.ui.components.ErrorState
-import com.kmail.thekami.ui.home.AvatarColors
 import com.kmail.thekami.ui.home.InboxPrefs
 import com.kmail.thekami.ui.home.SenderPhotos
 import com.kmail.thekami.ui.home.actionNoticeText
@@ -201,7 +202,7 @@ fun ReaderScreen(
                 },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(AppIcons.Back, contentDescription = stringResource(R.string.reader_back))
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.settings_navigate_up))
                     }
                 },
                 actions = {
@@ -492,10 +493,9 @@ private fun ReaderAvatar(email: String, name: String, size: Dp) {
     ) {
         value = if (showPhotos && address != null) SenderPhotos.load(context, address) else null
     }
-    val tone = AvatarColors.colorFor(email.ifBlank { name })
     val initial = name.firstOrNull { it.isLetterOrDigit() }?.uppercaseChar()?.toString() ?: "?"
     Box(
-        Modifier.size(size).clip(CircleShape).background(tone.copy(alpha = 0.16f)),
+        Modifier.size(size).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer),
         contentAlignment = Alignment.Center,
     ) {
         Crossfade(targetState = photo, animationSpec = tween(220), label = "reader-avatar") { picture ->
@@ -508,7 +508,7 @@ private fun ReaderAvatar(email: String, name: String, size: Dp) {
                 )
             } else {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text(initial, style = MaterialTheme.typography.titleMedium, color = tone)
+                    Text(initial, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
                 }
             }
         }

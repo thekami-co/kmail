@@ -295,4 +295,18 @@
     <string name="palette_indigo">インディゴ</string>
     <string name="palette_wallpaper">壁紙</string>
     <string name="palette_selected">選択中</string>
+    <string name="settings_summary_inbox">スワイプ操作と送信者の写真</string>
+    <string name="settings_summary_images">外部画像と信頼できる送信者</string>
+    <string name="settings_summary_on">オン</string>
+    <string name="settings_summary_off">オフ</string>
+    <string name="settings_summary_sync_off">バックグラウンド同期はオフ</string>
+    <string name="settings_summary_sync_interval">%1$d 分ごと</string>
+    <string name="settings_summary_links_in_app">アプリ内ブラウザー</string>
+    <string name="settings_summary_links_external">外部ブラウザー</string>
+    <string name="settings_navigate_up">前の画面に戻る</string>
+    <plurals name="settings_accounts_count">
+        <item quantity="one">%1$d 個のアカウント</item>
+        <item quantity="other">%1$d 個のアカウント</item>
+    </plurals>
+    <string name="settings_images">画像と送信者</string>
 </resources>

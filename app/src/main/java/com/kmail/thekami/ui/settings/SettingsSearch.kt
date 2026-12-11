@@ -1,5 +1,7 @@
 package com.kmail.thekami.ui.settings
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import android.os.Build
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.CubicBezierEasing
@@ -54,14 +56,6 @@ private class SettingsHit(
     val page: String,
     val isPage: Boolean = false,
 )
-
-private fun tintFor(page: String): Color = when (page) {
-    "Accounts" -> AccentBlue
-    "Signature", "Inbox", "Sync", "Senders" -> AccentTeal
-    "Appearance", "Links", "Language" -> AccentPurple
-    "Privacy" -> AccentOrange
-    else -> AccentGray
-}
 
 @Composable
 private fun settingsIndex(): List<SettingsHit> {
@@ -148,7 +142,7 @@ internal fun SettingsSearchBar(query: String, onQuery: (String) -> Unit, onClose
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = { focusManager.clearFocus(); onClose() }) {
-                    Icon(AppIcons.Back, contentDescription = stringResource(R.string.reader_back))
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.settings_navigate_up))
                 }
                 TextField(
                     value = query,
@@ -214,7 +208,6 @@ internal fun SettingsSearchResults(query: String, padding: PaddingValues, onOpen
                                 icon = hit.icon,
                                 title = hit.title,
                                 subtitle = hit.parent,
-                                tint = tintFor(hit.page),
                                 onClick = { focusManager.clearFocus(); onOpen(hit.page) },
                             )
                         },

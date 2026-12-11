@@ -1,5 +1,7 @@
 package com.kmail.thekami.ui.setup
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import com.kmail.thekami.ui.components.AppIcons
 import android.Manifest
 import android.content.pm.PackageManager
@@ -86,7 +88,7 @@ fun ScanScreen(onScanned: (String) -> Boolean, onBack: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             IconButton(onClick = onBack) {
-                Icon(AppIcons.Back, contentDescription = stringResource(R.string.scan_back), tint = Color.White)
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.settings_navigate_up), tint = Color.White)
             }
             Text(stringResource(R.string.scan_title), color = Color.White, style = MaterialTheme.typography.titleLarge)
         }

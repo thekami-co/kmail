@@ -338,10 +338,9 @@ private fun SenderAvatar(item: MessageItem, selected: Boolean) {
     }
 
     val initial = item.sender.firstOrNull { it.isLetterOrDigit() }?.uppercaseChar()?.toString() ?: "?"
-    val tone = AvatarColors.colorFor(item.senderKey.ifBlank { item.sender })
     val scheme = MaterialTheme.colorScheme
     val background by animateColorAsState(
-        targetValue = if (selected) scheme.primary else tone.copy(alpha = 0.16f),
+        targetValue = if (selected) scheme.primary else scheme.primaryContainer,
         animationSpec = tween(180),
         label = "avatar-background",
     )
@@ -370,7 +369,7 @@ private fun SenderAvatar(item: MessageItem, selected: Boolean) {
                         )
                     } else {
                         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            Text(initial, style = MaterialTheme.typography.titleMedium, color = tone)
+                            Text(initial, style = MaterialTheme.typography.titleMedium, color = scheme.onPrimaryContainer)
                         }
                     }
                 }

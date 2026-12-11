@@ -46,7 +46,6 @@ fun ImageSettingsPage(vm: ImageSettingsViewModel = hiltViewModel()) {
     Column(Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
         SettingsGroup(
             title = stringResource(R.string.senders_mode_title),
-            accent = AccentTeal,
             entries = listOf(
                 Triple(ImageMode.ASK, R.string.senders_mode_ask, R.string.senders_mode_ask_desc),
                 Triple(ImageMode.ALWAYS, R.string.senders_mode_always, R.string.senders_mode_always_desc),
@@ -78,7 +77,6 @@ fun ImageSettingsPage(vm: ImageSettingsViewModel = hiltViewModel()) {
         } else {
             SettingsGroup(
                 title = stringResource(R.string.senders_approved),
-                accent = AccentBlue,
                 entries = senders.map { entry ->
                     val isCompany = entry.startsWith("@")
                     SettingsEntry(

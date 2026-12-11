@@ -1,5 +1,7 @@
 package com.kmail.thekami.ui.drafts
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import com.kmail.thekami.ui.components.AppIcons
 import android.text.format.DateUtils
 import androidx.compose.foundation.clickable
@@ -62,7 +64,7 @@ fun DraftsScreen(
                 title = { Text(stringResource(R.string.drafts_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(AppIcons.Back, contentDescription = stringResource(R.string.reader_back))
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.settings_navigate_up))
                     }
                 },
             )

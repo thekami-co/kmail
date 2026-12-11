@@ -1,5 +1,7 @@
 package com.kmail.thekami.ui.compose
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import com.kmail.thekami.ui.components.AppIcons
 import android.Manifest
 import android.content.pm.PackageManager
@@ -170,7 +172,7 @@ fun ComposeScreen(
                 title = { ModeTitle(state.mode, vm::switchMode) },
                 navigationIcon = {
                     IconButton(onClick = leave, enabled = !state.sending) {
-                        Icon(AppIcons.Back, contentDescription = stringResource(R.string.reader_back))
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.settings_navigate_up))
                     }
                 },
                 actions = {

@@ -1,6 +1,5 @@
 package com.kmail.thekami.ui.home
 
-import androidx.compose.ui.graphics.Color
 import java.time.Instant
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
@@ -46,16 +45,4 @@ fun buildEntries(
         out += ListEntry.Row(item)
     }
     return out
-}
-
-/** The same sender always gets the same color. */
-object AvatarColors {
-    private val PALETTE = longArrayOf(
-        0xFF5B6EE1, 0xFF0F9D8A, 0xFFD6477A, 0xFFE0762B, 0xFF3B8FD9,
-        0xFF7C5CC4, 0xFF4FA05A, 0xFFB5651D, 0xFF2E8BA6, 0xFFA23E8A,
-    )
-
-    fun indexFor(key: String): Int = (key.trim().lowercase().hashCode() and Int.MAX_VALUE) % PALETTE.size
-
-    fun colorFor(key: String): Color = Color(PALETTE[indexFor(key)])
 }

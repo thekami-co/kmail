@@ -26,7 +26,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
@@ -36,14 +35,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.kmail.thekami.R
 import com.kmail.thekami.ui.components.AppIcons
-import kotlin.math.abs
 
 private val SEPARATORS = charArrayOf(',', ';', ' ', '\t', '\n')
 private val EMAIL = Regex("^[^\\s@<>]+@[^\\s@<>]+\\.[^\\s@<>]+$")
-private val AVATAR_COLORS = listOf(
-    Color(0xFFE8710A), Color(0xFFC2185B), Color(0xFF1A73E8), Color(0xFF2E7D32), Color(0xFF7B1FA2), Color(0xFF00796B),
-)
-
 private fun addressOf(piece: String): String {
     val open = piece.lastIndexOf('<')
     val close = piece.lastIndexOf('>')
@@ -123,16 +117,15 @@ private fun RecipientChip(piece: String, onRemove: () -> Unit) {
     val address = remember(piece) { addressOf(piece) }
     val valid = remember(address) { EMAIL.matches(address) }
     val label = remember(piece) { nameOf(piece) }
-    val tint = AVATAR_COLORS[abs(address.lowercase().hashCode()) % AVATAR_COLORS.size]
     Surface(
         shape = RoundedCornerShape(50),
         color = if (valid) scheme.surfaceContainerHigh else scheme.errorContainer,
     ) {
         Row(Modifier.height(36.dp).padding(start = 5.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(26.dp).clip(CircleShape).background(tint), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(26.dp).clip(CircleShape).background(scheme.primaryContainer), contentAlignment = Alignment.Center) {
                 Text(
                     label.take(1).uppercase(),
-                    color = Color.White,
+                    color = scheme.onPrimaryContainer,
                     style = MaterialTheme.typography.labelMedium,
                 )
             }

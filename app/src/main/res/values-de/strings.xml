@@ -151,7 +151,7 @@
     <string name="settings_remove_account">Entfernen</string>
     <string name="settings_remove_title">%1$s entfernen?</string>
     <string name="settings_remove_message">Dadurch werden das Konto, das gespeicherte Passwort und die auf diesem Gerät zwischengespeicherten E-Mails gelöscht. Ihr Postfach auf dem Server bleibt unverändert.</string>
-    <string name="settings_privacy">Datenschutz &amp; Sicherheit</string>
+    <string name="settings_privacy">Datenschutz und Sicherheit</string>
     <string name="settings_app_lock">App-Sperre</string>
     <string name="settings_app_lock_desc">PIN-Abfrage beim Öffnen von Kmail.</string>
     <string name="settings_lock_note">Wenn Sie die PIN vergessen, beantworten Sie auf dem Sperrbildschirm Ihre Wiederherstellungsfragen. Ohne sie müssen Sie die App-Daten löschen oder Kmail neu installieren. Ihr Postfach auf dem Server ist nicht betroffen.</string>
@@ -171,7 +171,7 @@
     <string name="settings_pin_save">Speichern</string>
     <string name="settings_disable_lock_title">App-Sperre ausschalten?</string>
     <string name="settings_turn_off">Ausschalten</string>
-    <string name="settings_about">Info &amp; Support</string>
+    <string name="settings_about">Info und Support</string>
     <string name="settings_version">Version %1$s</string>
     <string name="settings_privacy_policy">Datenschutzerklärung</string>
     <string name="lock_title">Kmail ist gesperrt</string>
@@ -189,7 +189,7 @@
     <string name="appearance_dark">Dunkel</string>
     <string name="appearance_amoled">AMOLED-Schwarz</string>
     <string name="appearance_amoled_desc">Rein schwarzer Hintergrund im dunklen Design.</string>
-    <string name="settings_sync">Synchronisierung &amp; Benachrichtigungen</string>
+    <string name="settings_sync">Synchronisierung und Benachrichtigungen</string>
     <string name="settings_bg_sync">Hintergrundsynchronisierung</string>
     <string name="settings_bg_sync_desc">Im Hintergrund nach neuen E-Mails suchen. Intervalle unter 15 Minuten verbrauchen mehr Akku, und Android kann Prüfungen dennoch verzögern, um Akku zu sparen.</string>
     <string name="settings_interval">Prüfen alle (Minuten)</string>
@@ -297,4 +297,18 @@
     <string name="palette_indigo">Indigo</string>
     <string name="palette_wallpaper">Hintergrundbild</string>
     <string name="palette_selected">Ausgewählt</string>
+    <string name="settings_summary_inbox">Wischaktionen und Absenderbilder</string>
+    <string name="settings_summary_images">Externe Bilder und vertrauenswürdige Absender</string>
+    <string name="settings_summary_on">Ein</string>
+    <string name="settings_summary_off">Aus</string>
+    <string name="settings_summary_sync_off">Hintergrundsynchronisierung ist aus</string>
+    <string name="settings_summary_sync_interval">Alle %1$d Minuten</string>
+    <string name="settings_summary_links_in_app">In-App-Browser</string>
+    <string name="settings_summary_links_external">Externer Browser</string>
+    <string name="settings_navigate_up">Zurück</string>
+    <plurals name="settings_accounts_count">
+        <item quantity="one">%1$d Konto</item>
+        <item quantity="other">%1$d Konten</item>
+    </plurals>
+    <string name="settings_images">Bilder und Absender</string>
 </resources>

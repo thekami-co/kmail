@@ -1,5 +1,7 @@
 package com.kmail.thekami.ui.setup
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -58,7 +60,7 @@ internal fun AddAccountStep(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             IconButton(onClick = onClose) {
-                Icon(AppIcons.Back, contentDescription = stringResource(R.string.login_back))
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.settings_navigate_up))
             }
             Spacer(Modifier.weight(1f))
             IconButton(onClick = onHelp) {

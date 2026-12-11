@@ -295,4 +295,18 @@
     <string name="palette_indigo">남색</string>
     <string name="palette_wallpaper">배경화면</string>
     <string name="palette_selected">선택됨</string>
+    <string name="settings_summary_inbox">스와이프 동작 및 보낸 사람 사진</string>
+    <string name="settings_summary_images">원격 이미지 및 신뢰하는 보낸 사람</string>
+    <string name="settings_summary_on">사용</string>
+    <string name="settings_summary_off">사용 안 함</string>
+    <string name="settings_summary_sync_off">백그라운드 동기화 꺼짐</string>
+    <string name="settings_summary_sync_interval">%1$d분마다</string>
+    <string name="settings_summary_links_in_app">앱 내 브라우저</string>
+    <string name="settings_summary_links_external">외부 브라우저</string>
+    <string name="settings_navigate_up">뒤로 이동</string>
+    <plurals name="settings_accounts_count">
+        <item quantity="one">%1$d개 계정</item>
+        <item quantity="other">%1$d개 계정</item>
+    </plurals>
+    <string name="settings_images">이미지 및 보낸 사람</string>
 </resources>

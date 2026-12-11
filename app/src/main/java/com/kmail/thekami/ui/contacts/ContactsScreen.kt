@@ -1,5 +1,7 @@
 package com.kmail.thekami.ui.contacts
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import android.Manifest
 import android.app.Activity
 import android.content.Context
@@ -162,11 +164,6 @@ class ContactProfileViewModel @Inject constructor(
     }
 }
 
-private val AVATAR_COLORS = listOf(
-    Color(0xFFE8710A), Color(0xFFC2185B), Color(0xFF1A73E8),
-    Color(0xFF2E7D32), Color(0xFF7B1FA2), Color(0xFF00796B),
-)
-
 private fun firstLetter(contact: NativeContact): String = contact.displayName.trim().take(1).uppercase().ifBlank { "?" }
 
 @Composable
@@ -181,12 +178,12 @@ private fun ContactAvatar(contact: NativeContact, size: Dp) {
             }
         }
     }
-    val tint = AVATAR_COLORS[(contact.id xor (contact.id ushr 32)).toInt().let { kotlin.math.abs(it) % AVATAR_COLORS.size }]
+    val tint = MaterialTheme.colorScheme.primaryContainer
     Box(Modifier.size(size).clip(CircleShape).background(tint), contentAlignment = Alignment.Center) {
         if (photo != null) {
             Image(photo!!, contentDescription = contact.displayName, contentScale = ContentScale.Crop, modifier = Modifier.size(size))
         } else {
-            Text(firstLetter(contact), color = Color.White, style = MaterialTheme.typography.titleMedium)
+            Text(firstLetter(contact), color = MaterialTheme.colorScheme.onPrimaryContainer, style = MaterialTheme.typography.titleMedium)
         }
     }
 }
@@ -283,7 +280,7 @@ fun ContactsScreen(
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.contacts_title)) },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(AppIcons.Back, stringResource(R.string.reader_back)) } },
+                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.settings_navigate_up)) } },
             )
         },
     ) { padding ->
@@ -374,7 +371,7 @@ fun ContactProfileScreen(
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.contacts_profile_title)) },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(AppIcons.Back, stringResource(R.string.reader_back)) } },
+                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.settings_navigate_up)) } },
                 actions = {
                     if (contact != null) TextButton(onClick = { editContact(contact!!) }) { Text(stringResource(R.string.contacts_edit)) }
                 },

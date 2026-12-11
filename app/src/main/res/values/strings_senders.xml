@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="settings_images">Images &amp; senders</string>
+    <string name="settings_images">Images and senders</string>
     <string name="senders_mode_title">Pictures from the internet</string>
     <string name="senders_mode_ask">Ask for each sender</string>
     <string name="senders_mode_ask_desc">Pictures stay blocked until you tap Show images. After that, the same company is remembered.</string>

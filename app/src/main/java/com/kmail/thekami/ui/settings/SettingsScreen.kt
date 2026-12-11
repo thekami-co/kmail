@@ -17,11 +17,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -29,7 +31,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -38,7 +39,6 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.runtime.Composable
@@ -62,6 +62,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.ui.platform.LocalContext
+import com.kmail.thekami.data.prefs.LinkMode
+import com.kmail.thekami.data.prefs.LinkPrefs
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kmail.thekami.R
@@ -99,6 +104,11 @@ fun SettingsScreen(
     val lock by vm.lock.collectAsStateWithLifecycle()
     val appearance by vm.appearance.collectAsStateWithLifecycle()
     val sync by vm.sync.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val signatureVm: SignatureViewModel = hiltViewModel()
+    val signature by signatureVm.state.collectAsStateWithLifecycle()
+    val linkPrefs = remember(context) { LinkPrefs.get(context) }
+    val linkMode by linkPrefs.mode.collectAsStateWithLifecycle()
     val openLink = openLinkAction()
     val scope = rememberCoroutineScope()
     var dialog by remember { mutableStateOf<SettingsDialog?>(null) }
@@ -167,7 +177,7 @@ fun SettingsScreen(
         },
     )
 
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     Scaffold(
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
@@ -179,19 +189,21 @@ fun SettingsScreen(
                         onClose = { searching = false; query = "" },
                     )
                 } else {
-                    LargeTopAppBar(
+                    TopAppBar(
                         scrollBehavior = scrollBehavior,
-                        title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        title = { Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        colors = TopAppBarDefaults.topAppBarColors(
+                            containerColor = MaterialTheme.colorScheme.surface,
+                            scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                        ),
                         navigationIcon = {
                             IconButton(onClick = { goBack() }) {
-                                Icon(AppIcons.Back, contentDescription = stringResource(R.string.reader_back))
+                                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.settings_navigate_up))
                             }
                         },
                         actions = {
-                            if (page == SettingsPage.Hub && detailId == null) {
-                                IconButton(onClick = { searching = true }) {
-                                    Icon(AppIcons.Search, contentDescription = stringResource(R.string.settings_search))
-                                }
+                            IconButton(onClick = { searching = true }) {
+                                Icon(AppIcons.Search, contentDescription = stringResource(R.string.settings_search))
                             }
                         },
                     )
@@ -225,13 +237,18 @@ fun SettingsScreen(
                         HorizontalDivider(Modifier.padding(vertical = 8.dp))
                         Row(
                             Modifier
-                                .fillMaxWidth()
+                                .fillMaxWidth().heightIn(min = 56.dp)
                                 .clickable(onClick = onAddAccount)
-                                .padding(horizontal = 20.dp, vertical = 16.dp),
+                                .padding(horizontal = 16.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(16.dp),
                         ) {
-                            Icon(AppIcons.AddAccount, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                            Box(
+                                Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.secondaryContainer),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(AppIcons.AddAccount, contentDescription = null, tint = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.size(24.dp))
+                            }
                             Text(
                                 stringResource(R.string.home_add_account),
                                 style = MaterialTheme.typography.bodyLarge,
@@ -255,7 +272,7 @@ fun SettingsScreen(
                                 ),
                                 selected = appearance.mode,
                                 onSelect = vm::setThemeMode,
-                                equalWidth = true,
+                                equalWidth = false,
                             )
                         }
                         SwitchRow(
@@ -267,7 +284,7 @@ fun SettingsScreen(
                         )
                         Text(stringResource(R.string.appearance_color), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 20.dp, bottom = 8.dp))
                         val reduceMotion = rememberReducedMotion()
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                             val choices = buildList {
                                 add(AccentPalette.BLUE to R.string.palette_blue)
                                 add(AccentPalette.TEAL to R.string.palette_teal)
@@ -307,7 +324,7 @@ fun SettingsScreen(
                                     },
                                     selected = sync.intervalMinutes,
                                     onSelect = vm::setInterval,
-                                    equalWidth = true,
+                                    equalWidth = false,
                                 )
                             }
                         }
@@ -382,16 +399,29 @@ fun SettingsScreen(
                     }
 
                     SettingsPage.About.name -> {
-                        LinkRow(stringResource(R.string.settings_privacy_policy)) { openLink(PRIVACY_URL) }
-                        LinkRow(stringResource(R.string.legal_how_to_use)) { openLink(HOW_TO_USE_URL) }
+                        SettingsGroup(
+                            title = null,
+                            entries = listOf(
+                                SettingsEntry(AppIcons.OpenInNew, stringResource(R.string.settings_privacy_policy), external = true) { openLink(PRIVACY_URL) },
+                                SettingsEntry(AppIcons.OpenInNew, stringResource(R.string.legal_how_to_use), external = true) { openLink(HOW_TO_USE_URL) },
+                            ),
+                        )
                         VersionFooter(vm.versionName)
                     }
 
                     else -> SettingsHub(
-                        accountsSummary = accounts.orEmpty().joinToString { it.emailAddress }.ifEmpty { null },
-                        profileEmail = accounts.orEmpty().firstOrNull()?.emailAddress,
-                        profileColor = accounts.orEmpty().firstOrNull()?.let { androidx.compose.ui.graphics.Color(it.colorArgb) },
-                        themeSummary = themeSummary,
+                        accountsCount = accounts.orEmpty().size,
+                        themeSummary = "$themeSummary · ${stringResource(when (appearance.palette) {
+                            AccentPalette.BLUE -> R.string.palette_blue
+                            AccentPalette.TEAL -> R.string.palette_teal
+                            AccentPalette.INDIGO -> R.string.palette_indigo
+                            AccentPalette.DYNAMIC -> R.string.palette_wallpaper
+                        })}",
+                        signatureSummary = stringResource(if (signature.enabled) R.string.settings_summary_on else R.string.settings_summary_off),
+                        syncSummary = if (sync.backgroundSync) stringResource(R.string.settings_summary_sync_interval, sync.intervalMinutes)
+                            else stringResource(R.string.settings_summary_sync_off),
+                        linksSummary = stringResource(if (linkMode == LinkMode.IN_APP) R.string.settings_summary_links_in_app else R.string.settings_summary_links_external),
+                        lockSummary = stringResource(if (lock.enabled) R.string.settings_summary_on else R.string.settings_summary_off),
                         versionName = vm.versionName,
                         onAccounts = { pageName = SettingsPage.Accounts.name },
                         onSignature = { pageName = SettingsPage.Signature.name },
@@ -507,18 +537,6 @@ private fun VersionFooter(versionName: String) {
     }
 }
 
-/** A row that opens a web page. */
-@Composable
-private fun LinkRow(title: String, onClick: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 20.dp, vertical = 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(title, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-        Icon(AppIcons.OpenInNew, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-}
-
 @Composable
 private fun Avatar(label: String, size: Dp) {
     Box(
@@ -536,17 +554,22 @@ private fun Avatar(label: String, size: Dp) {
 @Composable
 private fun NavRow(icon: ImageVector, title: String, subtitle: String?, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 20.dp, vertical = 16.dp),
+        Modifier.fillMaxWidth().heightIn(min = if (subtitle == null) 56.dp else 72.dp).clickable(onClick = onClick).padding(horizontal = 20.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
+        Box(
+            Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.secondaryContainer),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.size(24.dp))
+        }
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.bodyLarge)
             if (subtitle != null) {
                 Text(
                     subtitle,
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -568,7 +591,7 @@ private fun NavDivider() {
 @Composable
 private fun AccountRow(account: Account, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 20.dp, vertical = 12.dp),
+        Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(onClick = onClick).padding(horizontal = 20.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
@@ -587,18 +610,20 @@ private fun AccountRow(account: Account, onClick: () -> Unit) {
 @Composable
 private fun AccountDetailPage(account: Account, onTransfer: () -> Unit, onRemove: () -> Unit) {
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.padding(top = 32.dp)) { Avatar(account.emailAddress, 72.dp) }
+        Box(Modifier.padding(top = 16.dp)) { Avatar(account.emailAddress, 56.dp) }
         Text(
             account.emailAddress,
             style = MaterialTheme.typography.titleMedium,
             textAlign = TextAlign.Center,
-            modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 32.dp),
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 24.dp),
         )
         HorizontalDivider()
         NavRow(AppIcons.QrCode, stringResource(R.string.transfer_title), stringResource(R.string.transfer_row_subtitle), onTransfer)
         NavDivider()
         Row(
-            Modifier.fillMaxWidth().clickable(onClick = onRemove).padding(horizontal = 20.dp, vertical = 16.dp),
+            Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(onClick = onRemove).padding(horizontal = 20.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
@@ -625,7 +650,8 @@ private fun SwitchRow(
         Modifier
             .fillMaxWidth()
             .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onChange)
-            .padding(horizontal = 20.dp, vertical = 14.dp),
+            .heightIn(min = if (description == null) 56.dp else 72.dp)
+            .padding(horizontal = 20.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f).padding(end = 16.dp)) {
@@ -637,8 +663,10 @@ private fun SwitchRow(
             if (description != null) {
                 Text(
                     stringResource(description),
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = alpha),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -649,7 +677,7 @@ private fun SwitchRow(
 @Composable
 private fun ActionRow(title: String, subtitle: String?, action: String, onAction: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 6.dp, bottom = 6.dp),
+        Modifier.fillMaxWidth().heightIn(min = if (subtitle == null) 56.dp else 72.dp).padding(start = 20.dp, end = 12.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
@@ -657,8 +685,10 @@ private fun ActionRow(title: String, subtitle: String?, action: String, onAction
             if (subtitle != null) {
                 Text(
                     subtitle,
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
