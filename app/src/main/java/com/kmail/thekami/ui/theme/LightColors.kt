@@ -8,12 +8,18 @@ internal val KmailLightColors = paletteColors(dark = false, palette = AccentPale
 
 internal fun paletteColors(dark: Boolean, palette: AccentPalette): ColorScheme {
     if (palette == AccentPalette.DYNAMIC) return if (dark) KmailDarkColors else KmailNeutralLight
-    val (p, op, pc, opc, secondary, secondaryContainer) = when (palette) {
+    val tones = when (palette) {
         AccentPalette.BLUE -> if (!dark) listOf(0xFF1F6FEB, 0xFFFFFFFF, 0xFFD8E6FC, 0xFF0B4A9E, 0xFF536987, 0xFFDCE5F1) else listOf(0xFFA8C7FA, 0xFF062E6F, 0xFF0B4A9E, 0xFFD8E6FC, 0xFFB7C7DF, 0xFF34465F)
         AccentPalette.TEAL -> if (!dark) listOf(0xFF00696B, 0xFFFFFFFF, 0xFFD6EEEC, 0xFF004F4B, 0xFF536967, 0xFFDCE8E6) else listOf(0xFF6FD3CF, 0xFF003735, 0xFF004F4B, 0xFFD6EEEC, 0xFFB4CECB, 0xFF344B49)
         AccentPalette.INDIGO -> if (!dark) listOf(0xFF4F46C8, 0xFFFFFFFF, 0xFFE2E0FF, 0xFF2F2A8C, 0xFF62618A, 0xFFE3E2F3) else listOf(0xFFC3C0FF, 0xFF1E1A6B, 0xFF2F2A8C, 0xFFE2E0FF, 0xFFC5C3E1, 0xFF41405F)
         AccentPalette.DYNAMIC -> error("Handled above")
     }
+    val p = tones[0]
+    val op = tones[1]
+    val pc = tones[2]
+    val opc = tones[3]
+    val secondary = tones[4]
+    val secondaryContainer = tones[5]
     val c: (Long) -> Color = { Color(it) }
     return if (!dark) lightColorScheme(
         primary=c(p), onPrimary=c(op), primaryContainer=c(pc), onPrimaryContainer=c(opc), secondary=c(secondary), onSecondary=Color.White,
