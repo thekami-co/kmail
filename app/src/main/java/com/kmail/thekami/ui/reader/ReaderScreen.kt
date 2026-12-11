@@ -31,6 +31,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkVertically
@@ -50,6 +51,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -72,6 +74,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -87,6 +90,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -107,6 +111,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.zIndex
 import com.kmail.thekami.R
 import com.kmail.thekami.domain.mail.MailError
 import com.kmail.thekami.mail.Mailbox
@@ -119,6 +125,7 @@ import com.kmail.thekami.ui.home.actionNoticeText
 import com.kmail.thekami.ui.home.folderIcon
 import com.kmail.thekami.ui.home.folderLabel
 import com.kmail.thekami.ui.setup.messageRes
+import com.kmail.thekami.ui.theme.rememberReducedMotion
 import java.util.Date
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -165,6 +172,18 @@ fun ReaderScreen(
 
     LaunchedEffect(state.finished) { if (state.finished) onBack() }
     val openedBody = state.bodies[state.openedId]
+    val bodyScroll = rememberScrollState()
+    var replyBarVisible by rememberSaveable { mutableStateOf(true) }
+    val reducedMotion = rememberReducedMotion()
+    LaunchedEffect(bodyScroll) {
+        var previous = bodyScroll.value
+        snapshotFlow { bodyScroll.value to bodyScroll.maxValue }.collect { (current, end) ->
+            if (current >= end) replyBarVisible = true
+            else if (current > previous) replyBarVisible = false
+            else if (current < previous) replyBarVisible = true
+            previous = current
+        }
+    }
 
     Scaffold(
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -225,20 +244,6 @@ fun ReaderScreen(
                 scrollBehavior = scrollBehavior,
             )
         },
-        bottomBar = {
-            AnimatedVisibility(
-                visible = openedBody != null,
-                enter = slideInVertically(tween(320, easing = FastOutSlowInEasing)) { it } + fadeIn(tween(240)),
-            ) {
-                val recipients = (openedBody?.message?.to?.size ?: 0) + (openedBody?.message?.cc?.size ?: 0)
-                ReplyBar(
-                    showReplyAll = recipients > 1,
-                    onReply = { onCompose("reply", vm.messageId) },
-                    onReplyAll = { onCompose("replyall", vm.messageId) },
-                    onForward = { onCompose("forward", vm.messageId) },
-                )
-            }
-        },
     ) { padding ->
         Box(Modifier.padding(padding).fillMaxSize()) {
             val error = state.error
@@ -263,7 +268,8 @@ fun ReaderScreen(
                                 onNext = { state.olderId?.let(onNavigate) },
                                 onPrevious = { state.newerId?.let(onNavigate) },
                             )
-                            .verticalScroll(rememberScrollState()),
+                            .verticalScroll(bodyScroll)
+                            .padding(bottom = 112.dp),
                     ) {
                         state.notice?.let { notice ->
                             actionNoticeText(notice)?.let {
@@ -332,6 +338,20 @@ fun ReaderScreen(
                         Spacer(Modifier.height(24.dp))
                     }
                 }
+            }
+            val recipients = (openedBody?.message?.to?.size ?: 0) + (openedBody?.message?.cc?.size ?: 0)
+            AnimatedVisibility(
+                visible = openedBody != null && replyBarVisible,
+                modifier = Modifier.align(Alignment.BottomCenter).zIndex(1f).navigationBarsPadding().imePadding().padding(bottom = 16.dp),
+                enter = if (reducedMotion) fadeIn(tween(160)) else slideInVertically(tween(220, easing = FastOutSlowInEasing)) { it / 2 } + fadeIn(tween(180)),
+                exit = if (reducedMotion) fadeOut(tween(160)) else slideOutVertically(tween(180)) { it / 2 } + fadeOut(tween(150)),
+            ) {
+                ReplyBar(
+                    showReplyAll = recipients > 1,
+                    onReply = { onCompose("reply", vm.messageId) },
+                    onReplyAll = { onCompose("replyall", vm.messageId) },
+                    onForward = { onCompose("forward", vm.messageId) },
+                )
             }
         }
     }
@@ -746,30 +766,24 @@ private fun ReplyBar(
     onReplyAll: () -> Unit,
     onForward: () -> Unit,
 ) {
-    Surface(color = MaterialTheme.colorScheme.surface, modifier = Modifier.navigationBarsPadding()) {
-        Column {
-            Hairline()
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Button(onClick = onReply, shape = CircleShape, modifier = Modifier.weight(1f)) {
-                    Icon(AppIcons.Reply, contentDescription = null, modifier = Modifier.size(20.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.compose_reply), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-                if (showReplyAll) {
-                    FilledTonalButton(onClick = onReplyAll, shape = CircleShape, modifier = Modifier.weight(1f)) {
-                        Icon(AppIcons.ReplyAll, contentDescription = null, modifier = Modifier.size(20.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text(stringResource(R.string.compose_reply_all), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                }
-                FilledTonalButton(onClick = onForward, shape = CircleShape, modifier = Modifier.weight(1f)) {
-                    Icon(AppIcons.Forward, contentDescription = null, modifier = Modifier.size(20.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.compose_forward), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        shape = CircleShape,
+        tonalElevation = 2.dp,
+        border = BorderStroke(0.75.dp, MaterialTheme.colorScheme.outlineVariant),
+        modifier = Modifier.shadow(2.dp, CircleShape, ambientColor = Color.Transparent, spotColor = Color.Transparent),
+    ) {
+        Row(Modifier.padding(horizontal = 8.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Button(onClick = onReply, shape = CircleShape, modifier = Modifier.heightIn(min = 48.dp)) {
+                Icon(AppIcons.Reply, contentDescription = null, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.compose_reply), maxLines = 1)
+            }
+            if (showReplyAll) IconButton(onClick = onReplyAll, modifier = Modifier.size(48.dp)) {
+                Icon(AppIcons.ReplyAll, contentDescription = stringResource(R.string.compose_reply_all), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            FilledTonalButton(onClick = onForward, shape = CircleShape, modifier = Modifier.heightIn(min = 48.dp)) {
+                Icon(AppIcons.Forward, contentDescription = null, modifier = Modifier.size(20.dp)); Spacer(Modifier.width(6.dp))
+                Text(stringResource(R.string.compose_forward), maxLines = 1)
             }
         }
     }

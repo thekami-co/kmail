@@ -21,7 +21,7 @@
     <string name="credentials_transfer_unavailable">نقل الحسابات بين الأجهزة سيتوفر في تحديث لاحق.</string>
     <string name="credentials_help_description">مساعدة</string>
     <string name="credentials_help_title">هل تحتاج إلى مساعدة في تسجيل الدخول؟</string>
-    <string name="credentials_help_body">يتصل Kmail بحساب بريدك الإلكتروني الحالي. تُخزَّن كلمة المرور مشفّرة على هذا الجهاز ولا تُرسل إلا إلى مزوّد بريدك الإلكتروني. قد يتطلب بعض المزوّدين، مثل Gmail وYahoo وiCloud، كلمة مرور للتطبيق بدلًا من كلمة مرورك المعتادة. يمكنك إنشاؤها من إعدادات الأمان لدى مزوّدك.</string>
+    <string name="credentials_help_body">يتصل Kmail بحساب بريدك الإلكتروني الحالي. تُخزَّن كلمة المرور مشفّرة على هذا الجهاز ولا تُرسل إلا إلى مزوّد بريدك الإلكتروني. قد يتطلب بعض المزوّدين، مثل Yahoo وiCloud، كلمة مرور للتطبيق بدلًا من كلمة مرورك المعتادة. يمكنك إنشاؤها من إعدادات الأمان لدى مزوّدك.</string>
     <string name="credentials_help_close">حسنًا</string>
     <string name="incoming_title">خادم البريد الوارد</string>
     <string name="outgoing_title">خادم البريد الصادر</string>
@@ -189,8 +189,6 @@
     <string name="appearance_dark">داكن</string>
     <string name="appearance_amoled">أسود AMOLED</string>
     <string name="appearance_amoled_desc">خلفية سوداء نقية في السمة الداكنة.</string>
-    <string name="appearance_dynamic">الألوان الديناميكية</string>
-    <string name="appearance_dynamic_desc">استخدام ألوان من خلفية الشاشة (Android 12 أو أحدث).</string>
     <string name="settings_sync">المزامنة والإشعارات</string>
     <string name="settings_bg_sync">المزامنة في الخلفية</string>
     <string name="settings_bg_sync_desc">التحقق من البريد الجديد في الخلفية. الفاصل الأقل من 15 دقيقة يستهلك مزيدًا من البطارية، وقد يؤخّر Android عمليات التحقق لتوفير البطارية.</string>
@@ -300,4 +298,11 @@
         <item quantity="many">%1$d رسالة</item>
         <item quantity="other">%1$d رسالة</item>
     </plurals>
+    <string name="gmail_not_supported">حسابات Gmail غير مدعومة. يُرجى استخدام حساب بريد إلكتروني آخر.</string>
+    <string name="appearance_color">اللون</string>
+    <string name="palette_blue">أزرق</string>
+    <string name="palette_teal">أخضر مزرق</string>
+    <string name="palette_indigo">نيلي</string>
+    <string name="palette_wallpaper">خلفية الشاشة</string>
+    <string name="palette_selected">محدد</string>
 </resources>

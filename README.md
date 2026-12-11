@@ -20,3 +20,6 @@ No signing keys or secrets are stored in this repository.
 ## License
 
 GNU General Public License v3.0. See [LICENSE](LICENSE).
+
+
+> Gmail support removed.

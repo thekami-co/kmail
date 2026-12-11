@@ -21,7 +21,7 @@
     <string name="credentials_transfer_unavailable">डिवाइसों के बीच अकाउंट ले जाने की सुविधा आगामी अपडेट में आएगी।</string>
     <string name="credentials_help_description">सहायता</string>
     <string name="credentials_help_title">साइन इन करने में मदद चाहिए?</string>
-    <string name="credentials_help_body">Kmail आपके मौजूदा ईमेल अकाउंट से जुड़ता है। आपका पासवर्ड इस डिवाइस पर एन्क्रिप्टेड रूप में सहेजा जाता है और केवल आपके अपने ईमेल प्रोवाइडर को भेजा जाता है। Gmail, Yahoo और iCloud जैसे कुछ प्रोवाइडर सामान्य पासवर्ड की जगह ऐप पासवर्ड माँग सकते हैं। आप इसे अपने प्रोवाइडर की सुरक्षा सेटिंग में बना सकते हैं।</string>
+    <string name="credentials_help_body">Kmail आपके मौजूदा ईमेल अकाउंट से जुड़ता है। आपका पासवर्ड इस डिवाइस पर एन्क्रिप्टेड रूप में सहेजा जाता है और केवल आपके अपने ईमेल प्रोवाइडर को भेजा जाता है। Yahoo और iCloud जैसे कुछ प्रोवाइडर सामान्य पासवर्ड की जगह ऐप पासवर्ड माँग सकते हैं। आप इसे अपने प्रोवाइडर की सुरक्षा सेटिंग में बना सकते हैं।</string>
     <string name="credentials_help_close">समझ गया</string>
     <string name="incoming_title">इनकमिंग सर्वर</string>
     <string name="outgoing_title">आउटगोइंग सर्वर</string>
@@ -189,8 +189,6 @@
     <string name="appearance_dark">डार्क</string>
     <string name="appearance_amoled">AMOLED ब्लैक</string>
     <string name="appearance_amoled_desc">डार्क थीम में शुद्ध काला बैकग्राउंड।</string>
-    <string name="appearance_dynamic">डायनैमिक रंग</string>
-    <string name="appearance_dynamic_desc">अपने वॉलपेपर के रंग इस्तेमाल करें (Android 12 और नए)।</string>
     <string name="settings_sync">सिंक और सूचनाएँ</string>
     <string name="settings_bg_sync">बैकग्राउंड सिंक</string>
     <string name="settings_bg_sync_desc">बैकग्राउंड में नया मेल जाँचें। 15 मिनट से कम अंतराल पर बैटरी ज़्यादा खर्च होती है, और बैटरी बचाने के लिए Android फिर भी जाँच में देरी कर सकता है।</string>
@@ -292,4 +290,11 @@
         <item quantity="one">%1$d संदेश</item>
         <item quantity="other">%1$d संदेश</item>
     </plurals>
+    <string name="gmail_not_supported">Gmail खाते समर्थित नहीं हैं। कृपया कोई दूसरा ईमेल खाता इस्तेमाल करें।</string>
+    <string name="appearance_color">रंग</string>
+    <string name="palette_blue">नीला</string>
+    <string name="palette_teal">टील</string>
+    <string name="palette_indigo">इंडिगो</string>
+    <string name="palette_wallpaper">वॉलपेपर</string>
+    <string name="palette_selected">चुना गया</string>
 </resources>

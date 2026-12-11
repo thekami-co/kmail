@@ -20,7 +20,7 @@
     <string name="credentials_transfer_unavailable">Moving accounts between devices is coming in a later update.</string>
     <string name="credentials_help_description">Help</string>
     <string name="credentials_help_title">Need help signing in?</string>
-    <string name="credentials_help_body">Kmail connects to the email account you already have. Your password is stored encrypted on this device and is sent only to your own email provider. Some providers, such as Gmail, Yahoo and iCloud, may require an app password instead of your normal password. You can create one in your provider\'s security settings.</string>
+    <string name="credentials_help_body">Kmail connects to the email account you already have. Your password is stored encrypted on this device and is sent only to your own email provider. Some providers, such as Yahoo and iCloud, may require an app password instead of your normal password. You can create one in your provider\'s security settings.</string>
     <string name="credentials_help_close">Got it</string>
 
     <string name="incoming_title">Incoming server</string>
@@ -210,8 +210,6 @@
     <string name="appearance_dark">Dark</string>
     <string name="appearance_amoled">AMOLED black</string>
     <string name="appearance_amoled_desc">Pure black background in the dark theme.</string>
-    <string name="appearance_dynamic">Dynamic colors</string>
-    <string name="appearance_dynamic_desc">Use colors from your wallpaper (Android 12 and newer).</string>
     <string name="settings_sync">Sync &amp; Notifications</string>
     <string name="settings_bg_sync">Background sync</string>
     <string name="settings_bg_sync_desc">Check for new mail in the background. Under 15 minutes uses more battery, and Android may still delay checks to save battery.</string>
@@ -317,4 +315,11 @@
     <string name="settings_cancel">Cancel</string>
     <string name="settings_language">Language</string>
     <string name="settings_language_system">System default</string>
+    <string name="gmail_not_supported">Gmail accounts are not supported. Please use a different email account.</string>
+    <string name="appearance_color">Color</string>
+    <string name="palette_blue">Blue</string>
+    <string name="palette_teal">Teal</string>
+    <string name="palette_indigo">Indigo</string>
+    <string name="palette_wallpaper">Wallpaper</string>
+    <string name="palette_selected">Selected</string>
 </resources>

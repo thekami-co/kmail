@@ -8,11 +8,8 @@
     <string name="login_password_error">Enter your password</string>
     <string name="login_show_password">Show password</string>
     <string name="login_hide_password">Hide password</string>
-    <string name="provider_google_title">Google</string>
-    <string name="provider_google_sub">Gmail and Google Workspace · no password needed</string>
     <string name="provider_other_title">Other email</string>
     <string name="provider_other_sub">Yahoo, iCloud, Zoho, work, school or your own domain</string>
     <string name="login_help_link">Help!</string>
-    <string name="login_continue_google">Continue with Google</string>
     <string name="login_smtp_imap">Login with SMTP/IMAP</string>
 </resources>

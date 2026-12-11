@@ -31,9 +31,9 @@ class ImagePolicyTest {
 
     @Test
     fun everyProviderIsApprovedAsAWholeDomain() {
-        assertEquals("@gmail.com", SenderDomain.trustKey("A@Gmail.com"))
-        val approved = setOf("@gmail.com")
-        assertTrue(ImagePolicy.initialAllow(ImageMode.ASK, approved, "b@gmail.com"))
+        assertEquals("@example.org", SenderDomain.trustKey("A@example.org"))
+        val approved = setOf("@example.org")
+        assertTrue(ImagePolicy.initialAllow(ImageMode.ASK, approved, "b@example.org"))
         assertFalse(ImagePolicy.initialAllow(ImageMode.ASK, approved, "b@yahoo.com"))
     }
 

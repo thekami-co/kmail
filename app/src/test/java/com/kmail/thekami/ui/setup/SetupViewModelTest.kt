@@ -125,15 +125,10 @@ class SetupViewModelTest {
     // ---- pre-fill and server forms ----
 
     @Test
-    fun gmailAddressPrefillsBothServers() {
+    fun gmailAddressIsRejectedBeforeServerSetup() {
         ready("Someone@Gmail.com")
-        assertEquals("imap.gmail.com", vm.incoming.value.form.host)
-        assertEquals("993", vm.incoming.value.form.port)
-        assertEquals("smtp.gmail.com", vm.outgoing.value.form.host)
-        assertEquals("465", vm.outgoing.value.form.port)
-        assertEquals("someone@gmail.com", vm.incoming.value.form.username)
-        assertEquals("pw", vm.incoming.value.password)
-        assertEquals(SuggestionNote.APP_PASSWORD_REQUIRED, vm.note.value)
+        assertFalse(vm.submitCredentials())
+        assertTrue(vm.credentials.value.gmailUnsupported)
     }
 
     @Test

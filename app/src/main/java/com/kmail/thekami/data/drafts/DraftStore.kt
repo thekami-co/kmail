@@ -61,6 +61,18 @@ class DraftStore @Inject constructor(
         }
     }
 
+    /** Removes device-local drafts belonging to legacy provider accounts during upgrade cleanup. */
+    suspend fun clearAccountDrafts(accountIds: Set<String>) = withContext(Dispatchers.IO) {
+        synchronized(lock) {
+            dir.listFiles { f -> f.name.endsWith(".draft") }?.forEach { f ->
+                val id = f.name.removeSuffix(".draft")
+                val draft = read(id)
+                if (draft?.accountId in accountIds) f.delete()
+            }
+        }
+        refresh()
+    }
+
     private fun file(id: String) = File(dir, "$id.draft")
 
     private fun write(draft: Draft): Boolean = synchronized(lock) {

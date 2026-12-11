@@ -21,7 +21,7 @@
     <string name="credentials_transfer_unavailable">Das Übertragen von Konten zwischen Geräten folgt in einem späteren Update.</string>
     <string name="credentials_help_description">Hilfe</string>
     <string name="credentials_help_title">Hilfe bei der Anmeldung?</string>
-    <string name="credentials_help_body">Kmail verbindet sich mit Ihrem bestehenden E-Mail-Konto. Ihr Passwort wird verschlüsselt auf diesem Gerät gespeichert und nur an Ihren eigenen E-Mail-Anbieter gesendet. Manche Anbieter, etwa Gmail, Yahoo und iCloud, verlangen statt Ihres normalen Passworts ein App-Passwort. Sie können es in den Sicherheitseinstellungen Ihres Anbieters erstellen.</string>
+    <string name="credentials_help_body">Kmail verbindet sich mit Ihrem bestehenden E-Mail-Konto. Ihr Passwort wird verschlüsselt auf diesem Gerät gespeichert und nur an Ihren eigenen E-Mail-Anbieter gesendet. Manche Anbieter, etwa Yahoo und iCloud, verlangen statt Ihres normalen Passworts ein App-Passwort. Sie können es in den Sicherheitseinstellungen Ihres Anbieters erstellen.</string>
     <string name="credentials_help_close">Verstanden</string>
     <string name="incoming_title">Posteingangsserver</string>
     <string name="outgoing_title">Postausgangsserver</string>
@@ -189,8 +189,6 @@
     <string name="appearance_dark">Dunkel</string>
     <string name="appearance_amoled">AMOLED-Schwarz</string>
     <string name="appearance_amoled_desc">Rein schwarzer Hintergrund im dunklen Design.</string>
-    <string name="appearance_dynamic">Dynamische Farben</string>
-    <string name="appearance_dynamic_desc">Farben aus Ihrem Hintergrundbild verwenden (Android 12 und neuer).</string>
     <string name="settings_sync">Synchronisierung &amp; Benachrichtigungen</string>
     <string name="settings_bg_sync">Hintergrundsynchronisierung</string>
     <string name="settings_bg_sync_desc">Im Hintergrund nach neuen E-Mails suchen. Intervalle unter 15 Minuten verbrauchen mehr Akku, und Android kann Prüfungen dennoch verzögern, um Akku zu sparen.</string>
@@ -292,4 +290,11 @@
         <item quantity="one">%1$d Nachricht</item>
         <item quantity="other">%1$d Nachrichten</item>
     </plurals>
+    <string name="gmail_not_supported">Gmail-Konten werden nicht unterstützt. Bitte verwenden Sie ein anderes E-Mail-Konto.</string>
+    <string name="appearance_color">Farbe</string>
+    <string name="palette_blue">Blau</string>
+    <string name="palette_teal">Türkis</string>
+    <string name="palette_indigo">Indigo</string>
+    <string name="palette_wallpaper">Hintergrundbild</string>
+    <string name="palette_selected">Ausgewählt</string>
 </resources>

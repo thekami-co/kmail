@@ -3,17 +3,21 @@ package com.kmail.thekami.data.db
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
-/** Adds the account provider type and the Gmail id mapping table. Existing accounts stay IMAP. */
+/** Adds provider and Gmail ID mapping for legacy databases. */
 val MIGRATION_1_2 = object : Migration(1, 2) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL("ALTER TABLE accounts ADD COLUMN providerType TEXT NOT NULL DEFAULT 'IMAP'")
-        db.execSQL(
-            "CREATE TABLE IF NOT EXISTS `gmail_ids` (`accountId` TEXT NOT NULL, `uid` INTEGER NOT NULL, " +
-                "`gmailId` TEXT NOT NULL, PRIMARY KEY(`accountId`, `uid`), " +
-                "FOREIGN KEY(`accountId`) REFERENCES `accounts`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
-        )
-        db.execSQL(
-            "CREATE UNIQUE INDEX IF NOT EXISTS `index_gmail_ids_accountId_gmailId` ON `gmail_ids` (`accountId`, `gmailId`)",
-        )
+        db.execSQL("CREATE TABLE IF NOT EXISTS `gmail_ids` (`accountId` TEXT NOT NULL, `uid` INTEGER NOT NULL, `gmailId` TEXT NOT NULL, PRIMARY KEY(`accountId`, `uid`), FOREIGN KEY(`accountId`) REFERENCES `accounts`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )")
+        db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_gmail_ids_accountId_gmailId` ON `gmail_ids` (`accountId`, `gmailId`)")
+    }
+}
+
+/** Deletes legacy Gmail API accounts (cascading credentials/folders/messages) and drops ID mappings. */
+val MIGRATION_2_3 = object : Migration(2, 3) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("CREATE TABLE IF NOT EXISTS removed_legacy_accounts (id TEXT NOT NULL PRIMARY KEY)")
+        db.execSQL("INSERT OR IGNORE INTO removed_legacy_accounts SELECT id FROM accounts WHERE providerType = 'GMAIL'")
+        db.execSQL("DELETE FROM accounts WHERE providerType = 'GMAIL'")
+        db.execSQL("DROP TABLE IF EXISTS gmail_ids")
     }
 }

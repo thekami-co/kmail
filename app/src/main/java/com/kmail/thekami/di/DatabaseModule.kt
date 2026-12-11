@@ -5,10 +5,10 @@ import androidx.room.Room
 import com.kmail.thekami.data.db.AccountDao
 import com.kmail.thekami.data.db.CredentialDao
 import com.kmail.thekami.data.db.FolderDao
-import com.kmail.thekami.data.db.GmailIdDao
 import com.kmail.thekami.data.db.KmailDatabase
-import com.kmail.thekami.data.db.MIGRATION_1_2
 import com.kmail.thekami.data.db.MessageDao
+import com.kmail.thekami.data.db.MIGRATION_1_2
+import com.kmail.thekami.data.db.MIGRATION_2_3
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -24,7 +24,7 @@ object DatabaseModule {
     @Singleton
     fun provideDatabase(@ApplicationContext context: Context): KmailDatabase =
         Room.databaseBuilder(context, KmailDatabase::class.java, "kmail.db")
-            .addMigrations(MIGRATION_1_2)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
             .build()
 
     @Provides
@@ -39,6 +39,4 @@ object DatabaseModule {
     @Provides
     fun provideCredentialDao(db: KmailDatabase): CredentialDao = db.credentialDao()
 
-    @Provides
-    fun provideGmailIdDao(db: KmailDatabase): GmailIdDao = db.gmailIdDao()
 }

@@ -4,8 +4,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
@@ -22,10 +20,8 @@ internal fun KmailWordmark(
     style: TextStyle = MaterialTheme.typography.titleLarge,
 ) {
     val name = stringResource(R.string.app_name)
-    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    val teal = if (dark) Color(0xFF4DB6AC) else Color(0xFF00897B)
     val text = buildAnnotatedString {
-        withStyle(SpanStyle(color = teal)) { append(name.take(1)) }
+        withStyle(SpanStyle(color = MaterialTheme.colorScheme.primary)) { append(name.take(1)) }
         append(name.drop(1))
     }
     Text(

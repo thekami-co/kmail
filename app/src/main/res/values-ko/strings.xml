@@ -21,7 +21,7 @@
     <string name="credentials_transfer_unavailable">기기 간 계정 이전은 이후 업데이트에서 제공됩니다.</string>
     <string name="credentials_help_description">도움말</string>
     <string name="credentials_help_title">로그인에 도움이 필요하세요?</string>
-    <string name="credentials_help_body">Kmail은 이미 사용 중인 이메일 계정에 연결됩니다. 비밀번호는 이 기기에 암호화되어 저장되며 사용 중인 이메일 제공업체에만 전송됩니다. Gmail, Yahoo, iCloud 등 일부 제공업체는 일반 비밀번호 대신 앱 비밀번호를 요구할 수 있습니다. 앱 비밀번호는 제공업체의 보안 설정에서 만들 수 있습니다.</string>
+    <string name="credentials_help_body">Kmail은 이미 사용 중인 이메일 계정에 연결됩니다. 비밀번호는 이 기기에 암호화되어 저장되며 사용 중인 이메일 제공업체에만 전송됩니다. Yahoo, iCloud 등 일부 제공업체는 일반 비밀번호 대신 앱 비밀번호를 요구할 수 있습니다. 앱 비밀번호는 제공업체의 보안 설정에서 만들 수 있습니다.</string>
     <string name="credentials_help_close">확인</string>
     <string name="incoming_title">수신 서버</string>
     <string name="outgoing_title">발신 서버</string>
@@ -189,8 +189,6 @@
     <string name="appearance_dark">다크</string>
     <string name="appearance_amoled">AMOLED 블랙</string>
     <string name="appearance_amoled_desc">다크 테마에서 배경을 완전한 검은색으로 표시합니다.</string>
-    <string name="appearance_dynamic">동적 색상</string>
-    <string name="appearance_dynamic_desc">배경화면의 색상을 사용합니다(Android 12 이상).</string>
     <string name="settings_sync">동기화 및 알림</string>
     <string name="settings_bg_sync">백그라운드 동기화</string>
     <string name="settings_bg_sync_desc">백그라운드에서 새 메일을 확인합니다. 15분 미만 간격은 배터리를 더 많이 사용하며, Android가 배터리 절약을 위해 확인을 지연할 수 있습니다.</string>
@@ -290,4 +288,11 @@
     <plurals name="reader_thread_count">
         <item quantity="other">메시지 %1$d개</item>
     </plurals>
+    <string name="gmail_not_supported">Gmail 계정은 지원되지 않습니다. 다른 이메일 계정을 사용해 주세요.</string>
+    <string name="appearance_color">색상</string>
+    <string name="palette_blue">파랑</string>
+    <string name="palette_teal">청록</string>
+    <string name="palette_indigo">남색</string>
+    <string name="palette_wallpaper">배경화면</string>
+    <string name="palette_selected">선택됨</string>
 </resources>

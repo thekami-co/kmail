@@ -80,3 +80,6 @@
 - No `X-Mailer` or `User-Agent` header is added.
 - After a successful send the message is appended to the Sent folder as a separate best-effort step. Sending is never reported as failed because of it.
 - Reply goes to Reply-To, else From. Replying to your own message goes to its original recipients. Reply all removes your own address.
+
+
+> Gmail support removed.

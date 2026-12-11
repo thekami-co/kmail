@@ -21,7 +21,7 @@
     <string name="credentials_transfer_unavailable">デバイス間でのアカウント移行は、今後のアップデートで対応予定です。</string>
     <string name="credentials_help_description">ヘルプ</string>
     <string name="credentials_help_title">ログインでお困りですか？</string>
-    <string name="credentials_help_body">Kmailは、お持ちのメールアカウントに接続します。パスワードは暗号化してこの端末に保存され、ご利用のメールプロバイダにのみ送信されます。Gmail、Yahoo、iCloudなど一部のプロバイダでは、通常のパスワードの代わりにアプリパスワードが必要な場合があります。アプリパスワードは、プロバイダのセキュリティ設定で作成できます。</string>
+    <string name="credentials_help_body">Kmailは、お持ちのメールアカウントに接続します。パスワードは暗号化してこの端末に保存され、ご利用のメールプロバイダにのみ送信されます。Yahoo、iCloudなど一部のプロバイダでは、通常のパスワードの代わりにアプリパスワードが必要な場合があります。アプリパスワードは、プロバイダのセキュリティ設定で作成できます。</string>
     <string name="credentials_help_close">了解</string>
     <string name="incoming_title">受信サーバー</string>
     <string name="outgoing_title">送信サーバー</string>
@@ -189,8 +189,6 @@
     <string name="appearance_dark">ダーク</string>
     <string name="appearance_amoled">AMOLEDブラック</string>
     <string name="appearance_amoled_desc">ダークテーマで背景を純黒にします。</string>
-    <string name="appearance_dynamic">ダイナミックカラー</string>
-    <string name="appearance_dynamic_desc">壁紙の色を使用します（Android 12以降）。</string>
     <string name="settings_sync">同期と通知</string>
     <string name="settings_bg_sync">バックグラウンド同期</string>
     <string name="settings_bg_sync_desc">バックグラウンドで新着メールを確認します。15分未満の間隔ではバッテリー消費が増え、Androidが節電のために確認を遅らせることもあります。</string>
@@ -290,4 +288,11 @@
     <plurals name="reader_thread_count">
         <item quantity="other">%1$d 件のメッセージ</item>
     </plurals>
+    <string name="gmail_not_supported">Gmail アカウントには対応していません。別のメールアカウントをご利用ください。</string>
+    <string name="appearance_color">カラー</string>
+    <string name="palette_blue">ブルー</string>
+    <string name="palette_teal">ティール</string>
+    <string name="palette_indigo">インディゴ</string>
+    <string name="palette_wallpaper">壁紙</string>
+    <string name="palette_selected">選択中</string>
 </resources>

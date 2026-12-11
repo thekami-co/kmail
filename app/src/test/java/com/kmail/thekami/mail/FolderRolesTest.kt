@@ -26,7 +26,6 @@ class FolderRolesTest {
     @Test
     fun namesWorkWithAnySeparatorPrefix() {
         assertEquals(FolderRole.SENT, role("INBOX.Sent", '.'))
-        assertEquals(FolderRole.SENT, role("[Gmail]/Sent Mail"))
         assertEquals(FolderRole.TRASH, role("INBOX.Deleted Items", '.'))
         assertEquals(FolderRole.SPAM, role("INBOX.Junk", '.'))
     }

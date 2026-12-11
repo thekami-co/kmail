@@ -3,7 +3,6 @@ package com.kmail.thekami.ui.settings
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.kmail.thekami.auth.google.GoogleAuthorizer
 import com.kmail.thekami.data.repo.AccountRepository
 import com.kmail.thekami.data.repo.BodyStore
 import com.kmail.thekami.data.repo.MessageBodyCache
@@ -13,13 +12,13 @@ import com.kmail.thekami.data.security.PinPolicy
 import com.kmail.thekami.data.security.PinVerify
 import com.kmail.thekami.data.security.RecoveryPolicy
 import com.kmail.thekami.domain.model.Account
-import com.kmail.thekami.domain.model.AccountProvider
 import com.kmail.thekami.sync.SyncPrefs
 import com.kmail.thekami.sync.SyncScheduler
 import com.kmail.thekami.sync.SyncSettings
 import com.kmail.thekami.ui.lock.Biometric
 import com.kmail.thekami.ui.theme.Appearance
 import com.kmail.thekami.ui.theme.AppearanceStore
+import com.kmail.thekami.ui.theme.AccentPalette
 import com.kmail.thekami.ui.theme.ThemeMode
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -52,7 +51,6 @@ class SettingsViewModel @Inject constructor(
     private val appearanceStore: AppearanceStore,
     private val syncPrefs: SyncPrefs,
     private val scheduler: SyncScheduler,
-    private val googleAuthorizer: GoogleAuthorizer,
 ) : ViewModel() {
 
     /** Null until the first load, so "no accounts" can be told apart from "not loaded yet". */
@@ -82,7 +80,7 @@ class SettingsViewModel @Inject constructor(
 
     fun setThemeMode(mode: ThemeMode) = appearanceStore.update { it.copy(mode = mode) }
     fun setAmoled(on: Boolean) = appearanceStore.update { it.copy(amoled = on) }
-    fun setDynamicColor(on: Boolean) = appearanceStore.update { it.copy(dynamicColor = on) }
+    fun setAccentPalette(palette: AccentPalette) = appearanceStore.update { it.copy(palette = palette) }
 
     // ---- sync and notifications ----
 
@@ -98,7 +96,6 @@ class SettingsViewModel @Inject constructor(
 
     fun setNotifications(on: Boolean) = syncPrefs.update { it.copy(notifications = on) }
     fun setHideContent(on: Boolean) = syncPrefs.update { it.copy(hideContent = on) }
-    fun setFastGmail(on: Boolean) = syncPrefs.update { it.copy(fastGmail = on) }
 
     // ---- app lock ----
 
@@ -146,8 +143,6 @@ class SettingsViewModel @Inject constructor(
             val check = store.verify(pin.orEmpty())
             if (check !is PinVerify.Ok) return check
         }
-        val account = accountRepository.getAccount(id)
-        if (account?.provider == AccountProvider.GMAIL) googleAuthorizer.revoke(account.emailAddress)
         accountRepository.removeAccount(id)
         cache.clear()
         bodies.clear()

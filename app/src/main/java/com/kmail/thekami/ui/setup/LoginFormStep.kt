@@ -62,6 +62,7 @@ internal fun LoginFormStep(
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
 
     // Only the notes that matter before connecting. The "we guessed" note stays on the server screen.
+    val gmailUnsupported = state.email.trim().substringAfterLast('@', "").lowercase() in setOf("gmail.com", "googlemail.com")
     val hint = remember(state.email) {
         val note = normalizeEmail(state.email)?.let { ProviderPresets.suggest(it)?.note }
         if (note == SuggestionNote.APP_PASSWORD_REQUIRED || note == SuggestionNote.OAUTH_MAY_BE_REQUIRED) {
@@ -93,7 +94,9 @@ internal fun LoginFormStep(
                     color = scheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 8.dp),
                 )
-                if (hint != null) {
+                if (gmailUnsupported) {
+                    NoteBanner(stringResource(R.string.gmail_not_supported), Modifier.padding(top = 16.dp))
+                } else if (hint != null) {
                     NoteBanner(stringResource(hint), Modifier.padding(top = 16.dp))
                 }
                 LoginField(

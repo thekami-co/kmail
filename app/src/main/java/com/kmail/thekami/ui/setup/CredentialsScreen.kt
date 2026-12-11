@@ -59,10 +59,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -90,7 +87,6 @@ fun CredentialsScreen(
     onEmailChange: (String) -> Unit,
     onPasswordChange: (String) -> Unit,
     onContinue: () -> Unit,
-    onGoogle: () -> Unit,
     onScanQr: () -> Unit,
     onImportFile: () -> Unit,
     addingAccount: Boolean = false,
@@ -99,7 +95,7 @@ fun CredentialsScreen(
 ) {
     var showHelp by rememberSaveable { mutableStateOf(false) }
     var showOtherWays by rememberSaveable { mutableStateOf(false) }
-    // false = choose Google or other email, true = email and password form.
+    // false = choose an account-add method, true = enter email and password.
     var showForm by rememberSaveable { mutableStateOf(false) }
     val openLink = openLinkAction()
     val focusManager = LocalFocusManager.current
@@ -142,10 +138,9 @@ fun CredentialsScreen(
             label = "loginStep",
         ) { form ->
             if (!form) {
-                if (addingAccount) AddAccountStep(shown = shown, onClose = onClose, onHelp = { showHelp = true }, onGoogle = onGoogle, onOther = { showForm = true }, onScanQr = onScanQr, onImportFile = onImportFile) else LoginChooseStep(
+                if (addingAccount) AddAccountStep(shown = shown, onClose = onClose, onHelp = { showHelp = true }, onOther = { showForm = true }, onScanQr = onScanQr, onImportFile = onImportFile) else LoginChooseStep(
                     shown = shown,
                     onHelp = { showHelp = true },
-                    onGoogle = onGoogle,
                     onOther = { showForm = true },
                     onOtherWays = { showOtherWays = true },
                 )
@@ -336,40 +331,4 @@ private fun WayRow(icon: ImageVector, label: String, onClick: () -> Unit) {
         Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
         Text(label, style = MaterialTheme.typography.bodyLarge)
     }
-}
-
-/** The four-colour Google "G", drawn as a vector so no image file is needed. */
-internal val GoogleG: ImageVector by lazy {
-    ImageVector.Builder(
-        name = "GoogleG",
-        defaultWidth = 24.dp,
-        defaultHeight = 24.dp,
-        viewportWidth = 48f,
-        viewportHeight = 48f,
-    ).apply {
-        addPath(
-            PathParser().parsePathString(
-                "M45.12 24.5c0-1.56-.14-3.06-.4-4.5H24v8.51h11.84c-.51 2.75-2.06 5.08-4.39 6.64v5.52h7.11c4.16-3.83 6.56-9.47 6.56-16.17z",
-            ).toNodes(),
-            fill = SolidColor(Color(0xFF4285F4)),
-        )
-        addPath(
-            PathParser().parsePathString(
-                "M24 46c5.94 0 10.92-1.97 14.56-5.33l-7.11-5.52c-1.97 1.32-4.49 2.1-7.45 2.1-5.73 0-10.58-3.87-12.31-9.07H4.34v5.7C7.96 41.07 15.4 46 24 46z",
-            ).toNodes(),
-            fill = SolidColor(Color(0xFF34A853)),
-        )
-        addPath(
-            PathParser().parsePathString(
-                "M11.69 28.18C11.25 26.86 11 25.45 11 24s.25-2.86.69-4.18v-5.7H4.34C2.85 17.09 2 20.45 2 24c0 3.55.85 6.91 2.34 9.88l7.35-5.7z",
-            ).toNodes(),
-            fill = SolidColor(Color(0xFFFBBC05)),
-        )
-        addPath(
-            PathParser().parsePathString(
-                "M24 10.75c3.23 0 6.13 1.11 8.41 3.29l6.31-6.31C34.91 4.18 29.93 2 24 2 15.4 2 7.96 6.93 4.34 14.12l7.35 5.7c1.73-5.2 6.58-9.07 12.31-9.07z",
-            ).toNodes(),
-            fill = SolidColor(Color(0xFFEA4335)),
-        )
-    }.build()
 }

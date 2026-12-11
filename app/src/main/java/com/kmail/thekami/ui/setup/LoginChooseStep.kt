@@ -22,20 +22,14 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -50,7 +44,6 @@ import com.kmail.thekami.ui.components.AppIcons
 import com.kmail.thekami.ui.components.HOW_TO_USE_URL
 import com.kmail.thekami.ui.components.PRIVACY_URL
 import com.kmail.thekami.ui.components.openLinkAction
-import kotlinx.coroutines.delay
 
 private val ButtonShape = RoundedCornerShape(16.dp)
 private val LinkColor = Color.White.copy(alpha = 0.85f)
@@ -66,19 +59,10 @@ private val LinkColor = Color.White.copy(alpha = 0.85f)
 internal fun LoginChooseStep(
     shown: Boolean,
     onHelp: () -> Unit,
-    onGoogle: () -> Unit,
     onOther: () -> Unit,
     onOtherWays: () -> Unit,
 ) {
     val openLink = openLinkAction()
-    // Spinner on the Google button. Resets by itself if the screen is still here after 3 seconds.
-    var googleBusy by remember { mutableStateOf(false) }
-    LaunchedEffect(googleBusy) {
-        if (googleBusy) {
-            delay(3000)
-            googleBusy = false
-        }
-    }
 
     Box(Modifier.fillMaxSize()) {
         Image(
@@ -126,15 +110,6 @@ internal fun LoginChooseStep(
                     ) {
                         Column(Modifier.widthIn(max = 480.dp).fillMaxWidth()) {
                             Reveal(shown, 0) {
-                                GoogleButton(busy = googleBusy) {
-                                    if (!googleBusy) {
-                                        googleBusy = true
-                                        onGoogle()
-                                    }
-                                }
-                            }
-                            Spacer(Modifier.height(12.dp))
-                            Reveal(shown, 1) {
                                 FilledTonalButton(
                                     onClick = onOther,
                                     modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
@@ -187,26 +162,5 @@ private fun PlainLink(text: String, onClick: () -> Unit) {
         contentAlignment = Alignment.Center,
     ) {
         Text(text, style = MaterialTheme.typography.labelLarge, color = LinkColor)
-    }
-}
-
-/** White button with the Google "G". Colors are fixed on purpose, so it looks the same in dark mode. */
-@Composable
-private fun GoogleButton(busy: Boolean, onClick: () -> Unit) {
-    val ink = Color(0xFF1F1F1F)
-    Button(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
-        shape = ButtonShape,
-        colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = ink),
-        border = BorderStroke(1.dp, Color(0xFF747775)),
-    ) {
-        if (busy) {
-            CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp, color = ink)
-        } else {
-            Icon(GoogleG, contentDescription = null, tint = Color.Unspecified, modifier = Modifier.size(20.dp))
-        }
-        Spacer(Modifier.size(10.dp))
-        Text(stringResource(R.string.login_continue_google), style = MaterialTheme.typography.titleSmall)
     }
 }

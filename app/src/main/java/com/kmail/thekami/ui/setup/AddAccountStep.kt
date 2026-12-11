@@ -18,21 +18,14 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -41,7 +34,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.kmail.thekami.R
 import com.kmail.thekami.ui.components.AppIcons
-import kotlinx.coroutines.delay
 
 private val CardShape = RoundedCornerShape(20.dp)
 
@@ -54,20 +46,11 @@ internal fun AddAccountStep(
     shown: Boolean,
     onClose: () -> Unit,
     onHelp: () -> Unit,
-    onGoogle: () -> Unit,
     onOther: () -> Unit,
     onScanQr: () -> Unit,
     onImportFile: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
-    // Spinner on the Google row. Resets by itself if the screen is still here after 3 seconds.
-    var googleBusy by remember { mutableStateOf(false) }
-    LaunchedEffect(googleBusy) {
-        if (googleBusy) {
-            delay(3000)
-            googleBusy = false
-        }
-    }
 
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
         Row(
@@ -109,23 +92,6 @@ internal fun AddAccountStep(
                 }
                 Reveal(shown, 1) {
                     Column(Modifier.padding(top = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        OptionCard(
-                            leading = {
-                                if (googleBusy) {
-                                    CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
-                                } else {
-                                    Icon(GoogleG, contentDescription = null, tint = Color.Unspecified, modifier = Modifier.size(24.dp))
-                                }
-                            },
-                            title = stringResource(R.string.provider_google_title),
-                            subtitle = stringResource(R.string.provider_google_sub),
-                            onClick = {
-                                if (!googleBusy) {
-                                    googleBusy = true
-                                    onGoogle()
-                                }
-                            },
-                        )
                         OptionCard(
                             leading = {
                                 Icon(AppIcons.At, contentDescription = null, tint = scheme.onSurfaceVariant, modifier = Modifier.size(22.dp))

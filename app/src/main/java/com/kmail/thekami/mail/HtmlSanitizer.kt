@@ -62,7 +62,7 @@ object HtmlSanitizer {
     private val URL_FN = Regex("url\\(\\s*(['\"]?)([^)'\"]*)\\1\\s*\\)", RegexOption.IGNORE_CASE)
     private val URL_IN_TEXT = Regex("https?://[^\\s<>\"']+", RegexOption.IGNORE_CASE)
     private val SAFE_IMAGE_TYPES = setOf("image/png", "image/jpeg", "image/jpg", "image/gif", "image/webp", "image/bmp")
-    private const val QUOTE_SELECTOR = "blockquote, div.gmail_quote, div.protonmail_quote, div.yahoo_quoted"
+    private const val QUOTE_SELECTOR = "blockquote, div.protonmail_quote, div.yahoo_quoted"
     private const val MOBILE_WIDE_THRESHOLD_PX = 480
 
     /** Real emoji only. A joiner counts only between two emoji, so Bengali and Arabic text is never touched. */

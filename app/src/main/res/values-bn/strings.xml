@@ -21,7 +21,7 @@
     <string name="credentials_transfer_unavailable">ডিভাইসের মধ্যে অ্যাকাউন্ট স্থানান্তর একটি পরবর্তী আপডেটে আসছে।</string>
     <string name="credentials_help_description">সাহায্য</string>
     <string name="credentials_help_title">সাইন ইন করতে সাহায্য লাগবে?</string>
-    <string name="credentials_help_body">Kmail আপনার বিদ্যমান ইমেইল অ্যাকাউন্টের সাথে সংযুক্ত হয়। আপনার পাসওয়ার্ড এই ডিভাইসে এনক্রিপ্ট করে রাখা হয় এবং শুধু আপনার নিজের ইমেইল প্রোভাইডারকে পাঠানো হয়। Gmail, Yahoo ও iCloud-এর মতো কিছু প্রোভাইডারে সাধারণ পাসওয়ার্ডের বদলে অ্যাপ পাসওয়ার্ড লাগতে পারে। আপনি প্রোভাইডারের সিকিউরিটি সেটিংসে গিয়ে একটি তৈরি করতে পারেন।</string>
+    <string name="credentials_help_body">Kmail আপনার বিদ্যমান ইমেইল অ্যাকাউন্টের সাথে সংযুক্ত হয়। আপনার পাসওয়ার্ড এই ডিভাইসে এনক্রিপ্ট করে রাখা হয় এবং শুধু আপনার নিজের ইমেইল প্রোভাইডারকে পাঠানো হয়। Yahoo ও iCloud-এর মতো কিছু প্রোভাইডারে সাধারণ পাসওয়ার্ডের বদলে অ্যাপ পাসওয়ার্ড লাগতে পারে। আপনি প্রোভাইডারের সিকিউরিটি সেটিংসে গিয়ে একটি তৈরি করতে পারেন।</string>
     <string name="credentials_help_close">বুঝেছি</string>
     <string name="incoming_title">ইনকামিং সার্ভার</string>
     <string name="outgoing_title">আউটগোয়িং সার্ভার</string>
@@ -189,8 +189,6 @@
     <string name="appearance_dark">গাঢ়</string>
     <string name="appearance_amoled">AMOLED কালো</string>
     <string name="appearance_amoled_desc">ডার্ক থিমে খাঁটি কালো ব্যাকগ্রাউন্ড।</string>
-    <string name="appearance_dynamic">ডাইনামিক রঙ</string>
-    <string name="appearance_dynamic_desc">আপনার ওয়ালপেপারের রঙ ব্যবহার করুন (Android 12 ও এর পরের সংস্করণ)।</string>
     <string name="settings_sync">সিঙ্ক ও নোটিফিকেশন</string>
     <string name="settings_bg_sync">ব্যাকগ্রাউন্ড সিঙ্ক</string>
     <string name="settings_bg_sync_desc">ব্যাকগ্রাউন্ডে নতুন মেইল যাচাই করুন। 15 মিনিটের কম ব্যবধানে বেশি ব্যাটারি খরচ হয়, আর ব্যাটারি বাঁচাতে Android তবুও যাচাই পিছিয়ে দিতে পারে।</string>
@@ -292,4 +290,11 @@
         <item quantity="one">%1$d টি মেসেজ</item>
         <item quantity="other">%1$d টি মেসেজ</item>
     </plurals>
+    <string name="gmail_not_supported">Gmail অ্যাকাউন্ট সমর্থিত নয়। অনুগ্রহ করে অন্য ইমেল অ্যাকাউন্ট ব্যবহার করুন।</string>
+    <string name="appearance_color">রং</string>
+    <string name="palette_blue">নীল</string>
+    <string name="palette_teal">টিল</string>
+    <string name="palette_indigo">ইন্ডিগো</string>
+    <string name="palette_wallpaper">ওয়ালপেপার</string>
+    <string name="palette_selected">নির্বাচিত</string>
 </resources>

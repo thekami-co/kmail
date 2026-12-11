@@ -5,8 +5,8 @@ data class AccountSettings(
     val smtp: ServerEndpoint,
 )
 
-/** How Kmail talks to a mailbox. [GMAIL] uses the Gmail REST API; its server settings are unused placeholders. */
-enum class AccountProvider { IMAP, GMAIL }
+/** Mail account connection type. */
+enum class AccountProvider { IMAP }
 
 data class Account(
     val id: String,

@@ -13,8 +13,6 @@ data class SyncSettings(
     val intervalMinutes: Int = 15,
     val notifications: Boolean = true,
     val hideContent: Boolean = false,
-    /** Gmail only: a service checks Gmail every minute so mail such as sign-in codes arrives fast. */
-    val fastGmail: Boolean = true,
 )
 
 @Singleton
@@ -40,7 +38,6 @@ class SyncPrefs @Inject constructor(
             .putInt("interval", next.intervalMinutes)
             .putBoolean("notify", next.notifications)
             .putBoolean("hide", next.hideContent)
-            .putBoolean("fast_gmail", next.fastGmail)
             .apply()
         _state.value = next
     }
@@ -50,6 +47,5 @@ class SyncPrefs @Inject constructor(
         intervalMinutes = prefs.getInt("interval", 15),
         notifications = prefs.getBoolean("notify", true),
         hideContent = prefs.getBoolean("hide", false),
-        fastGmail = prefs.getBoolean("fast_gmail", true),
     )
 }

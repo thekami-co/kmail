@@ -7,13 +7,9 @@ import org.junit.Test
 
 class ProviderPresetsTest {
     @Test
-    fun gmailPresetIgnoresCaseAndRequiresAppPassword() {
-        val s = ProviderPresets.suggest("  Someone@GMAIL.com ")!!
-        assertEquals("imap.gmail.com", s.imap.host)
-        assertEquals(993, s.imap.port)
-        assertEquals(ConnectionSecurity.SSL_TLS, s.imap.security)
-        assertEquals("smtp.gmail.com", s.smtp.host)
-        assertEquals(SuggestionNote.APP_PASSWORD_REQUIRED, s.note)
+    fun gmailDomainsDoNotHaveProviderPresets() {
+        assertEquals(SuggestionNote.GUESSED, ProviderPresets.suggest("  Someone@GMAIL.com ")?.note)
+        assertEquals(SuggestionNote.GUESSED, ProviderPresets.suggest("someone@googlemail.com")?.note)
     }
 
     @Test

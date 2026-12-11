@@ -29,6 +29,7 @@ data class CredentialsUiState(
     val email: String = "",
     val password: String = "",
     val emailError: Boolean = false,
+    val gmailUnsupported: Boolean = false,
     val passwordError: Boolean = false,
 )
 
@@ -98,7 +99,7 @@ class SetupViewModel @Inject constructor(
     // ---- credentials ----
 
     fun onEmailChange(value: String) {
-        _credentials.update { it.copy(email = value, emailError = false) }
+        _credentials.update { it.copy(email = value, emailError = false, gmailUnsupported = false) }
     }
 
     fun onPasswordChange(value: String) {
@@ -109,9 +110,10 @@ class SetupViewModel @Inject constructor(
     fun submitCredentials(): Boolean {
         val current = _credentials.value
         val email = normalizeEmail(current.email)
+        val unsupported = current.email.trim().substringAfterLast('@', "").lowercase() in setOf("gmail.com", "googlemail.com")
         val passwordOk = current.password.isNotEmpty()
-        _credentials.update { it.copy(emailError = email == null, passwordError = !passwordOk) }
-        if (email == null || !passwordOk) return false
+        _credentials.update { it.copy(emailError = email == null, passwordError = !passwordOk, gmailUnsupported = unsupported) }
+        if (email == null || !passwordOk || unsupported) return false
         prefill(email, current.password)
         return true
     }

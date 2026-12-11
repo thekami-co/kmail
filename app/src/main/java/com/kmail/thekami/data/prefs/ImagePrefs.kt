@@ -13,7 +13,7 @@ enum class ImageMode { ALWAYS, ASK, NEVER }
 /** Decides what "the same sender" means when someone approves pictures. */
 object SenderDomain {
     private val FREE_MAIL = setOf(
-        "gmail.com", "googlemail.com", "yahoo.com", "yahoo.co.uk", "yahoo.co.in", "outlook.com",
+        "yahoo.com", "yahoo.co.uk", "yahoo.co.in", "outlook.com",
         "hotmail.com", "hotmail.co.uk", "live.com", "msn.com", "icloud.com", "me.com", "proton.me",
         "protonmail.com", "aol.com", "yandex.com", "yandex.ru", "gmx.com", "mail.com", "zoho.com",
         "aster.cx", "tutanota.com", "tuta.com",

@@ -229,3 +229,6 @@ Known issues (13.1):
 ## Next
 
 Step 13.2: Settings hub with search and category pages, signatures (several, per account, reply and forward rules, picker in the composer), Storage and Data, remote pictures setting.
+
+
+> Gmail support removed.

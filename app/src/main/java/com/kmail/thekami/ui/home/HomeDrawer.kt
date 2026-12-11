@@ -35,7 +35,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
@@ -89,11 +88,9 @@ private fun countText(count: Int): String = if (count > 999) "999+" else count.t
 @Composable
 private fun DrawerBrand() {
     val name = stringResource(R.string.app_name)
-    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    val teal = if (dark) Color(0xFF4DB6AC) else Color(0xFF00897B)
     Text(
         text = buildAnnotatedString {
-            withStyle(SpanStyle(color = teal)) { append(name.take(1)) }
+            withStyle(SpanStyle(color = MaterialTheme.colorScheme.primary)) { append(name.take(1)) }
             append(name.drop(1))
         },
         fontFamily = FontFamily.Cursive,

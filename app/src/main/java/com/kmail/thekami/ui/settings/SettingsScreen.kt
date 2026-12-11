@@ -7,6 +7,7 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -26,6 +27,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -70,6 +72,8 @@ import com.kmail.thekami.ui.components.HOW_TO_USE_URL
 import com.kmail.thekami.ui.components.PRIVACY_URL
 import com.kmail.thekami.ui.components.openLinkAction
 import com.kmail.thekami.ui.theme.ThemeMode
+import com.kmail.thekami.ui.theme.AccentPalette
+import com.kmail.thekami.ui.theme.rememberReducedMotion
 import kotlinx.coroutines.launch
 
 private enum class SettingsPage { Hub, Accounts, Signature, Appearance, Language, Sync, Privacy, Inbox, Links, Senders, About }
@@ -261,13 +265,31 @@ fun SettingsScreen(
                             vm::setAmoled,
                             enabled = appearance.mode != ThemeMode.Light,
                         )
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                            SwitchRow(
-                                R.string.appearance_dynamic,
-                                R.string.appearance_dynamic_desc,
-                                appearance.dynamicColor,
-                                vm::setDynamicColor,
-                            )
+                        Text(stringResource(R.string.appearance_color), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 20.dp, bottom = 8.dp))
+                        val reduceMotion = rememberReducedMotion()
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                            val choices = buildList {
+                                add(AccentPalette.BLUE to R.string.palette_blue)
+                                add(AccentPalette.TEAL to R.string.palette_teal)
+                                add(AccentPalette.INDIGO to R.string.palette_indigo)
+                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) add(AccentPalette.DYNAMIC to R.string.palette_wallpaper)
+                            }
+                            choices.forEach { (palette, label) ->
+                                val target = when (palette) {
+                                    AccentPalette.BLUE -> androidx.compose.ui.graphics.Color(0xFF1F6FEB)
+                                    AccentPalette.TEAL -> androidx.compose.ui.graphics.Color(0xFF00696B)
+                                    AccentPalette.INDIGO -> androidx.compose.ui.graphics.Color(0xFF4F46C8)
+                                    AccentPalette.DYNAMIC -> MaterialTheme.colorScheme.primary
+                                }
+                                val selected = appearance.palette == palette
+                                val swatch by animateColorAsState(target.copy(alpha = if (selected) 1f else 0.78f), animationSpec = tween(if (reduceMotion) 0 else 250), label = "palette-swatch")
+                                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.clickable { vm.setAccentPalette(palette) }.padding(4.dp)) {
+                                    Box(Modifier.size(48.dp).clip(CircleShape).background(swatch), contentAlignment = Alignment.Center) {
+                                        if (selected) Icon(AppIcons.Check, contentDescription = stringResource(R.string.palette_selected), tint = androidx.compose.ui.graphics.Color.White)
+                                    }
+                                    Text(stringResource(label), style = MaterialTheme.typography.labelSmall)
+                                }
+                            }
                         }
                     }
 
@@ -298,28 +320,7 @@ fun SettingsScreen(
                             vm::setHideContent,
                             enabled = sync.notifications,
                         )
-                        if (accounts.orEmpty().any { it.provider == com.kmail.thekami.domain.model.AccountProvider.GMAIL } && com.kmail.thekami.sync.fastGmailSupported(androidx.compose.ui.platform.LocalContext.current)) {
-                            HorizontalDivider(Modifier.padding(vertical = 8.dp))
-                            SwitchRow(
-                                R.string.settings_fast_gmail,
-                                R.string.settings_fast_gmail_desc,
-                                sync.fastGmail,
-                                vm::setFastGmail,
-                                enabled = sync.notifications,
-                            )
-                            val batteryContext = androidx.compose.ui.platform.LocalContext.current
-                            ActionRow(
-                                stringResource(R.string.settings_battery),
-                                stringResource(R.string.settings_battery_desc),
-                                stringResource(R.string.settings_battery_open),
-                                onAction = {
-                                    batteryContext.startActivity(
-                                        android.content.Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
-                                            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
-                                    )
-                                },
-                            )
-                        }
+
                     }
 
                     SettingsPage.Privacy.name -> {

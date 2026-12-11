@@ -4,7 +4,7 @@ import com.kmail.thekami.domain.model.FolderSnapshot
 import com.kmail.thekami.domain.model.RemoteFolder
 
 /**
- * Protocol boundary. IMAP/SMTP implements it first; Gmail API and Microsoft Graph can follow.
+ * Protocol boundary. IMAP/SMTP is the supported provider implementation.
  * Implementations must never log credentials or message content.
  * Message payloads are raw RFC 822 bytes; MIME parsing lives in a separate layer.
  */

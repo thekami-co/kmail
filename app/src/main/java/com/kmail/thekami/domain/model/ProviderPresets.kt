@@ -26,9 +26,6 @@ object ProviderPresets {
     private fun tls(host: String, port: Int) = ServerTemplate(host, port, ConnectionSecurity.SSL_TLS)
     private fun starttls(host: String, port: Int) = ServerTemplate(host, port, ConnectionSecurity.STARTTLS)
 
-    private val gmail = ServerSuggestion(
-        tls("imap.gmail.com", 993), tls("smtp.gmail.com", 465), SuggestionNote.APP_PASSWORD_REQUIRED,
-    )
     private val outlook = ServerSuggestion(
         tls("outlook.office365.com", 993), starttls("smtp-mail.outlook.com", 587), SuggestionNote.OAUTH_MAY_BE_REQUIRED,
     )
@@ -49,7 +46,6 @@ object ProviderPresets {
     )
 
     private val byDomain: Map<String, ServerSuggestion> = mapOf(
-        "gmail.com" to gmail, "googlemail.com" to gmail,
         "outlook.com" to outlook, "hotmail.com" to outlook, "live.com" to outlook, "msn.com" to outlook,
         "yahoo.com" to yahoo, "ymail.com" to yahoo, "rocketmail.com" to yahoo,
         "icloud.com" to icloud, "me.com" to icloud, "mac.com" to icloud,

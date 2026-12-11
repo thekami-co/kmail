@@ -147,7 +147,7 @@ object SenderPhotos {
     }
 
     private val FREE_MAIL = setOf(
-        "gmail.com", "googlemail.com", "yahoo.com", "outlook.com", "hotmail.com", "live.com", "msn.com",
+        "yahoo.com", "outlook.com", "hotmail.com", "live.com", "msn.com",
         "icloud.com", "me.com", "proton.me", "protonmail.com", "aol.com", "yandex.com", "yandex.ru",
         "gmx.com", "mail.com", "zoho.com", "aster.cx", "tutanota.com", "tuta.com",
     )

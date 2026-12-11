@@ -8,8 +8,6 @@
     <string name="login_password_error">পাসওয়ার্ড লিখুন</string>
     <string name="login_show_password">পাসওয়ার্ড দেখান</string>
     <string name="login_hide_password">পাসওয়ার্ড লুকান</string>
-    <string name="provider_google_title">Google</string>
-    <string name="provider_google_sub">Gmail ও Google Workspace · পাসওয়ার্ড লাগে না</string>
     <string name="provider_other_title">অন্য ইমেইল</string>
     <string name="provider_other_sub">Yahoo, iCloud, Zoho, অফিস, স্কুল বা নিজের ডোমেইন</string>
 </resources>

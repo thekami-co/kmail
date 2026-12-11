@@ -108,7 +108,6 @@ dependencies {
     implementation(libs.androidx.camera.camera2)
     implementation(libs.androidx.camera.lifecycle)
     implementation(libs.androidx.camera.view)
-    implementation(libs.play.services.auth)
     implementation(libs.androidx.browser)
     implementation(libs.play.app.update)
     ksp(libs.hilt.compiler)
