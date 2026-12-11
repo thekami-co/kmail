@@ -32,7 +32,7 @@ android {
     }
 
     androidResources {
-        localeFilters += listOf("en", "de", "ja", "bn", "hi", "ar", "ko")
+        localeFilters += listOf("en", "de", "ja", "bn", "hi", "ko")
     }
 
     // Signing values exist only in the release workflow (GitHub Secrets as env variables).

@@ -10,7 +10,7 @@ import androidx.compose.ui.unit.sp
 import com.kmail.thekami.R
 
 // Inter for Latin text. Other scripts fall back to the system fonts, so they still render correctly.
-// Letter spacing stays 0: positive spacing breaks Arabic letter joining.
+// Letter spacing stays 0 to preserve natural joining and shaping in complex scripts.
 private val Inter = FontFamily(
     Font(R.font.inter_regular, FontWeight.Normal),
     Font(R.font.inter_medium, FontWeight.Medium),

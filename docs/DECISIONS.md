@@ -21,7 +21,7 @@
 
 ## UI
 - Dynamic color by default, Indigo fallback, 24dp base corner radius.
-- System font with letter spacing 0 (Arabic joining, Indic line height).
+- System font with letter spacing 0 (complex-script shaping, Indic line height).
 - Localization: `values-xx` per language, `localeFilters`, `locales_config.xml`, AppCompat for per-app language below Android 13.
 
 ## Provider boundary

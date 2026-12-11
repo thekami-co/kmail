@@ -1,6 +1,9 @@
 package com.kmail.thekami
 
 import android.app.Application
+import android.app.LocaleManager
+import android.os.Build
+import android.os.LocaleList
 import com.kmail.thekami.data.db.KmailDatabase
 import com.kmail.thekami.data.drafts.DraftStore
 import com.kmail.thekami.data.repo.BodyStore
@@ -20,6 +23,12 @@ class KmailApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val localeManager = getSystemService(LocaleManager::class.java)
+            if (localeManager.applicationLocales.toLanguageTags().split(',').any { it.substringBefore('-') == "ar" }) {
+                localeManager.applicationLocales = LocaleList.getEmptyLocaleList()
+            }
+        }
         syncScheduler.apply()
         CoroutineScope(Dispatchers.IO).launch {
             val db = database.openHelper.writableDatabase

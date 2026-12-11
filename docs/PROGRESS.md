@@ -9,7 +9,7 @@
 | 1.1 | Gradle skeleton, debug APK CI | Passed |
 | 1.2 | Hilt via KSP | Passed |
 | 1.3 | Theme: light, dark, AMOLED, dynamic color | Passed. On-device visual check not confirmed |
-| 1.4 | Localization, 8 locales, per-app language | Passed. On-device glyph and Arabic RTL check not confirmed |
+| 1.4 | Localization, 7 locales, per-app language | Passed. On-device glyph checks not confirmed |
 | 1.5 | Navigation skeleton | Passed |
 | 1.6 | Loading, empty, error components | Passed. Not used by any screen yet |
 | 1.7 | Room schema (accounts, folders, messages) | Passed. Database is not opened at runtime yet |

@@ -65,7 +65,7 @@ object HtmlSanitizer {
     private const val QUOTE_SELECTOR = "blockquote, div.protonmail_quote, div.yahoo_quoted"
     private const val MOBILE_WIDE_THRESHOLD_PX = 480
 
-    /** Real emoji only. A joiner counts only between two emoji, so Bengali and Arabic text is never touched. */
+    /** Real emoji only. A joiner counts only between two emoji, so natural-language text is never touched. */
     private const val EMOJI_BASE =
         "[\\x{1F000}-\\x{1FAFF}\\x{2600}-\\x{27BF}\\x{2B50}\\x{2B55}\\x{231A}\\x{231B}\\x{23E9}-\\x{23F3}\\x{23F8}-\\x{23FA}]"
     private val EMOJI = Regex("(?:$EMOJI_BASE[\\x{FE0F}\\x{20E3}]?(?:\\x{200D}$EMOJI_BASE\\x{FE0F}?)*)+")

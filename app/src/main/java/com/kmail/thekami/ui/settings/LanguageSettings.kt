@@ -27,7 +27,6 @@ private val LANGUAGES = listOf(
     "en" to "English",
     "bn" to "\u09AC\u09BE\u0982\u09B2\u09BE",
     "hi" to "\u0939\u093F\u0928\u094D\u0926\u0940",
-    "ar" to "\u0627\u0644\u0639\u0631\u0628\u064A\u0629",
     "de" to "Deutsch",
     "ja" to "\u65E5\u672C\u8A9E",
     "ko" to "\uD55C\uAD6D\uC5B4",
