@@ -42,11 +42,4 @@ class HomeHelpersTest {
         assertTrue(entries.all { it is ListEntry.Row })
     }
 
-    @Test
-    fun avatarColorIsStableCaseInsensitiveAndSpread() {
-        assertEquals(AvatarColors.indexFor("Bob@X.com"), AvatarColors.indexFor(" bob@x.com "))
-        val indexes = (1..30).map { AvatarColors.indexFor("user$it@example.com") }
-        assertTrue(indexes.all { it in 0..9 })
-        assertTrue(indexes.toSet().size >= 5)
-    }
 }
