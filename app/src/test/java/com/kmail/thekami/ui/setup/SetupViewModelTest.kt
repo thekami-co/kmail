@@ -126,7 +126,8 @@ class SetupViewModelTest {
 
     @Test
     fun gmailAddressIsRejectedBeforeServerSetup() {
-        ready("Someone@Gmail.com")
+        vm.onEmailChange("Someone@Gmail.com")
+        vm.onPasswordChange("pw")
         assertFalse(vm.submitCredentials())
         assertTrue(vm.credentials.value.gmailUnsupported)
     }
