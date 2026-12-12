@@ -21,3 +21,11 @@ val MIGRATION_2_3 = object : Migration(2, 3) {
         db.execSQL("DROP TABLE IF EXISTS gmail_ids")
     }
 }
+
+/** Persists RFC 5322 threading headers for accurate conversation grouping. */
+val MIGRATION_3_4 = object : Migration(3, 4) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE messages ADD COLUMN inReplyToHeader TEXT")
+        db.execSQL("ALTER TABLE messages ADD COLUMN referencesHeader TEXT")
+    }
+}

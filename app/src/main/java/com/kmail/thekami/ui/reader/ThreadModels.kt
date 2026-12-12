@@ -2,7 +2,7 @@ package com.kmail.thekami.ui.reader
 
 import com.kmail.thekami.data.db.MessageEntity
 
-/** Subject-based threading: "Re: Plan" and "Fwd: Plan" belong to the conversation "plan". */
+/** Normalizes subjects only for the bounded fallback when RFC threading headers are unavailable. */
 object ThreadSubject {
     private val PREFIX = Regex("^\\s*(re|fwd?|aw|wg|sv|vs|antw|rv|tr|enc)\\s*:\\s*", RegexOption.IGNORE_CASE)
 
@@ -29,17 +29,55 @@ data class ThreadItem(
 
 object ThreadBuilder {
     private const val MAX = 40
+    const val LOOKBACK_MILLIS = 90L * 24 * 60 * 60 * 1000
+    private val MESSAGE_ID = Regex("<?([^<>\\s]+@[^<>\\s]+)>?")
 
     /** The opened message is always in the result. Oldest first. */
     fun build(opened: MessageEntity, candidates: List<MessageEntity>, ownEmail: String): List<ThreadItem> {
-        val core = ThreadSubject.normalize(opened.subject)
-        val same = if (core.isEmpty()) emptyList() else candidates.filter { ThreadSubject.normalize(it.subject) == core }
-        var all = (same + opened).distinctBy { it.id }.sortedBy { it.receivedAtMillis }
-        if (all.size > MAX) {
-            val others = all.filter { it.id != opened.id }.takeLast(MAX - 1)
-            all = (others + opened).sortedBy { it.receivedAtMillis }
+        val messages = (candidates + opened).distinctBy { it.id }
+        val byMessageId = messages.mapNotNull { message ->
+            message.messageIdHeader?.let(::messageIds)?.firstOrNull()?.let { it to message }
+        }.toMap()
+        val linkedIds = messages.associate { message ->
+            message.id to messageIds(listOfNotNull(message.inReplyToHeader, message.referencesHeader).joinToString(" "))
         }
-        return all.map {
+        val component = mutableSetOf(opened.id)
+        var changed: Boolean
+        do {
+            changed = false
+            for (message in messages) {
+                val parentIds = linkedIds[message.id].orEmpty()
+                if (message.id in component) {
+                    parentIds.mapNotNull { byMessageId[it]?.id }.forEach { parentId ->
+                        if (component.add(parentId)) changed = true
+                    }
+                } else if (parentIds.any { id -> byMessageId[id]?.id?.let { it in component } == true }) {
+                    component += message.id
+                    changed = true
+                }
+            }
+        } while (changed)
+        val linked = messages.filter { it.id in component }
+        val all = if (linked.size > 1) {
+            linked
+        } else {
+            // Conservative legacy fallback for servers that omit threading headers: only a nearby
+            // same-sender message with the same normalized subject can join.
+            val core = ThreadSubject.normalize(opened.subject)
+            val from = opened.fromAddress.trim().lowercase()
+            val fallback = if (core.isEmpty() || from.isEmpty()) emptyList() else messages.filter {
+                it.id != opened.id && ThreadSubject.normalize(it.subject) == core &&
+                    it.fromAddress.trim().equals(from, ignoreCase = true) &&
+                    kotlin.math.abs(it.receivedAtMillis - opened.receivedAtMillis) <= FALLBACK_WINDOW_MILLIS
+            }
+            (fallback + opened).distinctBy { it.id }
+        }.sortedBy { it.receivedAtMillis }
+        var bounded = all
+        if (bounded.size > MAX) {
+            val others = bounded.filter { it.id != opened.id }.takeLast(MAX - 1)
+            bounded = (others + opened).sortedBy { it.receivedAtMillis }
+        }
+        return bounded.map {
             ThreadItem(
                 id = it.id,
                 senderName = it.fromName?.takeIf { n -> n.isNotBlank() } ?: it.fromAddress,
@@ -51,4 +89,10 @@ object ThreadBuilder {
             )
         }
     }
+
+    private fun messageIds(value: String): Set<String> = MESSAGE_ID.findAll(value)
+        .map { it.groupValues[1].lowercase() }
+        .toSet()
+
+    private const val FALLBACK_WINDOW_MILLIS = 48L * 60 * 60 * 1000
 }

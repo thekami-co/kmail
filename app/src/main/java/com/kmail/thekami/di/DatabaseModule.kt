@@ -9,6 +9,7 @@ import com.kmail.thekami.data.db.KmailDatabase
 import com.kmail.thekami.data.db.MessageDao
 import com.kmail.thekami.data.db.MIGRATION_1_2
 import com.kmail.thekami.data.db.MIGRATION_2_3
+import com.kmail.thekami.data.db.MIGRATION_3_4
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -24,7 +25,7 @@ object DatabaseModule {
     @Singleton
     fun provideDatabase(@ApplicationContext context: Context): KmailDatabase =
         Room.databaseBuilder(context, KmailDatabase::class.java, "kmail.db")
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
             .build()
 
     @Provides

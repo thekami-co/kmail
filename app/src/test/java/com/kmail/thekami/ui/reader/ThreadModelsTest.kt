@@ -17,17 +17,28 @@ class ThreadModelsTest {
         assertEquals("", ThreadSubject.normalize("  "))
     }
 
-    private fun msg(id: Long, subject: String, from: String, time: Long) = MessageEntity(
+    private fun msg(
+        id: Long,
+        subject: String,
+        from: String,
+        time: Long,
+        messageId: String? = null,
+        inReplyTo: String? = null,
+        references: String? = null,
+    ) = MessageEntity(
         id = id, accountId = "a", folderId = 1, uidValidity = 1, uid = id, subject = subject,
+        messageIdHeader = messageId,
+        inReplyToHeader = inReplyTo,
+        referencesHeader = references,
         fromAddress = from, snippet = "", receivedAtMillis = time,
     )
 
     @Test
     fun threadHoldsOnlyTheSameSubjectOldestFirstAndMarksOwnMessages() {
-        val opened = msg(2, "Re: Plan", "bob@x.com", 200)
+        val opened = msg(2, "Re: Plan", "bob@x.com", 200, "<m2@x>", "<m1@x>", "<m1@x>")
         val candidates = listOf(
-            msg(3, "Re: Re: Plan", "ME@y.com", 300),
-            msg(1, "Plan", "bob@x.com", 100),
+            msg(3, "New subject", "ME@y.com", 300, "<m3@x>", "<m2@x>", "<m1@x> <m2@x>"),
+            msg(1, "Plan", "bob@x.com", 100, "<m1@x>"),
             msg(9, "Something else", "bob@x.com", 150),
         )
         val items = ThreadBuilder.build(opened, candidates, "me@y.com")
@@ -40,6 +51,14 @@ class ThreadModelsTest {
         val opened = msg(1, "", "a@x.com", 1)
         val items = ThreadBuilder.build(opened, listOf(msg(2, "", "b@x.com", 2)), "me@y.com")
         assertEquals(listOf(1L), items.map { it.id })
+    }
+
+    @Test
+    fun unrelatedRecurringSameSubjectFromSameSenderDoesNotJoinThread() {
+        val opened = msg(1, "Monthly statement", "bank@example.com", 10L * ThreadBuilder.LOOKBACK_MILLIS)
+        val unrelated = msg(2, "Re: Monthly statement", "BANK@example.com", opened.receivedAtMillis - 7L * 24 * 60 * 60 * 1000)
+
+        assertEquals(listOf(1L), ThreadBuilder.build(opened, listOf(unrelated), "me@example.com").map { it.id })
     }
 
     @Test

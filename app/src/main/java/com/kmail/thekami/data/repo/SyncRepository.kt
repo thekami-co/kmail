@@ -169,6 +169,8 @@ class SyncRepository @Inject constructor(
         uidValidity = uidValidity,
         uid = uid,
         messageIdHeader = messageIdHeader,
+        inReplyToHeader = inReplyToHeader,
+        referencesHeader = referencesHeader,
         subject = subject,
         fromName = fromName,
         fromAddress = fromAddress,

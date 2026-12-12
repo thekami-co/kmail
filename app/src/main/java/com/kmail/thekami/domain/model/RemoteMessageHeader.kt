@@ -4,6 +4,8 @@ package com.kmail.thekami.domain.model
 data class RemoteMessageHeader(
     val uid: Long,
     val messageIdHeader: String?,
+    val inReplyToHeader: String? = null,
+    val referencesHeader: String? = null,
     val subject: String,
     val fromName: String?,
     val fromAddress: String,

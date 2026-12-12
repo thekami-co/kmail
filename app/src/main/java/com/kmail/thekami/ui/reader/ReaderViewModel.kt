@@ -120,8 +120,11 @@ class ReaderViewModel @Inject constructor(
                 return@launch
             }
             val own = accountRepository.getAccount(entity.accountId)?.emailAddress.orEmpty()
-            val candidates = ThreadSubject.normalize(entity.subject).takeIf { it.isNotEmpty() }
-                ?.let { messageDao.threadCandidates(entity.accountId, it) }.orEmpty()
+            val candidates = messageDao.threadCandidates(
+                entity.accountId,
+                entity.receivedAtMillis - ThreadBuilder.LOOKBACK_MILLIS,
+                entity.receivedAtMillis + ThreadBuilder.LOOKBACK_MILLIS,
+            )
             val olderId = messageDao.olderThan(
                 entity.folderId, entity.uidValidity, entity.receivedAtMillis, entity.uid,
             )

@@ -35,6 +35,8 @@ data class MessageEntity(
     val uidValidity: Long,
     val uid: Long,
     val messageIdHeader: String? = null,
+    val inReplyToHeader: String? = null,
+    val referencesHeader: String? = null,
     val subject: String,
     val fromName: String? = null,
     val fromAddress: String,

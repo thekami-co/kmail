@@ -18,6 +18,8 @@ internal object MessageMapper {
         return RemoteMessageHeader(
             uid = uid,
             messageIdHeader = runCatching { m.messageID }.getOrNull(),
+            inReplyToHeader = runCatching { m.getHeader("In-Reply-To", null) }.getOrNull(),
+            referencesHeader = runCatching { m.getHeader("References", null) }.getOrNull(),
             subject = runCatching { m.subject }.getOrNull().orEmpty(),
             fromName = from?.personal?.takeIf { it.isNotBlank() },
             fromAddress = from?.address.orEmpty(),

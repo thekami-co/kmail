@@ -117,11 +117,12 @@ interface MessageDao {
 
     @Query(
         "SELECT m.* FROM messages m JOIN folders f ON f.id = m.folderId " +
-            "WHERE m.accountId = :accountId AND instr(lower(m.subject), :core) > 0 " +
+            "WHERE m.accountId = :accountId AND m.receivedAtMillis BETWEEN :fromMillis AND :toMillis " +
             "AND m.uidValidity = f.uidValidity AND m.removedAtMillis IS NULL " +
-            "AND f.role NOT IN ('TRASH', 'SPAM', 'DRAFTS') ORDER BY m.receivedAtMillis ASC LIMIT 80",
+            "AND f.role NOT IN ('TRASH', 'SPAM', 'DRAFTS') " +
+            "ORDER BY m.receivedAtMillis DESC LIMIT 500",
     )
-    suspend fun threadCandidates(accountId: String, core: String): List<MessageEntity>
+    suspend fun threadCandidates(accountId: String, fromMillis: Long, toMillis: Long): List<MessageEntity>
 
     @Query(
         "SELECT id FROM messages WHERE folderId = :folderId AND uidValidity = :uidValidity AND removedAtMillis IS NULL " +
