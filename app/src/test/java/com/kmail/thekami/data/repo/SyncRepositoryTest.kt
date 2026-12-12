@@ -263,7 +263,7 @@ class SyncRepositoryTest {
     }
 
     @Test
-    fun syncAccountRemovesFoldersMissingFromRemoteList() = runTest {
+    fun folderMustBeMissingFromThreeConsecutiveListingsBeforeCacheIsDeleted() = runTest {
         provider.folders = MailResult.Success(
             listOf(RemoteFolder("INBOX", "INBOX", FolderRole.INBOX)),
         )
@@ -273,8 +273,31 @@ class SyncRepositoryTest {
         provider.onFetch = { MailResult.Success(FolderSnapshot(5, 2, emptyList())) }
 
         assertNull(repo.syncAccount("a"))
+        assertEquals(1, folders.getById(staleId)?.remoteMissingCount)
+        assertNull(repo.syncAccount("a"))
+        assertEquals(2, folders.getById(staleId)?.remoteMissingCount)
+        assertNull(repo.syncAccount("a"))
         assertNull(folders.getById(staleId))
         assertEquals(listOf("INBOX"), folders.listByAccount("a").map { it.remoteName })
+    }
+
+    @Test
+    fun aFolderListingThatRecoversResetsTheAbsenceCounter() = runTest {
+        provider.folders = MailResult.Success(listOf(RemoteFolder("INBOX", "INBOX", FolderRole.INBOX)))
+        val staleId = folders.insert(
+            FolderEntity(accountId = "a", remoteName = "Old", displayName = "Old", role = FolderRole.CUSTOM),
+        )
+
+        assertNull(repo.syncAccount("a"))
+        assertEquals(1, folders.getById(staleId)?.remoteMissingCount)
+        provider.folders = MailResult.Success(
+            listOf(
+                RemoteFolder("INBOX", "INBOX", FolderRole.INBOX),
+                RemoteFolder("Old", "Old", FolderRole.CUSTOM),
+            ),
+        )
+        assertNull(repo.syncAccount("a"))
+        assertEquals(0, folders.getById(staleId)?.remoteMissingCount)
     }
 
     @Test

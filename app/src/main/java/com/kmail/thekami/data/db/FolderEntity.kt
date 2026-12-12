@@ -27,4 +27,6 @@ data class FolderEntity(
     val uidValidity: Long? = null,
     val uidNext: Long? = null,
     val lastSyncedAtMillis: Long? = null,
+    /** Consecutive successful LIST responses that omitted this folder. */
+    val remoteMissingCount: Int = 0,
 )

@@ -46,13 +46,21 @@ class SyncRepository @Inject constructor(
             }
             val remoteNames = remote.mapTo(HashSet()) { it.remoteName }
             folderDao.listByAccount(accountId)
-                .filter { it.remoteName !in remoteNames }
-                .forEach { stale ->
-                    operations.withFolderLock(stale.id) {
-                        // Re-check under the same lock used by actions and sync before cascading rows away.
-                        val current = folderDao.getById(stale.id)
-                        if (current?.accountId == accountId && current.remoteName !in remoteNames) {
-                            folderDao.deleteById(stale.id)
+                .forEach { cached ->
+                    if (cached.remoteName in remoteNames) {
+                        if (cached.remoteMissingCount != 0) folderDao.update(cached.copy(remoteMissingCount = 0))
+                    } else {
+                        operations.withFolderLock(cached.id) {
+                            // Keep cached content through transient/incomplete folder listings.
+                            val current = folderDao.getById(cached.id)
+                            if (current?.accountId == accountId && current.remoteName !in remoteNames) {
+                                val misses = current.remoteMissingCount + 1
+                                if (misses >= REMOTE_FOLDER_MISSES_TO_DELETE) {
+                                    folderDao.deleteById(current.id)
+                                } else {
+                                    folderDao.update(current.copy(remoteMissingCount = misses))
+                                }
+                            }
                         }
                     }
                 }
@@ -67,8 +75,10 @@ class SyncRepository @Inject constructor(
                             role = rf.role,
                         ),
                     )
-                } else if (existing.displayName != rf.displayName || existing.role != rf.role) {
-                    folderDao.update(existing.copy(displayName = rf.displayName, role = rf.role))
+                } else if (
+                    existing.displayName != rf.displayName || existing.role != rf.role || existing.remoteMissingCount != 0
+                ) {
+                    folderDao.update(existing.copy(displayName = rf.displayName, role = rf.role, remoteMissingCount = 0))
                 }
             }
             val inbox = folderDao.listByAccount(accountId).firstOrNull { it.role == FolderRole.INBOX }
@@ -185,5 +195,6 @@ class SyncRepository @Inject constructor(
     private companion object {
         const val PAGE = 50
         const val MAX_ROUNDS = 10
+        const val REMOTE_FOLDER_MISSES_TO_DELETE = 3
     }
 }
