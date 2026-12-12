@@ -154,11 +154,9 @@ fun ComposeScreen(
         if (uris.isNotEmpty()) vm.addAttachments(uris)
     }
     // Leaving keeps the draft: it is autosaved and listed under "Unsent drafts".
-    val leave = {
-        vm.leave()
-        onClose()
-    }
-    BackHandler(enabled = state.sending) { }
+    val leave = vm::leave
+    BackHandler(enabled = state.sending || state.savingDraft) { }
+    BackHandler(enabled = !state.sending && !state.savingDraft) { leave() }
     // While the message is on its way nothing can be typed, so nothing typed can be lost.
     val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
     LaunchedEffect(state.sending) { if (state.sending) focusManager.clearFocus() }
@@ -221,7 +219,7 @@ fun ComposeScreen(
                 .fillMaxSize()
                 .graphicsLayer { this.alpha = appear }
                 .then(
-                    if (state.sending) {
+                    if (state.sending || state.savingDraft) {
                         Modifier.pointerInput(Unit) {
                             awaitPointerEventScope {
                                 while (true) {
@@ -240,6 +238,7 @@ fun ComposeScreen(
                     ComposeError.NoRecipient -> stringResource(R.string.compose_error_no_recipient)
                     is ComposeError.InvalidRecipient -> stringResource(R.string.compose_error_invalid_recipient, error.text)
                     ComposeError.AttachmentTooLarge -> stringResource(R.string.compose_error_too_large)
+                    ComposeError.DraftSaveFailed -> stringResource(R.string.compose_error_draft_save)
                     is ComposeError.SendFailed -> error.error?.let {
                         stringResource(R.string.compose_error_send, stringResource(it.messageRes()))
                     } ?: stringResource(R.string.compose_error_no_account)

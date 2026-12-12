@@ -121,6 +121,7 @@
     <string name="compose_error_no_recipient">宛先を1件以上追加してください。</string>
     <string name="compose_error_invalid_recipient">このアドレスを確認してください: %1$s</string>
     <string name="compose_error_too_large">添付ファイルが大きすぎます。合計の上限は15 MBです。</string>
+    <string name="compose_error_draft_save">下書きを保存できませんでした。端末の空き容量を確認し、画面を閉じる前にもう一度お試しください。</string>
     <string name="compose_error_send">送信できませんでした: %1$s</string>
     <string name="compose_error_no_account">アカウントは利用できなくなりました。</string>
     <string name="compose_sending">送信中…</string>

@@ -121,6 +121,7 @@
     <string name="compose_error_no_recipient">Fügen Sie mindestens einen Empfänger hinzu.</string>
     <string name="compose_error_invalid_recipient">Prüfen Sie diese Adresse: %1$s</string>
     <string name="compose_error_too_large">Die Anhänge sind zu groß. Das Limit beträgt insgesamt 15 MB.</string>
+    <string name="compose_error_draft_save">Der Entwurf konnte nicht gespeichert werden. Prüfe den Gerätespeicher und versuche es erneut, bevor du gehst.</string>
     <string name="compose_error_send">Senden fehlgeschlagen: %1$s</string>
     <string name="compose_error_no_account">Das Konto ist nicht mehr verfügbar.</string>
     <string name="compose_sending">Wird gesendet…</string>

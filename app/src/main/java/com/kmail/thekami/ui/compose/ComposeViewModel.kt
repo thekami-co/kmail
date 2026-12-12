@@ -60,6 +60,7 @@ sealed interface ComposeError {
     data object NoRecipient : ComposeError
     data class InvalidRecipient(val text: String) : ComposeError
     data object AttachmentTooLarge : ComposeError
+    data object DraftSaveFailed : ComposeError
     /** [error] is null when the account no longer exists. */
     data class SendFailed(val error: MailError?) : ComposeError
 }
@@ -84,6 +85,7 @@ data class ComposeUiState(
     val attachments: List<ComposeAttachment> = emptyList(),
     val loading: Boolean = true,
     val sending: Boolean = false,
+    val savingDraft: Boolean = false,
     val dirty: Boolean = false,
     val error: ComposeError? = null,
     val sent: Boolean = false,
@@ -126,13 +128,22 @@ class ComposeViewModel @Inject constructor(
     private var references: List<String> = emptyList()
     /** Set once the message was sent or discarded, so autosave can never bring the draft back. */
     private var finished = false
+    private var leaveRequested = false
 
     init {
         viewModelScope.launch {
             prepare()
             _state.filter { it.dirty && !it.loading && !it.sending && !it.sent }
                 .debounce(AUTOSAVE_MS)
-                .collect { if (!finished) draftStore.save(snapshot(it)) }
+                .collect {
+                    if (!finished && !leaveRequested) {
+                        val saved = draftStore.save(snapshot(it))
+                        _state.update { current ->
+                            current.copy(error = if (saved && current.error == ComposeError.DraftSaveFailed) null
+                            else if (!saved) ComposeError.DraftSaveFailed else current.error)
+                        }
+                    }
+                }
         }
     }
 
@@ -448,12 +459,28 @@ class ComposeViewModel @Inject constructor(
 
     /** Called when the user leaves the composer: the last edit is saved even if autosave has not run yet. */
     fun leave() {
+        if (leaveRequested || _state.value.sending) return
+        leaveRequested = true
         val s = _state.value
-        if (s.dirty && !finished && !s.sent) draftStore.saveDetached(snapshot(s))
+        if (!s.dirty || finished || s.sent) {
+            _state.update { it.copy(closeRequested = true) }
+            return
+        }
+        _state.update { it.copy(savingDraft = true, error = null) }
+        viewModelScope.launch {
+            val saved = draftStore.save(snapshot(s))
+            if (saved) {
+                finished = true
+                _state.update { it.copy(savingDraft = false, closeRequested = true) }
+            } else {
+                leaveRequested = false
+                _state.update { it.copy(savingDraft = false, error = ComposeError.DraftSaveFailed) }
+            }
+        }
     }
 
     fun discard() {
-        if (_state.value.sending) return
+        if (_state.value.sending || _state.value.savingDraft) return
         finished = true
         draftStore.deleteDetached(draftId)
         _state.update { it.copy(dirty = false, closeRequested = true) }

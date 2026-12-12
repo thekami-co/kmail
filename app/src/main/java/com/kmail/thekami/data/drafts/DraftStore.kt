@@ -1,6 +1,7 @@
 package com.kmail.thekami.data.drafts
 
 import android.content.Context
+import android.util.AtomicFile
 import com.kmail.thekami.data.security.EncryptedBlob
 import com.kmail.thekami.data.security.SecretCipher
 import com.kmail.thekami.data.security.SecretUnavailableException
@@ -9,6 +10,7 @@ import com.kmail.thekami.domain.model.DraftSummary
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.FileOutputStream
 import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -77,19 +79,26 @@ class DraftStore @Inject constructor(
 
     private fun write(draft: Draft): Boolean = synchronized(lock) {
         if (!isValidId(draft.id)) return false
+        val target = file(draft.id)
+        val atomic = AtomicFile(target)
+        var stream: FileOutputStream? = null
         try {
-            dir.mkdirs()
+            if ((!dir.exists() && !dir.mkdirs()) || !dir.isDirectory) return false
             val blob = cipher.encrypt(DraftCodec.encode(draft), draft.id.toByteArray())
             val out = ByteArrayOutputStream()
             out.write(blob.iv.size)
             out.write(blob.iv)
             out.write(blob.ciphertext)
-            val tmp = File(dir, "${draft.id}.tmp")
-            tmp.writeBytes(out.toByteArray())
-            tmp.renameTo(file(draft.id))
+            stream = atomic.startWrite()
+            stream.write(out.toByteArray())
+            atomic.finishWrite(stream)
+            stream = null
+            true
         } catch (e: SecretUnavailableException) {
+            stream?.let(atomic::failWrite)
             false
         } catch (e: IOException) {
+            stream?.let(atomic::failWrite)
             false
         }
     }

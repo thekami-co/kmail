@@ -121,6 +121,7 @@
     <string name="compose_error_no_recipient">কমপক্ষে একজন প্রাপক যোগ করুন।</string>
     <string name="compose_error_invalid_recipient">এই ঠিকানাটি যাচাই করুন: %1$s</string>
     <string name="compose_error_too_large">সংযুক্তিগুলো অনেক বড়। মোট সীমা 15 MB।</string>
+    <string name="compose_error_draft_save">খসড়াটি সংরক্ষণ করা যায়নি। ডিভাইসের স্টোরেজ পরীক্ষা করে বের হওয়ার আগে আবার চেষ্টা করুন।</string>
     <string name="compose_error_send">পাঠানো যায়নি: %1$s</string>
     <string name="compose_error_no_account">অ্যাকাউন্টটি আর উপলব্ধ নেই।</string>
     <string name="compose_sending">পাঠানো হচ্ছে…</string>
