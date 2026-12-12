@@ -239,6 +239,18 @@ fun ComposeScreen(
                     is ComposeError.InvalidRecipient -> stringResource(R.string.compose_error_invalid_recipient, error.text)
                     ComposeError.AttachmentTooLarge -> stringResource(R.string.compose_error_too_large)
                     ComposeError.DraftSaveFailed -> stringResource(R.string.compose_error_draft_save)
+                    is ComposeError.AttachmentsOmitted -> {
+                        val reason = when (error.reason) {
+                            AttachmentOmissionReason.UNREADABLE -> stringResource(R.string.compose_attachment_unreadable)
+                            AttachmentOmissionReason.TOO_LARGE -> stringResource(R.string.compose_attachment_size_limit)
+                            AttachmentOmissionReason.MIXED -> stringResource(R.string.compose_attachment_mixed_failure)
+                        }
+                        stringResource(
+                            R.string.compose_error_attachments_omitted,
+                            error.names.joinToString(", "),
+                            reason,
+                        )
+                    }
                     is ComposeError.SendFailed -> error.error?.let {
                         stringResource(R.string.compose_error_send, stringResource(it.messageRes()))
                     } ?: stringResource(R.string.compose_error_no_account)

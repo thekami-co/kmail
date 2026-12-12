@@ -61,8 +61,16 @@ sealed interface ComposeError {
     data class InvalidRecipient(val text: String) : ComposeError
     data object AttachmentTooLarge : ComposeError
     data object DraftSaveFailed : ComposeError
+    data class AttachmentsOmitted(val names: List<String>, val reason: AttachmentOmissionReason) : ComposeError
     /** [error] is null when the account no longer exists. */
     data class SendFailed(val error: MailError?) : ComposeError
+}
+
+enum class AttachmentOmissionReason { UNREADABLE, TOO_LARGE, MIXED }
+
+private sealed interface AttachmentRead {
+    data class Loaded(val attachment: ComposeAttachment) : AttachmentRead
+    data class Failed(val name: String, val tooLarge: Boolean) : AttachmentRead
 }
 
 data class ComposeUiState(
@@ -181,6 +189,7 @@ class ComposeViewModel @Inject constructor(
         var quote = ""
         var attachments = emptyList<ComposeAttachment>()
         var shareText = ""
+        var shareAttachmentError: ComposeError? = null
 
         // Shared from another app, a mailto: link or a picked contact.
         if (mode == "share") {
@@ -191,12 +200,18 @@ class ComposeViewModel @Inject constructor(
                 shareText = share.text
                 var total = 0L
                 val list = mutableListOf<ComposeAttachment>()
+                val failures = mutableListOf<AttachmentRead.Failed>()
                 for (uri in share.uris) {
-                    val loaded = withContext(Dispatchers.IO) { readUri(uri, MAX_ATTACHMENT_BYTES - total) } ?: continue
-                    total += loaded.bytes.size
-                    list += loaded
+                    when (val result = withContext(Dispatchers.IO) { readUri(uri, MAX_ATTACHMENT_BYTES - total) }) {
+                        is AttachmentRead.Loaded -> {
+                            total += result.attachment.bytes.size
+                            list += result.attachment
+                        }
+                        is AttachmentRead.Failed -> failures += result
+                    }
                 }
                 attachments = list
+                shareAttachmentError = failures.toOmissionError()
             }
         }
 
@@ -242,6 +257,7 @@ class ComposeViewModel @Inject constructor(
             signatureHtml = signatureStore.htmlFor(fromId),
             attachments = attachments,
             loading = false,
+            error = shareAttachmentError,
         )
     }
 
@@ -357,42 +373,66 @@ class ComposeViewModel @Inject constructor(
         if (_state.value.sending || _state.value.loading) return
         viewModelScope.launch {
             val added = mutableListOf<ComposeAttachment>()
+            val failures = mutableListOf<AttachmentRead.Failed>()
             var total = _state.value.attachments.sumOf { it.bytes.size.toLong() }
             for (uri in uris) {
-                val loaded = withContext(Dispatchers.IO) { readUri(uri, MAX_ATTACHMENT_BYTES - total) }
-                if (loaded == null) {
-                    _state.update { it.copy(error = ComposeError.AttachmentTooLarge) }
-                    break
+                when (val result = withContext(Dispatchers.IO) { readUri(uri, MAX_ATTACHMENT_BYTES - total) }) {
+                    is AttachmentRead.Failed -> failures += result
+                    is AttachmentRead.Loaded -> {
+                        total += result.attachment.bytes.size
+                        added += result.attachment
+                    }
                 }
-                total += loaded.bytes.size
-                added += loaded
             }
             if (added.isNotEmpty() && !_state.value.sending && !_state.value.loading) {
                 edit { it.copy(attachments = it.attachments + added) }
+                if (failures.isNotEmpty()) _state.update { it.copy(error = failures.toOmissionError()) }
+            } else if (failures.isNotEmpty()) {
+                _state.update { it.copy(error = failures.toOmissionError()) }
             }
         }
     }
 
-    /** Null if the file is bigger than [limit] bytes or cannot be read. */
-    private fun readUri(uri: Uri, limit: Long): ComposeAttachment? = runCatching {
+    private fun readUri(uri: Uri, limit: Long): AttachmentRead {
         val resolver = context.contentResolver
-        val name = resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
-            if (c.moveToFirst()) c.getString(0) else null
-        } ?: "attachment"
-        val type = resolver.getType(uri) ?: "application/octet-stream"
-        val bytes = resolver.openInputStream(uri)?.use { input ->
-            val buffer = java.io.ByteArrayOutputStream()
-            val chunk = ByteArray(8192)
-            while (true) {
-                val n = input.read(chunk)
-                if (n < 0) break
-                buffer.write(chunk, 0, n)
-                if (buffer.size() > limit) return@runCatching null
+        val name = try {
+            resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+                if (c.moveToFirst()) c.getString(0) else null
             }
-            buffer.toByteArray()
-        } ?: return@runCatching null
-        ComposeAttachment(name, type, bytes)
-    }.getOrNull()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            null
+        } ?: uri.lastPathSegment?.substringAfterLast('/')?.takeIf { it.isNotBlank() } ?: "attachment"
+        return try {
+            val type = resolver.getType(uri) ?: "application/octet-stream"
+            val input = resolver.openInputStream(uri) ?: return AttachmentRead.Failed(name, tooLarge = false)
+            val bytes = input.use {
+                val buffer = java.io.ByteArrayOutputStream()
+                val chunk = ByteArray(8192)
+                while (true) {
+                    val n = it.read(chunk)
+                    if (n < 0) break
+                    buffer.write(chunk, 0, n)
+                    if (buffer.size() > limit) return AttachmentRead.Failed(name, tooLarge = true)
+                }
+                buffer.toByteArray()
+            }
+            AttachmentRead.Loaded(ComposeAttachment(name, type, bytes))
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            AttachmentRead.Failed(name, tooLarge = false)
+        }
+    }
+
+    private fun List<AttachmentRead.Failed>.toOmissionError(): ComposeError? {
+        if (isEmpty()) return null
+        val hasLarge = any { it.tooLarge }
+        val hasUnreadable = any { !it.tooLarge }
+        val reason = attachmentOmissionReason(hasLarge, hasUnreadable)
+        return ComposeError.AttachmentsOmitted(map { it.name }.distinct(), reason)
+    }
 
     // ---- recipient suggestions ----
 
@@ -574,4 +614,13 @@ class ComposeViewModel @Inject constructor(
     private fun fail(error: ComposeError) {
         _state.update { it.copy(sending = false, error = error) }
     }
+}
+
+internal fun attachmentOmissionReason(
+    hasTooLarge: Boolean,
+    hasUnreadable: Boolean,
+): AttachmentOmissionReason = when {
+    hasTooLarge && hasUnreadable -> AttachmentOmissionReason.MIXED
+    hasTooLarge -> AttachmentOmissionReason.TOO_LARGE
+    else -> AttachmentOmissionReason.UNREADABLE
 }

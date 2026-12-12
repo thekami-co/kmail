@@ -135,6 +135,10 @@
     <string name="compose_error_no_recipient">Add at least one recipient.</string>
     <string name="compose_error_invalid_recipient">Check this address: %1$s</string>
     <string name="compose_error_too_large">Attachments are too large. The limit is 15 MB in total.</string>
+    <string name="compose_error_attachments_omitted">Couldn’t add %1$s: %2$s</string>
+    <string name="compose_attachment_unreadable">the file couldn’t be opened</string>
+    <string name="compose_attachment_size_limit">the total attachment limit is 15 MB</string>
+    <string name="compose_attachment_mixed_failure">some files couldn’t be opened and the total attachment limit is 15 MB</string>
     <string name="compose_error_draft_save">Couldn’t save this draft. Check device storage and try again before leaving.</string>
     <string name="compose_error_send">Couldn’t send: %1$s</string>
     <string name="compose_error_no_account">The account is no longer available.</string>
