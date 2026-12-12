@@ -66,6 +66,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -214,6 +216,7 @@ private fun MessageRow(
 ) {
     val unread = !item.isRead
     val scheme = MaterialTheme.colorScheme
+    val readState = stringResource(if (unread) R.string.home_unread else R.string.home_read)
     val background by animateColorAsState(
         targetValue = if (selected) scheme.secondaryContainer else scheme.surface,
         animationSpec = tween(180),
@@ -227,6 +230,7 @@ private fun MessageRow(
             .fillMaxWidth()
             .background(background)
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+            .semantics { stateDescription = readState }
             .padding(start = 12.dp, end = 8.dp, top = 12.dp, bottom = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
@@ -234,6 +238,14 @@ private fun MessageRow(
         Column(Modifier.weight(1f)) {
             // Who it is from, and when.
             Row(verticalAlignment = Alignment.CenterVertically) {
+                if (unread) {
+                    Box(
+                        Modifier.size(8.dp)
+                            .clip(CircleShape)
+                            .background(scheme.primary),
+                    )
+                    Spacer(Modifier.width(6.dp))
+                }
                 Text(
                     text = item.sender.ifBlank { stringResource(R.string.home_unknown_sender) },
                     style = MaterialTheme.typography.bodyMedium,
@@ -277,7 +289,7 @@ private fun MessageRow(
                         Text(
                             text = item.snippet,
                             style = MaterialTheme.typography.bodyMedium,
-                            color = scheme.onSurfaceVariant,
+                            color = if (unread) scheme.onSurface else scheme.onSurfaceVariant,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                         )

@@ -77,6 +77,8 @@
     <string name="home_sync_error">Aktualisieren fehlgeschlagen: %1$s</string>
     <string name="home_no_subject">(Kein Betreff)</string>
     <string name="home_unknown_sender">(Unbekannter Absender)</string>
+    <string name="home_unread">Ungelesen</string>
+    <string name="home_read">Gelesen</string>
     <string name="home_starred">Mit Stern</string>
     <string name="home_attachment">Mit Anhang</string>
     <string name="role_inbox">Posteingang</string>

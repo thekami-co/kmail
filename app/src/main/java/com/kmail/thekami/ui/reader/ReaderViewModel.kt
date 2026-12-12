@@ -156,7 +156,13 @@ class ReaderViewModel @Inject constructor(
             parsed[entity.id]?.let { message ->
                 if (entity.snippet.isBlank()) messageDao.updateSnippet(entity.id, message.previewText())
             }
-            if (!entity.isRead) actions.setRead(listOf(entity.id), true)
+            if (!entity.isRead && actions.setRead(listOf(entity.id), true) == MessageActionResult.Ok) {
+                _state.update { current ->
+                    current.copy(thread = current.thread.map { item ->
+                        if (item.id == entity.id) item.copy(isRead = true) else item
+                    })
+                }
+            }
         }
     }
 
@@ -217,7 +223,13 @@ class ReaderViewModel @Inject constructor(
                     it.copy(loadingBodies = it.loadingBodies - id, failedBodies = it.failedBodies + (id to r.error))
                 }
                 BodyLoad.Ok -> if (_state.value.thread.firstOrNull { it.id == id }?.isRead == false) {
-                    actions.setRead(listOf(id), true)
+                    if (actions.setRead(listOf(id), true) == MessageActionResult.Ok) {
+                        _state.update { current ->
+                            current.copy(thread = current.thread.map { item ->
+                                if (item.id == id) item.copy(isRead = true) else item
+                            })
+                        }
+                    }
                 }
             }
         }

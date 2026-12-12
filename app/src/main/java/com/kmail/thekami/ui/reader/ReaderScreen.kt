@@ -105,6 +105,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -535,6 +537,7 @@ private fun ThreadEntry(
     var showDetails by rememberSaveable(item.id) { mutableStateOf(false) }
     var moreOpen by remember { mutableStateOf(false) }
     val name = if (item.isOwn) stringResource(R.string.reader_me_cap) else item.senderName.ifBlank { stringResource(R.string.home_unknown_sender) }
+    val readState = stringResource(if (item.isRead) R.string.home_read else R.string.home_unread)
     val message = body?.message
     val chevron by animateFloatAsState(
         targetValue = if (showDetails) 180f else 0f,
@@ -547,19 +550,26 @@ private fun ThreadEntry(
             Modifier
                 .fillMaxWidth()
                 .clickable(onClick = onToggle)
+                .semantics { stateDescription = readState }
                 .padding(start = 16.dp, end = if (expanded) 4.dp else 16.dp, top = 12.dp, bottom = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             ReaderAvatar(email = item.senderAddress, name = name, size = 40.dp)
             Column(Modifier.weight(1f)) {
-                Text(
-                    name,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = if (!item.isRead && !expanded) FontWeight.Bold else FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (!item.isRead && !expanded) {
+                        Box(Modifier.size(8.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary))
+                        Spacer(Modifier.width(6.dp))
+                    }
+                    Text(
+                        name,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = if (!item.isRead && !expanded) FontWeight.Bold else FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
                 if (expanded) {
                     Row(
                         Modifier.clickable { showDetails = !showDetails },

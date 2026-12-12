@@ -83,6 +83,8 @@
     <string name="home_sync_error">Couldn’t refresh: %1$s</string>
     <string name="home_no_subject">(No subject)</string>
     <string name="home_unknown_sender">(Unknown sender)</string>
+    <string name="home_unread">Unread</string>
+    <string name="home_read">Read</string>
     <string name="home_starred">Starred</string>
     <string name="home_attachment">Has attachment</string>
     <string name="role_inbox">Inbox</string>

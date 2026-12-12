@@ -77,6 +77,8 @@
     <string name="home_sync_error">更新できませんでした: %1$s</string>
     <string name="home_no_subject">(件名なし)</string>
     <string name="home_unknown_sender">(差出人不明)</string>
+    <string name="home_unread">未読</string>
+    <string name="home_read">既読</string>
     <string name="home_starred">スター付き</string>
     <string name="home_attachment">添付ファイルあり</string>
     <string name="role_inbox">受信トレイ</string>

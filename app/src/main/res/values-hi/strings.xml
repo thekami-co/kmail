@@ -77,6 +77,8 @@
     <string name="home_sync_error">रीफ़्रेश नहीं हो सका: %1$s</string>
     <string name="home_no_subject">(कोई विषय नहीं)</string>
     <string name="home_unknown_sender">(अज्ञात प्रेषक)</string>
+    <string name="home_unread">अपठित</string>
+    <string name="home_read">पढ़ा हुआ</string>
     <string name="home_starred">स्टार किए गए</string>
     <string name="home_attachment">अटैचमेंट है</string>
     <string name="role_inbox">इनबॉक्स</string>

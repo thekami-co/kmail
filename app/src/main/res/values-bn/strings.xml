@@ -77,6 +77,8 @@
     <string name="home_sync_error">রিফ্রেশ করা যায়নি: %1$s</string>
     <string name="home_no_subject">(কোনো বিষয় নেই)</string>
     <string name="home_unknown_sender">(অজানা প্রেরক)</string>
+    <string name="home_unread">অপঠিত</string>
+    <string name="home_read">পঠিত</string>
     <string name="home_starred">তারকাচিহ্নিত</string>
     <string name="home_attachment">সংযুক্তি আছে</string>
     <string name="role_inbox">ইনবক্স</string>
