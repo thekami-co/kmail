@@ -310,4 +310,13 @@
         <item quantity="one">%1$dটি অ্যাকাউন্ট</item>
         <item quantity="other">%1$dটি অ্যাকাউন্ট</item>
     </plurals>
+    <string name="home_action_partial_missing">%2$dটির মধ্যে %1$dটি বার্তা আপডেট হয়েছে; %3$s।</string>
+    <plurals name="home_action_missing_count">
+        <item quantity="one">সার্ভারে আর নেই এমন বার্তা: %1$dটি।</item>
+        <item quantity="other">সার্ভারে আর নেই এমন বার্তা: %1$dটি।</item>
+    </plurals>
+    <plurals name="home_action_missing">
+        <item quantity="one">এই বার্তাটি সার্ভার থেকে আগেই সরানো হয়েছে।</item>
+        <item quantity="other">সার্ভারে আর নেই এমন বার্তা: %1$dটি।</item>
+    </plurals>
 </resources>

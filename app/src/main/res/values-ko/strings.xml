@@ -309,4 +309,13 @@
         <item quantity="other">%1$d개 계정</item>
     </plurals>
     <string name="settings_images">이미지 및 보낸 사람</string>
+    <string name="home_action_partial_missing">%2$d개 중 %1$d개 메시지를 업데이트했습니다. %3$s.</string>
+    <plurals name="home_action_missing_count">
+        <item quantity="one">서버에 더 이상 없는 메시지: %1$d개.</item>
+        <item quantity="other">서버에 더 이상 없는 메시지: %1$d개.</item>
+    </plurals>
+    <plurals name="home_action_missing">
+        <item quantity="one">이 메시지는 이미 서버에서 삭제되었습니다.</item>
+        <item quantity="other">서버에 더 이상 없는 메시지: %1$d개.</item>
+    </plurals>
 </resources>

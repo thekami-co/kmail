@@ -22,7 +22,9 @@ sealed interface MessageActionResult {
         val total: Int,
         val error: MailError? = null,
         val missingRole: FolderRole? = null,
+        val missingMessages: Int = 0,
     ) : MessageActionResult
+    data class Missing(val count: Int) : MessageActionResult
 }
 
 /**
@@ -34,6 +36,7 @@ class MessageActionsRepository @Inject constructor(
     private val providers: ProviderSource,
     private val folderDao: FolderDao,
     private val messageDao: MessageDao,
+    private val operations: FolderOperationCoordinator,
 ) {
     private class Batch(val folder: FolderEntity, val uidValidity: Long, val messages: List<MessageEntity>)
 
@@ -47,25 +50,27 @@ class MessageActionsRepository @Inject constructor(
         val total = batches.sumOf { it.messages.size }
         var completed = 0
         for (batch in batches) {
-            if (batch.folder.role == role) {
-                completed += batch.messages.size
-                continue
-            }
-            val target = folderDao.listByAccount(batch.folder.accountId).firstOrNull { it.role == role }
-                ?: return partial(completed, total, missingRole = role)
-            val provider = providers.forAccount(batch.folder.accountId)
-                ?: return partial(completed, total)
-            when (
-                val r = provider.moveMessages(
-                    remote(batch.folder), batch.uidValidity, batch.messages.map { it.uid }, remote(target),
-                )
-            ) {
-                is MailResult.Failure -> return partial(completed, total, r.error)
-                is MailResult.Success -> {
-                    messageDao.markRemoved(batch.messages.map { it.id }, now)
-                    completed += batch.messages.size
+            val result = operations.withFolderLock(batch.folder.id) {
+                val current = currentBatch(batch) ?: return@withFolderLock BatchResult(0)
+                if (current.folder.role == role) return@withFolderLock BatchResult(current.messages.size)
+                val target = folderDao.listByAccount(current.folder.accountId).firstOrNull { it.role == role }
+                    ?: return@withFolderLock BatchResult(0, missingRole = role)
+                val provider = providers.forAccount(current.folder.accountId)
+                    ?: return@withFolderLock BatchResult(0, error = MailError.Unknown("account_unavailable"))
+                when (val r = provider.moveMessages(
+                    remote(current.folder), current.uidValidity, current.messages.map { it.uid }, remote(target),
+                )) {
+                    is MailResult.Failure -> BatchResult(0, error = r.error)
+                    is MailResult.Success -> {
+                        messageDao.markRemoved(current.messages.map { it.id }, now)
+                        BatchResult(current.messages.size)
+                    }
                 }
             }
+            if (result.error != null || result.missingRole != null) {
+                return partial(completed, total, result.error, result.missingRole)
+            }
+            completed += result.completed
         }
         return MessageActionResult.Ok
     }
@@ -77,25 +82,26 @@ class MessageActionsRepository @Inject constructor(
         val total = batches.sumOf { it.messages.size }
         var completed = 0
         for (batch in batches) {
-            if (batch.folder.id == target.id) {
-                completed += batch.messages.size
-                continue
-            }
-            if (batch.folder.accountId != target.accountId) {
-                return partial(completed, total, MailError.Unsupported("different_account"))
-            }
-            val provider = providers.forAccount(target.accountId) ?: return partial(completed, total)
-            when (
-                val r = provider.moveMessages(
-                    remote(batch.folder), batch.uidValidity, batch.messages.map { it.uid }, remote(target),
-                )
-            ) {
-                is MailResult.Failure -> return partial(completed, total, r.error)
-                is MailResult.Success -> {
-                    messageDao.markRemoved(batch.messages.map { it.id }, now)
-                    completed += batch.messages.size
+            val result = operations.withFolderLock(batch.folder.id) {
+                val current = currentBatch(batch) ?: return@withFolderLock BatchResult(0)
+                if (current.folder.id == target.id) return@withFolderLock BatchResult(current.messages.size)
+                if (current.folder.accountId != target.accountId) {
+                    return@withFolderLock BatchResult(0, error = MailError.Unsupported("different_account"))
+                }
+                val provider = providers.forAccount(target.accountId)
+                    ?: return@withFolderLock BatchResult(0, error = MailError.Unknown("account_unavailable"))
+                when (val r = provider.moveMessages(
+                    remote(current.folder), current.uidValidity, current.messages.map { it.uid }, remote(target),
+                )) {
+                    is MailResult.Failure -> BatchResult(0, error = r.error)
+                    is MailResult.Success -> {
+                        messageDao.markRemoved(current.messages.map { it.id }, now)
+                        BatchResult(current.messages.size)
+                    }
                 }
             }
+            if (result.error != null) return partial(completed, total, result.error)
+            completed += result.completed
         }
         return MessageActionResult.Ok
     }
@@ -104,28 +110,66 @@ class MessageActionsRepository @Inject constructor(
         val batches = batches(ids)
         val total = batches.sumOf { it.messages.size }
         var completed = 0
+        var missing = 0
         for (batch in batches) {
-            val provider = providers.forAccount(batch.folder.accountId) ?: return partial(completed, total)
-            when (
-                val r = provider.updateFlags(
-                    remote(batch.folder), batch.uidValidity, batch.messages.map { it.uid }, isRead, isStarred,
-                )
-            ) {
-                is MailResult.Failure -> return partial(completed, total, r.error)
-                is MailResult.Success -> {
-                    batch.messages.forEach {
-                        messageDao.updateFlags(it.id, isRead ?: it.isRead, isStarred ?: it.isStarred)
+            val result = operations.withFolderLock(batch.folder.id) {
+                val current = currentBatch(batch) ?: return@withFolderLock BatchResult(0)
+                val provider = providers.forAccount(current.folder.accountId)
+                    ?: return@withFolderLock BatchResult(0, error = MailError.Unknown("account_unavailable"))
+                when (val r = provider.updateFlags(
+                    remote(current.folder), current.uidValidity, current.messages.map { it.uid }, isRead, isStarred,
+                )) {
+                    is MailResult.Failure -> BatchResult(0, error = r.error)
+                    is MailResult.Success -> {
+                        val applied = r.value.intersect(current.messages.mapTo(HashSet()) { it.uid })
+                        val appliedMessages = current.messages.filter { it.uid in applied }
+                        appliedMessages.forEach {
+                            messageDao.updateFlags(it.id, isRead ?: it.isRead, isStarred ?: it.isStarred)
+                        }
+                        val missingMessages = current.messages.filterNot { it.uid in applied }
+                        if (missingMessages.isNotEmpty()) {
+                            messageDao.markRemoved(missingMessages.map { it.id }, System.currentTimeMillis())
+                        }
+                        BatchResult(appliedMessages.size, missing = missingMessages.size)
                     }
-                    completed += batch.messages.size
                 }
             }
+            if (result.error != null) return partial(completed, total, result.error, missingMessages = missing)
+            completed += result.completed
+            missing += result.missing
         }
-        return MessageActionResult.Ok
+        return when {
+            missing == 0 -> MessageActionResult.Ok
+            completed == 0 -> MessageActionResult.Missing(missing)
+            else -> MessageActionResult.Partial(completed, total, missingMessages = missing)
+        }
+    }
+
+    private data class BatchResult(
+        val completed: Int,
+        val error: MailError? = null,
+        val missingRole: FolderRole? = null,
+        val missing: Int = 0,
+    )
+
+    /** Re-read after acquiring the folder lock; sync may have removed or invalidated the snapshot. */
+    private suspend fun currentBatch(batch: Batch): Batch? {
+        val folder = folderDao.getById(batch.folder.id) ?: return null
+        if (folder.accountId != batch.folder.accountId || folder.uidValidity != batch.uidValidity) return null
+        val ids = batch.messages.map { it.id }
+        val idSet = ids.toHashSet()
+        val current = messageDao.getByIds(ids).filter {
+            it.id in idSet && it.folderId == folder.id && it.accountId == folder.accountId &&
+                it.uidValidity == batch.uidValidity && it.removedAtMillis == null
+        }
+        return current.takeIf { it.isNotEmpty() }?.let { Batch(folder, batch.uidValidity, it) }
     }
 
     private suspend fun batches(ids: List<Long>): List<Batch> =
         messageDao.getByIds(ids).groupBy { it.folderId to it.uidValidity }.mapNotNull { (key, list) ->
-            folderDao.getById(key.first)?.let { Batch(it, key.second, list) }
+            folderDao.getById(key.first)?.takeIf { it.uidValidity == key.second }?.let { folder ->
+                list.filter { it.removedAtMillis == null }.takeIf { it.isNotEmpty() }?.let { Batch(folder, key.second, it) }
+            }
         }
 
     private fun remote(f: FolderEntity) = RemoteFolder(f.remoteName, f.displayName, f.role)
@@ -135,10 +179,13 @@ class MessageActionsRepository @Inject constructor(
         total: Int,
         error: MailError? = null,
         missingRole: FolderRole? = null,
+        missingMessages: Int = 0,
     ): MessageActionResult = if (completed == 0) {
-        if (missingRole != null) MessageActionResult.NoTargetFolder(missingRole)
+        if (missingMessages > 0 && error == null && missingRole == null) MessageActionResult.Missing(missingMessages)
+        else if (missingRole != null) MessageActionResult.NoTargetFolder(missingRole)
+        else if (missingMessages > 0) MessageActionResult.Partial(completed, total, error, missingRole, missingMessages)
         else MessageActionResult.Failed(error)
     } else {
-        MessageActionResult.Partial(completed, total, error, missingRole)
+        MessageActionResult.Partial(completed, total, error, missingRole, missingMessages)
     }
 }

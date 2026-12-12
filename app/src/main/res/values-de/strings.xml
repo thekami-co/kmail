@@ -311,4 +311,13 @@
         <item quantity="other">%1$d Konten</item>
     </plurals>
     <string name="settings_images">Bilder und Absender</string>
+    <string name="home_action_partial_missing">%1$d von %2$d Nachrichten aktualisiert; %3$s.</string>
+    <plurals name="home_action_missing_count">
+        <item quantity="one">%1$d Nachrichten sind auf dem Server nicht mehr vorhanden.</item>
+        <item quantity="other">%1$d Nachrichten sind auf dem Server nicht mehr vorhanden.</item>
+    </plurals>
+    <plurals name="home_action_missing">
+        <item quantity="one">Diese Nachricht wurde bereits vom Server entfernt.</item>
+        <item quantity="other">%1$d Nachrichten sind auf dem Server nicht mehr vorhanden.</item>
+    </plurals>
 </resources>

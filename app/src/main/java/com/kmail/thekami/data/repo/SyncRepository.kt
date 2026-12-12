@@ -24,17 +24,17 @@ data class OlderResult(val error: MailError?, val noMore: Boolean)
  * Per-account and per-folder locks stop two syncs of the same thing from racing.
  *
  * With [reconcile] on, a sync also compares the cached messages with the server: messages that
- * were deleted or moved elsewhere are hidden, and read or star changes are copied. It costs one
- * more connection, so background sync turns it off.
+ * were deleted or moved elsewhere are hidden, and read or star changes are copied. Flag checks request
+ * only UIDs already present in the local cache, including during background sync.
  */
 @Singleton
 class SyncRepository @Inject constructor(
     private val providers: ProviderSource,
     private val folderDao: FolderDao,
     private val messageDao: MessageDao,
+    private val operations: FolderOperationCoordinator,
 ) {
     private val accountLocks = ConcurrentHashMap<String, Mutex>()
-    private val folderLocks = ConcurrentHashMap<Long, Mutex>()
 
     /** Updates the folder list, then syncs the inbox. */
     suspend fun syncAccount(accountId: String, reconcile: Boolean = true, includeSent: Boolean = reconcile): MailError? =
@@ -47,7 +47,15 @@ class SyncRepository @Inject constructor(
             val remoteNames = remote.mapTo(HashSet()) { it.remoteName }
             folderDao.listByAccount(accountId)
                 .filter { it.remoteName !in remoteNames }
-                .forEach { folderDao.deleteById(it.id) }
+                .forEach { stale ->
+                    operations.withFolderLock(stale.id) {
+                        // Re-check under the same lock used by actions and sync before cascading rows away.
+                        val current = folderDao.getById(stale.id)
+                        if (current?.accountId == accountId && current.remoteName !in remoteNames) {
+                            folderDao.deleteById(stale.id)
+                        }
+                    }
+                }
             for (rf in remote) {
                 val existing = folderDao.find(accountId, rf.remoteName)
                 if (existing == null) {
@@ -66,14 +74,14 @@ class SyncRepository @Inject constructor(
             val inbox = folderDao.listByAccount(accountId).firstOrNull { it.role == FolderRole.INBOX }
             val inboxError = inbox?.let { syncFolder(it.id, reconcile) }
             val sent = if (includeSent) folderDao.listByAccount(accountId).firstOrNull { it.role == FolderRole.SENT } else null
-            val sentError = sent?.let { syncFolder(it.id, reconcile = false) }
+            val sentError = sent?.let { syncFolder(it.id, reconcile = reconcile) }
             inboxError ?: sentError
         }
 
     suspend fun syncFolder(folderId: Long, reconcile: Boolean = true): MailError? =
-        folderLocks.getOrPut(folderId) { Mutex() }.withLock {
-            val folder = folderDao.getById(folderId) ?: return@withLock null
-            val provider = providers.forAccount(folder.accountId) ?: return@withLock null
+        operations.withFolderLock(folderId) {
+            val folder = folderDao.getById(folderId) ?: return@withFolderLock null
+            val provider = providers.forAccount(folder.accountId) ?: return@withFolderLock null
             val remote = RemoteFolder(folder.remoteName, folder.displayName, folder.role)
 
             var known = folder.uidValidity
@@ -84,7 +92,7 @@ class SyncRepository @Inject constructor(
                 if (afterUid == null) fetchedNewest = true
 
                 var snapshot = when (val r = provider.fetchHeaders(remote, afterUid, PAGE)) {
-                    is MailResult.Failure -> return@withLock r.error
+                    is MailResult.Failure -> return@withFolderLock r.error
                     is MailResult.Success -> r.value
                 }
                 if (known != null && snapshot.uidValidity != known) {
@@ -92,7 +100,7 @@ class SyncRepository @Inject constructor(
                     messageDao.deleteStaleValidity(folder.id, snapshot.uidValidity)
                     fetchedNewest = true
                     snapshot = when (val r = provider.fetchHeaders(remote, null, PAGE)) {
-                        is MailResult.Failure -> return@withLock r.error
+                        is MailResult.Failure -> return@withFolderLock r.error
                         is MailResult.Success -> r.value
                     }
                 }
@@ -111,17 +119,16 @@ class SyncRepository @Inject constructor(
                 rounds++
                 if (fetchedNewest || snapshot.headers.size < PAGE || rounds >= MAX_ROUNDS) break
             }
-            if (reconcile) known?.let { reconcileWithServer(provider, remote, folder.id, it) }
-            null
+            if (reconcile) known?.let { reconcileWithServer(provider, remote, folder.id, it) } else null
         }
 
     /** Loads the next older page of a folder. */
     suspend fun loadOlder(folderId: Long): OlderResult =
-        folderLocks.getOrPut(folderId) { Mutex() }.withLock {
-            val folder = folderDao.getById(folderId) ?: return@withLock OlderResult(null, true)
-            val validity = folder.uidValidity ?: return@withLock OlderResult(null, true)
-            val oldest = messageDao.minUid(folder.id, validity) ?: return@withLock OlderResult(null, true)
-            val provider = providers.forAccount(folder.accountId) ?: return@withLock OlderResult(null, true)
+        operations.withFolderLock(folderId) {
+            val folder = folderDao.getById(folderId) ?: return@withFolderLock OlderResult(null, true)
+            val validity = folder.uidValidity ?: return@withFolderLock OlderResult(null, true)
+            val oldest = messageDao.minUid(folder.id, validity) ?: return@withFolderLock OlderResult(null, true)
+            val provider = providers.forAccount(folder.accountId) ?: return@withFolderLock OlderResult(null, true)
             val remote = RemoteFolder(folder.remoteName, folder.displayName, folder.role)
             when (val r = provider.fetchOlder(remote, validity, oldest, PAGE)) {
                 is MailResult.Failure -> OlderResult(r.error, false)
@@ -137,11 +144,11 @@ class SyncRepository @Inject constructor(
         remote: RemoteFolder,
         folderId: Long,
         uidValidity: Long,
-    ) {
+    ): MailError? {
         val cached = messageDao.listLive(folderId, uidValidity)
-        if (cached.isEmpty()) return
-        val flags = when (val r = provider.fetchFlags(remote, uidValidity, cached.minOf { it.uid })) {
-            is MailResult.Failure -> return // a failed comparison must never hide mail
+        if (cached.isEmpty()) return null
+        val flags = when (val r = provider.fetchFlags(remote, uidValidity, cached.map { it.uid })) {
+            is MailResult.Failure -> return r.error // a failed comparison must never hide mail
             is MailResult.Success -> r.value
         }
         val byUid = flags.associateBy { it.uid }
@@ -153,6 +160,7 @@ class SyncRepository @Inject constructor(
                 messageDao.updateFlags(m.id, f.isRead, f.isStarred)
             }
         }
+        return null
     }
 
     private fun RemoteMessageHeader.toEntity(folder: FolderEntity, uidValidity: Long) = MessageEntity(

@@ -335,4 +335,13 @@
         <item quantity="one">%1$d account</item>
         <item quantity="other">%1$d accounts</item>
     </plurals>
+    <string name="home_action_partial_missing">%1$d of %2$d messages were updated; %3$s.</string>
+    <plurals name="home_action_missing_count">
+        <item quantity="one">%1$d message no longer exists on the server.</item>
+        <item quantity="other">%1$d messages no longer exist on the server.</item>
+    </plurals>
+    <plurals name="home_action_missing">
+        <item quantity="one">This message was already removed from the server.</item>
+        <item quantity="other">%1$d messages no longer exist on the server.</item>
+    </plurals>
 </resources>

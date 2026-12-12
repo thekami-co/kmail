@@ -226,8 +226,8 @@ class AngusMailProvider(
         uids: List<Long>,
         isRead: Boolean?,
         isStarred: Boolean?,
-    ): MailResult<Unit> {
-        if (uids.isEmpty()) return MailResult.Success(Unit)
+    ): MailResult<Set<Long>> {
+        if (uids.isEmpty()) return MailResult.Success(emptySet())
         return withStore { store ->
             store.withFolder(folder.remoteName, Folder.READ_WRITE) { f, uf ->
                 checkValidity(uf, uidValidity)
@@ -236,6 +236,7 @@ class AngusMailProvider(
                     isRead?.let { f.setFlags(messages, Flags(Flags.Flag.SEEN), it) }
                     isStarred?.let { f.setFlags(messages, Flags(Flags.Flag.FLAGGED), it) }
                 }
+                messages.mapNotNull { message -> uf.getUID(message).takeIf { it > 0L } }.toSet()
             }
         }
     }
@@ -357,23 +358,25 @@ class AngusMailProvider(
     override suspend fun fetchFlags(
         folder: RemoteFolder,
         uidValidity: Long,
-        fromUid: Long,
+        uids: List<Long>,
     ): MailResult<List<RemoteFlags>> = withStore { store ->
         store.withFolder(folder.remoteName, Folder.READ_ONLY) { f, uf ->
             checkValidity(uf, uidValidity)
-            if (f.messageCount == 0) {
+            val requested = uids.distinct().filter { it in 1..MAX_IMAP_UINT32 }
+            if (requested.isEmpty()) {
                 emptyList<RemoteFlags>()
             } else {
-                val messages = uf.getMessagesByUID(fromUid, UIDFolder.LASTUID)
+                val requestedSet = requested.toHashSet()
+                val messages = uf.getMessagesByUID(requested.toLongArray()).filterNotNull().toTypedArray()
+                if (messages.isEmpty()) return@withFolder emptyList<RemoteFlags>()
                 val profile = FetchProfile().apply {
                     add(FetchProfile.Item.FLAGS)
                     add(UIDFolder.FetchProfileItem.UID)
                 }
                 f.fetch(messages, profile)
-                // "N:*" always includes the last message, even if its UID is below N.
                 messages.mapNotNull { m ->
                     val uid = uf.getUID(m)
-                    if (uid < fromUid) null else RemoteFlags(uid, m.isSet(Flags.Flag.SEEN), m.isSet(Flags.Flag.FLAGGED))
+                    if (uid !in requestedSet) null else RemoteFlags(uid, m.isSet(Flags.Flag.SEEN), m.isSet(Flags.Flag.FLAGGED))
                 }
             }
         }

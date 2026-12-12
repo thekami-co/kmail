@@ -21,7 +21,7 @@ import org.junit.Test
 
 private class RecordingProvider : MailProvider {
     override val capabilities = ProviderCapabilities(supportsPush = false, supportsCategories = false)
-    var flagResult: MailResult<Unit> = MailResult.Success(Unit)
+    var flagResult: MailResult<Set<Long>>? = null
     var moveResult: MailResult<Unit> = MailResult.Success(Unit)
     var flagFailureOnCall: Int? = null
     val flagCalls = mutableListOf<List<Long>>()
@@ -29,7 +29,7 @@ private class RecordingProvider : MailProvider {
 
     override suspend fun fetchOlder(folder: RemoteFolder, uidValidity: Long, beforeUid: Long, limit: Int): MailResult<List<RemoteMessageHeader>> =
         MailResult.Success(emptyList())
-    override suspend fun fetchFlags(folder: RemoteFolder, uidValidity: Long, fromUid: Long): MailResult<List<RemoteFlags>> =
+    override suspend fun fetchFlags(folder: RemoteFolder, uidValidity: Long, uids: List<Long>): MailResult<List<RemoteFlags>> =
         MailResult.Success(emptyList())
     override suspend fun fetchRawBatch(folder: RemoteFolder, uidValidity: Long, uids: List<Long>, maxBytesEach: Long): MailResult<Map<Long, ByteArray>> =
         MailResult.Success(emptyMap())
@@ -41,10 +41,10 @@ private class RecordingProvider : MailProvider {
         MailResult.Failure(MailError.Unsupported())
     override suspend fun updateFlags(
         folder: RemoteFolder, uidValidity: Long, uids: List<Long>, isRead: Boolean?, isStarred: Boolean?,
-    ): MailResult<Unit> {
+    ): MailResult<Set<Long>> {
         flagCalls += uids
         if (flagFailureOnCall == flagCalls.size) return MailResult.Failure(MailError.Network("x"))
-        return flagResult
+        return flagResult ?: MailResult.Success(uids.toSet())
     }
     override suspend fun moveMessages(
         folder: RemoteFolder, uidValidity: Long, uids: List<Long>, destination: RemoteFolder,
@@ -62,16 +62,18 @@ class MessageActionsRepositoryTest {
     private val folders = FakeFolderDao()
     private val messages = FakeMessageDao()
     private val provider = RecordingProvider()
+    private val operations = FolderOperationCoordinator()
     private val repo = MessageActionsRepository(
         object : ProviderSource {
             override suspend fun forAccount(accountId: String): MailProvider = provider
         },
         folders,
         messages,
+        operations,
     )
 
     private suspend fun folder(name: String, role: FolderRole) =
-        folders.insert(FolderEntity(accountId = "a", remoteName = name, displayName = name, role = role))
+        folders.insert(FolderEntity(accountId = "a", remoteName = name, displayName = name, role = role, uidValidity = 5))
 
     private fun msg(folderId: Long, uid: Long) = MessageEntity(
         accountId = "a", folderId = folderId, uidValidity = 5, uid = uid, subject = "s",
@@ -100,6 +102,31 @@ class MessageActionsRepositoryTest {
         provider.flagResult = MailResult.Failure(MailError.Network("x"))
         assertEquals(MessageActionResult.Failed(MailError.Network("x")), repo.setStarred(listOf(1), true))
         assertTrue(messages.rows.none { it.isStarred })
+    }
+
+    @Test
+    fun partialUidResponseUpdatesOnlyConfirmedMessagesAndHidesMissingOnes() = runTest {
+        seed()
+        provider.flagResult = MailResult.Success(setOf(10L, 999L))
+
+        val result = repo.setRead(listOf(1, 2), true)
+
+        assertEquals(MessageActionResult.Partial(1, 2, missingMessages = 1), result)
+        assertTrue(messages.rows.first { it.uid == 10L }.isRead)
+        val missing = messages.rows.first { it.uid == 11L }
+        assertTrue(!missing.isRead)
+        assertNotNull(missing.removedAtMillis)
+    }
+
+    @Test
+    fun emptyUidResponseDoesNotUpdateFlagsAndMarksRowsMissing() = runTest {
+        seed()
+        provider.flagResult = MailResult.Success(emptySet())
+
+        val result = repo.setRead(listOf(1, 2), true)
+
+        assertEquals(MessageActionResult.Missing(2), result)
+        assertTrue(messages.rows.all { !it.isRead && it.removedAtMillis != null })
     }
 
     @Test

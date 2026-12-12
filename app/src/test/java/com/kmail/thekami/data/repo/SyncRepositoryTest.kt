@@ -17,6 +17,10 @@ import com.kmail.thekami.domain.model.RemoteFlags
 import com.kmail.thekami.domain.model.RemoteFolder
 import com.kmail.thekami.domain.model.RemoteMessageHeader
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -111,12 +115,26 @@ internal class FakeProvider : MailProvider {
     override val capabilities = ProviderCapabilities(supportsPush = false, supportsCategories = false)
     var folders: MailResult<List<RemoteFolder>> = MailResult.Success(emptyList())
     val fetchCalls = mutableListOf<Long?>()
+    val flagCalls = mutableListOf<List<Long>>()
     var onFetch: (Long?) -> MailResult<FolderSnapshot> = { MailResult.Success(FolderSnapshot(1, 1, emptyList())) }
 
     override suspend fun appendMessage(folder: RemoteFolder, rawMime: ByteArray, isRead: Boolean) = MailResult.Success(Unit)
-    var flags: MailResult<List<RemoteFlags>> = MailResult.Failure(MailError.Unsupported())
+    var flags: MailResult<List<RemoteFlags>>? = null
+    var onFetchFlags: suspend (RemoteFolder, List<Long>) -> MailResult<List<RemoteFlags>> = { _, requested ->
+        when (val result = flags) {
+            null -> MailResult.Success(requested.map { RemoteFlags(it, false, false) })
+            is MailResult.Failure -> result
+            is MailResult.Success -> MailResult.Success(result.value.filter { it.uid in requested })
+        }
+    }
     var older: MailResult<List<RemoteMessageHeader>> = MailResult.Success(emptyList())
-    override suspend fun fetchFlags(folder: RemoteFolder, uidValidity: Long, fromUid: Long) = flags
+    override suspend fun fetchFlags(folder: RemoteFolder, uidValidity: Long, uids: List<Long>): MailResult<List<RemoteFlags>> {
+        flagCalls += uids
+        return onFetchFlags(folder, uids)
+    }
+    var onUpdateFlags: suspend (List<Long>, Boolean?, Boolean?) -> MailResult<Set<Long>> = { uids, _, _ ->
+        MailResult.Success(uids.toSet())
+    }
     override suspend fun fetchOlder(folder: RemoteFolder, uidValidity: Long, beforeUid: Long, limit: Int) = older
 
     var batch: MailResult<Map<Long, ByteArray>> = MailResult.Success(emptyMap())
@@ -135,7 +153,7 @@ internal class FakeProvider : MailProvider {
         MailResult.Failure(MailError.Unsupported())
     override suspend fun updateFlags(
         folder: RemoteFolder, uidValidity: Long, uids: List<Long>, isRead: Boolean?, isStarred: Boolean?,
-    ) = MailResult.Success(Unit)
+    ) = onUpdateFlags(uids, isRead, isStarred)
     override suspend fun moveMessages(
         folder: RemoteFolder, uidValidity: Long, uids: List<Long>, destination: RemoteFolder,
     ) = MailResult.Success(Unit)
@@ -147,12 +165,14 @@ class SyncRepositoryTest {
     private val folders = FakeFolderDao()
     private val messages = FakeMessageDao()
     private val provider = FakeProvider()
+    private val operations = FolderOperationCoordinator()
     private val repo = SyncRepository(
         object : ProviderSource {
             override suspend fun forAccount(accountId: String): MailProvider = provider
         },
         folders,
         messages,
+        operations,
     )
 
     private fun h(uid: Long) = RemoteMessageHeader(
@@ -270,10 +290,89 @@ class SyncRepositoryTest {
     }
 
     @Test
+    fun reconciliationRequestsOnlyCachedUidsIncludingSparseUidSets() = runTest {
+        val id = addInbox()
+        provider.onFetch = { MailResult.Success(FolderSnapshot(5, 1001, listOf(h(2), h(1000)))) }
+        provider.flags = MailResult.Success(listOf(RemoteFlags(2, true, false), RemoteFlags(1000, false, true)))
+
+        assertNull(repo.syncFolder(id))
+
+        assertEquals(listOf(listOf(2L, 1000L)), provider.flagCalls)
+        assertTrue(messages.rows.first { it.uid == 2L }.isRead)
+        assertTrue(messages.rows.first { it.uid == 1000L }.isStarred)
+    }
+
+    @Test
+    fun flagActionWaitsForReconciliationSnapshotBeforeWriting() = runTest {
+        val id = addInbox()
+        provider.onFetch = { MailResult.Success(FolderSnapshot(5, 2, listOf(h(1)))) }
+        val snapshotTaken = CompletableDeferred<Unit>()
+        val releaseSnapshot = CompletableDeferred<Unit>()
+        provider.onFetchFlags = { _, _ ->
+            snapshotTaken.complete(Unit)
+            releaseSnapshot.await()
+            MailResult.Success(listOf(RemoteFlags(1, isRead = false, isStarred = false)))
+        }
+        var remoteWrite = false
+        provider.onUpdateFlags = { uids, _, _ ->
+            remoteWrite = true
+            MailResult.Success(uids.toSet())
+        }
+        assertNull(repo.syncFolder(id, reconcile = false))
+
+        val syncJob = async { repo.syncFolder(id) }
+        snapshotTaken.await()
+        val actions = MessageActionsRepository(
+            object : ProviderSource { override suspend fun forAccount(accountId: String) = provider },
+            folders,
+            messages,
+            operations,
+        )
+        val actionJob = launch { actions.setRead(listOf(1), true) }
+        runCurrent()
+        assertTrue(!remoteWrite)
+
+        releaseSnapshot.complete(Unit)
+        syncJob.await()
+        actionJob.join()
+
+        assertTrue(remoteWrite)
+        assertTrue(messages.rows.single().isRead)
+    }
+
+    @Test
+    fun anotherFolderCanSyncWhileOneFoldersReconciliationIsWaiting() = runTest {
+        val firstId = addInbox()
+        val secondId = folders.insert(
+            FolderEntity(accountId = "a", remoteName = "Archive", displayName = "Archive", role = FolderRole.ARCHIVE),
+        )
+        provider.onFetch = { MailResult.Success(FolderSnapshot(5, 2, listOf(h(1)))) }
+        assertNull(repo.syncFolder(firstId, reconcile = false))
+        assertNull(repo.syncFolder(secondId, reconcile = false))
+        val firstSnapshotTaken = CompletableDeferred<Unit>()
+        val releaseFirst = CompletableDeferred<Unit>()
+        provider.onFetchFlags = { folder, uids ->
+            if (folder.remoteName == "INBOX") {
+                firstSnapshotTaken.complete(Unit)
+                releaseFirst.await()
+            }
+            MailResult.Success(uids.map { RemoteFlags(it, false, false) })
+        }
+
+        val firstSync = async { repo.syncFolder(firstId) }
+        firstSnapshotTaken.await()
+        assertNull(repo.syncFolder(secondId))
+        releaseFirst.complete(Unit)
+        assertNull(firstSync.await())
+    }
+
+    @Test
     fun reconcileFailureOrSkippingKeepsEverything() = runTest {
         val id = addInbox()
         provider.onFetch = { MailResult.Success(FolderSnapshot(5, 4, listOf(h(1), h(2)))) }
-        assertNull(repo.syncFolder(id))
+        provider.flags = MailResult.Failure(MailError.Network("flags"))
+        assertEquals(MailError.Network("flags"), repo.syncFolder(id))
+        assertTrue(messages.rows.all { it.removedAtMillis == null })
         provider.flags = MailResult.Success(emptyList())
         assertNull(repo.syncFolder(id, reconcile = false))
         assertTrue(messages.rows.all { it.removedAtMillis == null })

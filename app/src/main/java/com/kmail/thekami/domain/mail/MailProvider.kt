@@ -31,14 +31,14 @@ interface MailProvider {
         uid: Long,
     ): MailResult<ByteArray>
 
-    /** Null flag values are left unchanged. */
+    /** Null flag values are left unchanged. Returns the requested UIDs found and updated remotely. */
     suspend fun updateFlags(
         folder: RemoteFolder,
         uidValidity: Long,
         uids: List<Long>,
         isRead: Boolean?,
         isStarred: Boolean?,
-    ): MailResult<Unit>
+    ): MailResult<Set<Long>>
 
     suspend fun moveMessages(
         folder: RemoteFolder,
@@ -64,11 +64,11 @@ interface MailProvider {
         limit: Int,
     ): MailResult<List<com.kmail.thekami.domain.model.RemoteMessageHeader>>
 
-    /** Flags of every message with a UID of [fromUid] or higher. Missing UIDs were deleted or moved on the server. */
+    /** Flags for requested UIDs. UIDs absent from the returned list were deleted or moved on the server. */
     suspend fun fetchFlags(
         folder: RemoteFolder,
         uidValidity: Long,
-        fromUid: Long,
+        uids: List<Long>,
     ): MailResult<List<com.kmail.thekami.domain.model.RemoteFlags>>
 
     /** Raw messages for [uids] over one connection. Messages bigger than [maxBytesEach] are skipped. */

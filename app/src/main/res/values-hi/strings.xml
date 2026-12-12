@@ -311,4 +311,13 @@
         <item quantity="other">%1$d खाते</item>
     </plurals>
     <string name="settings_images">चित्र और प्रेषक</string>
+    <string name="home_action_partial_missing">%2$d में से %1$d संदेश अपडेट हुए; %3$s।</string>
+    <plurals name="home_action_missing_count">
+        <item quantity="one">सर्वर पर अब मौजूद नहीं संदेश: %1$d।</item>
+        <item quantity="other">सर्वर पर अब मौजूद नहीं संदेश: %1$d।</item>
+    </plurals>
+    <plurals name="home_action_missing">
+        <item quantity="one">यह संदेश सर्वर से पहले ही हटाया जा चुका है।</item>
+        <item quantity="other">सर्वर पर अब मौजूद नहीं संदेश: %1$d।</item>
+    </plurals>
 </resources>
