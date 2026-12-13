@@ -105,6 +105,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kmail.thekami.R
+import com.kmail.thekami.ui.theme.rememberReducedMotion
 import com.kmail.thekami.data.db.FolderEntity
 import com.kmail.thekami.ui.components.AppIcons
 import com.kmail.thekami.ui.setup.messageRes
@@ -134,6 +135,7 @@ fun HomeScreen(
     val listState = rememberLazyListState()
     var showMove by remember { mutableStateOf(false) }
     var searching by rememberSaveable { mutableStateOf(false) }
+    val reducedMotion = rememberReducedMotion()
     // The list drops in from just under the search pill when searching starts.
     val fall = remember { Animatable(1f) }
     val fallPx = with(LocalDensity.current) { 48.dp.toPx() }
@@ -337,7 +339,7 @@ fun HomeScreen(
                                         entries,
                                         key = { if (it is ListEntry.Header) "h-${it.bucket.name}" else (it as ListEntry.Row).item.id },
                                     ) { entry ->
-                                        val motion = Modifier.animateItem(
+                                        val motion = if (reducedMotion) Modifier else Modifier.animateItem(
                                             fadeInSpec = tween(240),
                                             placementSpec = spring(
                                                 stiffness = Spring.StiffnessMediumLow,
@@ -360,7 +362,8 @@ fun HomeScreen(
                                                     onToggleStar = { haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove); vm.toggleStar(item.id, !item.isStarred) },
                                                     onArchive = { vm.archiveOne(item.id) },
                                                     onDelete = { vm.deleteOne(item.id) },
-onToggleRead = { vm.toggleRead(item.id, !item.isRead) },
+                                                    onToggleRead = { vm.toggleRead(item.id, !item.isRead) },
+                                                    reducedMotion = reducedMotion,
                                                 )
                                             }
                                         }

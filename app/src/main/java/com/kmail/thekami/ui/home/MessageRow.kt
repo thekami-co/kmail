@@ -13,6 +13,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -43,11 +44,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxState
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -63,6 +65,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
@@ -75,11 +78,14 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kmail.thekami.R
 import com.kmail.thekami.ui.components.AppIcons
+import com.kmail.thekami.ui.components.VerificationCodeChip
+import kotlin.math.abs
 import java.util.Date
 import kotlinx.coroutines.delay
 
 private val StarAmber = Color(0xFFF2A900)
 private val RowShape = RoundedCornerShape(20.dp)
+private const val SwipeThreshold = 0.4f
 
 @Composable
 private fun formatTime(millis: Long): String {
@@ -112,40 +118,50 @@ fun SwipeableMessageRow(
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
     onToggleRead: () -> Unit = {},
+    reducedMotion: Boolean = false,
 ) {
     val context = LocalContext.current
     val prefs = remember { InboxPrefs.get(context) }
     val rightAction by prefs.swipeRight.collectAsStateWithLifecycle()
     val leftAction by prefs.swipeLeft.collectAsStateWithLifecycle()
     val haptics = LocalHapticFeedback.current
-    val state = rememberSwipeToDismissBoxState(positionalThreshold = { distance -> distance * 0.4f })
-    // The read mark flips at once. The list catches up when the update lands.
-    var read by remember(item.id, item.isRead) { mutableStateOf(item.isRead) }
+    // A restored list must not replay a swipe that had already issued its action.
+    val state = remember(item.id) { SwipeToDismissBoxState(SwipeToDismissBoxValue.Settled) { it * SwipeThreshold } }
+    var width by remember { mutableStateOf(0) }
+    val armed by remember(state) {
+        derivedStateOf {
+            width > 0 && state.dismissDirection != SwipeToDismissBoxValue.Settled &&
+                abs(state.requireOffset()) >= width * SwipeThreshold
+        }
+    }
+    LaunchedEffect(armed) {
+        if (armed && state.settledValue == SwipeToDismissBoxValue.Settled) {
+            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+        }
+    }
 
-    LaunchedEffect(state.currentValue) {
-        val value = state.currentValue
+    LaunchedEffect(state.settledValue) {
+        val value = state.settledValue
         if (value == SwipeToDismissBoxValue.Settled) return@LaunchedEffect
         val action = if (value == SwipeToDismissBoxValue.StartToEnd) rightAction else leftAction
-        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
         when (action) {
             SwipeAction.ARCHIVE -> onArchive()
             SwipeAction.DELETE -> onDelete()
             SwipeAction.STAR -> onToggleStar()
-            SwipeAction.READ -> {
-                read = !read
-                onToggleRead()
-            }
+            SwipeAction.READ -> onToggleRead()
             SwipeAction.NONE -> Unit
         }
         // Archive and delete remove this row, which ends this effect. Anything else brings the card back.
-        val staysInList = action == SwipeAction.STAR || action == SwipeAction.READ || action == SwipeAction.NONE
-        delay(if (staysInList) 150 else 1200)
-        state.reset()
+        if (reducedMotion) state.snapTo(SwipeToDismissBoxValue.Settled) else {
+            if (action == SwipeAction.ARCHIVE || action == SwipeAction.DELETE) delay(180)
+            state.reset()
+        }
     }
 
     SwipeToDismissBox(
         state = state,
-        modifier = modifier.padding(horizontal = 8.dp, vertical = 1.dp).clip(RowShape),
+        modifier = modifier.padding(horizontal = 8.dp, vertical = 1.dp).clip(RowShape)
+            .onSizeChanged { width = it.width },
         enableDismissFromStartToEnd = !selecting && rightAction != SwipeAction.NONE,
         enableDismissFromEndToStart = !selecting && leftAction != SwipeAction.NONE,
         backgroundContent = {
@@ -156,7 +172,6 @@ fun SwipeableMessageRow(
                 toStart -> leftAction
                 else -> SwipeAction.NONE
             }
-            val armed = state.targetValue != SwipeToDismissBoxValue.Settled
             val scheme = MaterialTheme.colorScheme
             val container by animateColorAsState(
                 targetValue = when {
@@ -166,6 +181,7 @@ fun SwipeableMessageRow(
                     action == SwipeAction.READ -> scheme.tertiaryContainer
                     else -> scheme.primaryContainer
                 },
+                animationSpec = if (reducedMotion) snap() else tween(160),
                 label = "swipe-container",
             )
             val iconTint = when (action) {
@@ -176,7 +192,7 @@ fun SwipeableMessageRow(
             }
             val iconScale by animateFloatAsState(
                 targetValue = if (armed) 1.1f else 0.75f,
-                animationSpec = spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMedium),
+                animationSpec = if (reducedMotion) snap() else spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMedium),
                 label = "swipe-icon",
             )
             Box(
@@ -187,7 +203,7 @@ fun SwipeableMessageRow(
                     SwipeAction.ARCHIVE -> AppIcons.Archive
                     SwipeAction.DELETE -> AppIcons.Trash
                     SwipeAction.STAR -> if (item.isStarred) AppIcons.StarOutline else AppIcons.Star
-                    SwipeAction.READ -> if (read) AppIcons.MarkUnread else AppIcons.MailOpen
+                    SwipeAction.READ -> if (item.isRead) AppIcons.MarkUnread else AppIcons.MailOpen
                     SwipeAction.NONE -> null
                 }
                 if (icon != null) {
@@ -201,7 +217,7 @@ fun SwipeableMessageRow(
             }
         },
     ) {
-        MessageRow(item.copy(isRead = read), selected, onClick, onLongClick, onToggleStar)
+        MessageRow(item, selected, onClick, onLongClick, onToggleStar, reducedMotion)
     }
 }
 
@@ -213,13 +229,18 @@ private fun MessageRow(
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     onToggleStar: () -> Unit,
+    reducedMotion: Boolean,
 ) {
     val unread = !item.isRead
     val scheme = MaterialTheme.colorScheme
     val readState = stringResource(if (unread) R.string.home_unread else R.string.home_read)
     val background by animateColorAsState(
-        targetValue = if (selected) scheme.secondaryContainer else scheme.surface,
-        animationSpec = tween(180),
+        targetValue = when {
+            selected -> scheme.secondaryContainer
+            unread -> scheme.surfaceContainerLow
+            else -> scheme.surface
+        },
+        animationSpec = if (reducedMotion) snap() else tween(180),
         label = "row-background",
     )
     // The star changes the moment it is tapped. The list catches up when the update lands.
@@ -311,10 +332,10 @@ private fun MessageRow(
                         modifier = Modifier.size(24.dp),
                         contentAlignment = Alignment.Center,
                         transitionSpec = {
-                            (
+                            if (reducedMotion) androidx.compose.animation.EnterTransition.None togetherWith androidx.compose.animation.ExitTransition.None else (
                                 scaleIn(spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMedium), initialScale = 0.5f) +
                                     fadeIn(tween(90))
-                                ) togetherWith fadeOut(tween(70))
+                            ) togetherWith fadeOut(tween(70))
                         },
                         label = "star",
                     ) { isStarred ->
@@ -327,6 +348,7 @@ private fun MessageRow(
                     }
                 }
             }
+            VerificationCodeChip(item.subject, item.snippet, item.receivedAtMillis)
         }
     }
 }

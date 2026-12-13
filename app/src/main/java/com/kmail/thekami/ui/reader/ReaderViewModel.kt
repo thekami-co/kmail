@@ -42,6 +42,7 @@ data class LoadedBody(
     val html: String,
     val blockedRemote: Int,
     val allowRemote: Boolean,
+    val verificationText: String,
 )
 
 data class ReaderUiState(
@@ -189,10 +190,12 @@ class ReaderViewModel @Inject constructor(
 
     private suspend fun renderBody(id: Long, message: ParsedMessage, allowRemote: Boolean) {
         val dark = darkView
-        val sanitized = withContext(Dispatchers.Default) { HtmlSanitizer.render(message, allowRemote, dark) }
+        val (sanitized, verificationText) = withContext(Dispatchers.Default) {
+            HtmlSanitizer.render(message, allowRemote, dark) to (message.textBody?.take(1600) ?: message.previewText())
+        }
         _state.update {
             it.copy(
-                bodies = it.bodies + (id to LoadedBody(message, sanitized.html, sanitized.blockedRemoteCount, allowRemote)),
+                bodies = it.bodies + (id to LoadedBody(message, sanitized.html, sanitized.blockedRemoteCount, allowRemote, verificationText)),
                 loadingBodies = it.loadingBodies - id,
                 failedBodies = it.failedBodies - id,
                 darkView = dark,

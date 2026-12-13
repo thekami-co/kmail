@@ -3,6 +3,7 @@ package com.kmail.thekami.ui.reader
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import com.kmail.thekami.ui.components.LinkOpener
+import com.kmail.thekami.ui.components.VerificationCodeChip
 import com.kmail.thekami.ui.components.AppIcons
 import android.content.Intent
 import android.net.Uri
@@ -686,6 +687,12 @@ private fun ThreadEntry(
                             color = MaterialTheme.colorScheme.primary,
                         )
                     }
+                }
+                if (body != null) {
+                    VerificationCodeChip(
+                        body.message.subject, body.verificationText, item.receivedAtMillis,
+                        Modifier.padding(horizontal = 16.dp),
+                    )
                 }
                 if (message?.incompleteContent == true) {
                     Text(
