@@ -1,0 +1,12 @@
+<resources>
+    <string name="outbox_recovery_title">Geplante E-Mails prüfen</string>
+    <string name="outbox_notification">Öffne in Kmail die Entwürfe, um die E-Mail wiederherzustellen.</string>
+    <string name="outbox_failed">Der Versand konnte nicht gestartet werden.</string>
+    <string name="outbox_uncertain">Der Versand konnte nicht bestätigt werden.</string>
+    <string name="outbox_export">Als .eml speichern</string>
+    <string name="outbox_retry_confirm">Prüfe zuerst den Ordner „Gesendet“. Hat der Server diese E-Mail bereits angenommen, kann sie beim erneuten Versuch doppelt gesendet werden. Der Versuch startet, sobald du online bist.</string>
+    <string name="outbox_discard_confirm">Die gespeicherte E-Mail von diesem Gerät löschen? Ein Versand lässt sich dadurch nicht rückgängig machen.</string>
+    <string name="outbox_action_failed">Die Aktion konnte nicht abgeschlossen werden. Die E-Mail ist möglicherweise nicht mehr verfügbar.</string>
+    <string name="schedule_future_time">Wähle einen Zeitpunkt in der Zukunft.</string>
+    <string name="drafts_delete_confirmation">Diesen Entwurf dauerhaft von diesem Gerät löschen?</string>
+</resources>

@@ -66,6 +66,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -103,7 +104,7 @@ fun ComposeScreen(
     var showDiscard by remember { mutableStateOf(false) }
     var fromMenu by remember { mutableStateOf(false) }
     var moreMenu by remember { mutableStateOf(false) }
-    var showSchedule by remember { mutableStateOf(false) }
+    var showSchedule by rememberSaveable { mutableStateOf(false) }
     var subjectFocused by remember { mutableStateOf(false) }
     var body by remember { mutableStateOf(TextFieldValue()) }
     val sentMessage = stringResource(R.string.compose_sent)
