@@ -3,7 +3,7 @@
     <string name="settings_inbox">Inbox</string>
     <string name="inbox_group_list">Message list</string>
     <string name="inbox_photos">Sender photos</string>
-    <string name="inbox_photos_desc">Show pictures from Gravatar. When none exists, the sender's company domain is sent to Google's favicon service.</string>
+    <string name="inbox_photos_desc">Show pictures from Gravatar. When none exists, the sender’s company domain is sent to Google’s favicon service.</string>
     <string name="inbox_group_swipe">Swipe actions</string>
     <string name="inbox_swipe_right">Swipe right</string>
     <string name="inbox_swipe_left">Swipe left</string>
