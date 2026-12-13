@@ -6,16 +6,20 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
-  release:
+  build:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    outputs:
+      version: ${{ steps.version.outputs.name }}
+      tag: ${{ steps.version.outputs.tag }}
 
     steps:
       - uses: actions/checkout@v7
@@ -43,6 +47,7 @@ jobs:
             exit 1
           }
 
+          umask 077
           echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/kmail-release.jks"
 
       # The version is worked out here, from the newest release tag. version.properties is only a
@@ -65,8 +70,9 @@ jobs:
           fi
 
           # Versions already released as tags (empty if none).
-          TAG_VERSIONS=$(gh api "repos/${GITHUB_REPOSITORY}/git/matching-refs/tags/kmail-v" \
-            --paginate --jq '.[].ref' \
+          TAG_REFS=$(gh api "repos/${GITHUB_REPOSITORY}/git/matching-refs/tags/kmail-v" \
+            --paginate --jq '.[].ref')
+          TAG_VERSIONS=$(printf '%s\n' "$TAG_REFS" \
             | sed 's#refs/tags/kmail-v##' \
             | grep -E "$RE" || true)
 
@@ -110,7 +116,7 @@ jobs:
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "Next version: $NAME"
 
-      - name: Test and build signed release APK and AAB
+      - name: Test and build signed release APK
         env:
           KMAIL_KEYSTORE_PATH: ${{ runner.temp }}/kmail-release.jks
           KMAIL_KEYSTORE_PASSWORD: ${{ secrets.KMAIL_KEYSTORE_PASSWORD }}
@@ -119,8 +125,16 @@ jobs:
         run: |
           gradle --no-daemon --stacktrace \
             testDebugUnitTest \
-            assembleRelease \
-            bundlePlay
+            assembleRelease
+
+      - name: Build signed Play AAB
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          KMAIL_KEYSTORE_PATH: ${{ runner.temp }}/kmail-release.jks
+          KMAIL_KEYSTORE_PASSWORD: ${{ secrets.KMAIL_KEYSTORE_PASSWORD }}
+          KMAIL_KEY_ALIAS: ${{ secrets.KMAIL_KEY_ALIAS }}
+          KMAIL_KEY_PASSWORD: ${{ secrets.KMAIL_KEY_PASSWORD }}
+        run: gradle --no-daemon --stacktrace bundlePlay
 
       - name: Verify APK signature
         run: |
@@ -135,7 +149,16 @@ jobs:
         if: always()
         run: rm -f "$RUNNER_TEMP/kmail-release.jks"
 
+      - name: Upload signed APK artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: kmail-v${{ steps.version.outputs.name }}-apk
+          path: app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+          retention-days: 30
+
       - name: Upload AAB artifact
+        if: github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@v7
         with:
           name: kmail-v${{ steps.version.outputs.name }}-aab
@@ -143,17 +166,36 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+  publish:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    needs: build
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: kmail-v${{ needs.build.outputs.version }}-apk
+          path: apk
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: kmail-v${{ needs.build.outputs.version }}-aab
+          path: aab
+
       - name: Publish GitHub release (APK and AAB)
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          VERSION_NAME: ${{ steps.version.outputs.name }}
-          TAG: ${{ steps.version.outputs.tag }}
+          VERSION_NAME: ${{ needs.build.outputs.version }}
+          TAG: ${{ needs.build.outputs.tag }}
         run: |
           set -euo pipefail
 
-          APK=$(find app/build/outputs/apk/release -maxdepth 1 -name '*.apk' -type f | head -1)
-          AAB=$(find app/build/outputs/bundle/play -maxdepth 1 -name '*.aab' -type f | head -1)
+          APK=$(find apk -maxdepth 1 -name '*.apk' -type f | head -1)
+          AAB=$(find aab -maxdepth 1 -name '*.aab' -type f | head -1)
 
           test -n "$APK" || { echo "APK not found"; exit 1; }
           test -n "$AAB" || { echo "AAB not found"; exit 1; }
