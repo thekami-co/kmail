@@ -1,5 +1,6 @@
 package com.kmail.thekami.ui.home
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kmail.thekami.data.db.FolderDao
@@ -16,6 +17,7 @@ import com.kmail.thekami.domain.mail.MailError
 import com.kmail.thekami.domain.model.Account
 import com.kmail.thekami.domain.model.FolderRole
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -118,6 +120,7 @@ private fun roleOrder(role: FolderRole) = when (role) {
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class HomeViewModel @Inject constructor(
+    @ApplicationContext context: Context,
     private val accountRepository: AccountRepository,
     folderDao: FolderDao,
     messageDao: MessageDao,
@@ -127,11 +130,15 @@ class HomeViewModel @Inject constructor(
     private val readerMoves: ReaderMoves,
 ) : ViewModel() {
 
+    private val inboxPrefs = InboxPrefs.get(context)
+
     private val selection = MutableStateFlow<MailboxSelection>(MailboxSelection.Unified)
     private val query = MutableStateFlow("")
     private val refreshing = MutableStateFlow(false)
     private val error = MutableStateFlow<MailError?>(null)
-    private val extras = MutableStateFlow(Extras())
+    private val extras = MutableStateFlow(
+        Extras(options = ListOptions(inboxPrefs.sortOrder.value, inboxPrefs.listFilter.value)),
+    )
 
     private val messages = selection.flatMapLatest { sel ->
         when (sel) {
@@ -276,9 +283,15 @@ class HomeViewModel @Inject constructor(
 
     fun dismissNotice() = extras.update { it.copy(notice = null) }
 
-    fun setSort(sort: SortOrder) = extras.update { it.copy(options = it.options.copy(sort = sort)) }
+    fun setSort(sort: SortOrder) {
+        inboxPrefs.setSortOrder(sort)
+        extras.update { it.copy(options = it.options.copy(sort = sort)) }
+    }
 
-    fun setFilter(filter: ListFilter) = extras.update { it.copy(options = it.options.copy(filter = filter)) }
+    fun setFilter(filter: ListFilter) {
+        inboxPrefs.setListFilter(filter)
+        extras.update { it.copy(options = it.options.copy(filter = filter)) }
+    }
 
     private fun act(block: suspend (List<Long>) -> MessageActionResult) {
         val ids = extras.value.selected.toList()

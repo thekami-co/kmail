@@ -4,6 +4,16 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class ListOptionsTest {
+    @Test
+    fun persistedOptionsRestoreValidValuesAndSafelyDefaultUnknownValues() {
+        assertEquals(SortOrder.OLDEST, persistedSortOrder("OLDEST"))
+        assertEquals(SortOrder.NEWEST, persistedSortOrder("future-sort"))
+        assertEquals(SortOrder.NEWEST, persistedSortOrder(null))
+        assertEquals(ListFilter.UNREAD, persistedListFilter("UNREAD"))
+        assertEquals(ListFilter.ALL, persistedListFilter("future-filter"))
+        assertEquals(ListFilter.ALL, persistedListFilter(null))
+    }
+
     private fun item(id: Long, time: Long, read: Boolean = true, star: Boolean = false, att: Boolean = false) =
         MessageItem(id, "s", "subj", "", time, read, star, att)
 

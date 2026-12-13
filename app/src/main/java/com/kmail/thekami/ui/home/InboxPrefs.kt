@@ -17,11 +17,15 @@ class InboxPrefs private constructor(context: Context) {
     private val _showPhotos = MutableStateFlow(prefs.getBoolean(KEY_PHOTOS, DEFAULT_PHOTOS))
     private val _swipeRight = MutableStateFlow(read(KEY_RIGHT, SwipeAction.ARCHIVE))
     private val _swipeLeft = MutableStateFlow(read(KEY_LEFT, SwipeAction.DELETE))
+    private val _sortOrder = MutableStateFlow(persistedSortOrder(prefs.getString(KEY_SORT, null)))
+    private val _listFilter = MutableStateFlow(persistedListFilter(prefs.getString(KEY_FILTER, null)))
 
     /** Show sender profile pictures (from Gravatar) when a sender has one. */
     val showPhotos: StateFlow<Boolean> = _showPhotos
     val swipeRight: StateFlow<SwipeAction> = _swipeRight
     val swipeLeft: StateFlow<SwipeAction> = _swipeLeft
+    val sortOrder: StateFlow<SortOrder> = _sortOrder
+    val listFilter: StateFlow<ListFilter> = _listFilter
 
     fun setShowPhotos(value: Boolean) {
         prefs.edit().putBoolean(KEY_PHOTOS, value).apply()
@@ -38,6 +42,16 @@ class InboxPrefs private constructor(context: Context) {
         _swipeLeft.value = action
     }
 
+    fun setSortOrder(order: SortOrder) {
+        prefs.edit().putString(KEY_SORT, order.name).apply()
+        _sortOrder.value = order
+    }
+
+    fun setListFilter(filter: ListFilter) {
+        prefs.edit().putString(KEY_FILTER, filter.name).apply()
+        _listFilter.value = filter
+    }
+
     private fun read(key: String, default: SwipeAction): SwipeAction =
         runCatching { SwipeAction.valueOf(prefs.getString(key, null).orEmpty()) }.getOrDefault(default)
 
@@ -45,6 +59,8 @@ class InboxPrefs private constructor(context: Context) {
         private const val KEY_PHOTOS = "show_photos"
         private const val KEY_RIGHT = "swipe_right"
         private const val KEY_LEFT = "swipe_left"
+        private const val KEY_SORT = "list_sort"
+        private const val KEY_FILTER = "list_filter"
 
         /** Photos need a request to gravatar.com with a hash of the sender's address. Set false to start with them off. */
         const val DEFAULT_PHOTOS = true

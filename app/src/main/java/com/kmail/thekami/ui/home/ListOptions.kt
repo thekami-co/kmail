@@ -4,6 +4,12 @@ enum class SortOrder { NEWEST, OLDEST, UNREAD_FIRST, READ_FIRST }
 
 enum class ListFilter { ALL, UNREAD, STARRED, ATTACHMENTS }
 
+internal fun persistedSortOrder(value: String?): SortOrder =
+    runCatching { SortOrder.valueOf(value.orEmpty()) }.getOrDefault(SortOrder.NEWEST)
+
+internal fun persistedListFilter(value: String?): ListFilter =
+    runCatching { ListFilter.valueOf(value.orEmpty()) }.getOrDefault(ListFilter.ALL)
+
 data class ListOptions(
     val sort: SortOrder = SortOrder.NEWEST,
     val filter: ListFilter = ListFilter.ALL,
