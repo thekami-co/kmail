@@ -37,6 +37,6 @@ Source review of the Compose screens and their navigation/state. **Fixed** means
 ## Credentials and test builds
 
 - Setup passwords stay in process memory and are not put in saved-instance state. Mail passwords are AES-GCM encrypted with an Android Keystore key, scoped to account and purpose. No credential or database schema change was made.
-- The UI review was merged into `main`. Branch-only debug APKs are no longer built. The signed APK from a `main` push uses the production package `com.kmail.thekami`: it installs as an update if the installed app has the same signing key and its version is not newer. It does not install side by side. Do not uninstall an existing app just to resolve a signing mismatch; uninstalling can erase local data.
-- Push CI runs unit tests and uploads a signed APK artifact without publishing a GitHub Release. Publishing is a separate, manual run of the Release workflow.
+- The UI review was merged into `main`. Branch-only debug APKs are no longer built. The signed APK attached to the GitHub Release uses the production package `com.kmail.thekami`: it installs as an update if the installed app has the same signing key and its version is not newer. It does not install side by side. Do not uninstall an existing app just to resolve a signing mismatch; uninstalling can erase local data.
+- Push CI runs unit tests, verifies the signed APK, and publishes both the APK and Play AAB as GitHub Release assets after the checks pass.
 - Android can delay scheduled jobs while offline. A retained “delivery could not be confirmed” record is not proof a message was unsent; SMTP does not offer app-level exactly-once delivery. Older versions already deleted some failed payloads; those cannot be recovered by this update.

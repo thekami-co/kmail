@@ -14,9 +14,7 @@ See [docs/PROGRESS.md](docs/PROGRESS.md) for what exists and what is untested.
 
 ## Build 
 
-Every push to `main` runs unit tests, verifies a signed release APK, and uploads it to the workflow run’s **Artifacts**. Pushes do not publish a GitHub Release.
-
-To publish a GitHub Release with the APK and Play AAB, manually run the **Release** workflow on `main` (`gh workflow run release.yml --ref main`).
+Every push to `main` runs unit tests, builds the signed APK and Play AAB, and publishes both files in a GitHub Release after the checks pass.
 No signing keys or secrets are stored in this repository.
 
 ## License

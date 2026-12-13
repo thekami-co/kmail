@@ -40,7 +40,7 @@
 - Release builds are not minified yet. R8 rules are added during release preparation.
 
 ## Signing, versioning, releases
-- Every push to `main` runs unit tests and uploads a verified, signed release APK from `release.yml`. Only a manual run of that workflow on `main` builds the Play AAB and publishes a GitHub Release with both files.
+- Every push to `main` runs `release.yml`: unit tests, signed APK and Play AAB builds, APK signature verification, then a GitHub Release with both files. No manual dispatch or separate Actions artifact upload.
 - The signing key lives only in GitHub Secrets (`KMAIL_KEYSTORE_B64`, `KMAIL_KEYSTORE_PASSWORD`, `KMAIL_KEY_ALIAS`, `KMAIL_KEY_PASSWORD`) and is never committed. Back it up outside GitHub.
 - Version comes only from `version.properties`. `versionCode = major*10000 + minor*100 + patch`, each part 0..99.
 - Single branch (`main`) for now. Test, production and release branches come near the Play Store release.
