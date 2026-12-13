@@ -218,6 +218,20 @@ class SetupViewModelTest {
     }
 
     @Test
+    fun backingOutOfAFailedAttemptLetsEditedSettingsConnect() {
+        tester.imap = MailResult.Failure(MailError.Authentication())
+        ready()
+        vm.connect()
+        vm.cancelConnect()
+        assertEquals(ConnectState.Idle, vm.connectState.value)
+        assertTrue(vm.hasSetupPassword())
+        tester.imap = MailResult.Success(Unit)
+        vm.connect()
+        assertTrue(vm.connectState.value is ConnectState.Connected)
+        assertFalse(vm.hasSetupPassword())
+    }
+
+    @Test
     fun connectWithoutValidFormsFailsWithoutCallingServers() {
         vm.connect()
         assertEquals(ConnectState.Failed(ConnectFailure.InvalidInput), vm.connectState.value)

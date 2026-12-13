@@ -3,11 +3,16 @@ package com.kmail.thekami.ui.setup
 import com.kmail.thekami.ui.components.AppIcons
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
@@ -27,6 +32,7 @@ import com.kmail.thekami.ui.components.AuthTextField
 import com.kmail.thekami.ui.components.NoteBanner
 import com.kmail.thekami.ui.components.authFieldColors
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ServerScreen(
     title: String,
@@ -39,6 +45,7 @@ fun ServerScreen(
     onUsernameChange: (String) -> Unit,
     onPasswordChange: (String) -> Unit,
     continueLabel: String,
+    onBack: () -> Unit,
     onContinue: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -47,6 +54,11 @@ fun ServerScreen(
         overline = stringResource(R.string.setup_step_overline, if (protocol == "IMAP") 2 else 3, 3, protocol),
         subtitle = stringResource(if (protocol == "IMAP") R.string.server_subtitle else R.string.server_subtitle_out),
         modifier = modifier,
+        actions = {
+            IconButton(onClick = onBack) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.settings_navigate_up))
+            }
+        },
         bottomBar = { AuthPrimaryButton(text = continueLabel, onClick = onContinue) },
     ) {
         if (hint != null) NoteBanner(hint)
@@ -88,7 +100,7 @@ fun ServerScreen(
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             SecurityChip(
                 selected = state.form.security == ConnectionSecurity.SSL_TLS,
                 label = stringResource(R.string.server_security_tls),

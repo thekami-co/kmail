@@ -65,6 +65,8 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.contentType
+import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -242,11 +244,13 @@ internal fun LoginField(
     isPassword: Boolean = false,
     onDone: () -> Unit = {},
 ) {
-    var visible by rememberSaveable { mutableStateOf(false) }
+    var visible by remember { mutableStateOf(false) }
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().semantics {
+            contentType = if (isPassword) ContentType.Password else ContentType.Username + ContentType.EmailAddress
+        },
         label = { Text(label) },
         placeholder = if (placeholder != null) {
             { Text(placeholder) }

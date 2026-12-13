@@ -8,11 +8,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -28,15 +30,20 @@ import com.kmail.thekami.ui.components.StateLayout
 fun ConnectingScreen(
     state: ConnectState,
     onRetry: () -> Unit,
+    onBack: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     if (state is ConnectState.Failed) {
+        val editSettings: (@Composable () -> Unit)? = if (onBack == null) null else {
+            { TextButton(onClick = onBack) { Text(stringResource(R.string.settings_navigate_up)) } }
+        }
         ErrorState(
             title = stringResource(state.failure.titleRes()),
             message = stringResource(state.failure.messageRes()),
             retryLabel = stringResource(R.string.connecting_retry),
             onRetry = onRetry,
-            modifier = modifier,
+            modifier = modifier.safeDrawingPadding(),
+            secondaryAction = editSettings,
         )
         return
     }
@@ -46,7 +53,7 @@ fun ConnectingScreen(
         is ConnectState.Connected -> 3
         else -> 0
     }
-    StateLayout(modifier) {
+    StateLayout(modifier.safeDrawingPadding()) {
         Text(
             text = stringResource(R.string.connecting_message),
             style = MaterialTheme.typography.bodyLarge,
@@ -60,6 +67,9 @@ fun ConnectingScreen(
             StageRow(R.string.connecting_step_incoming, index = 0, current = current)
             StageRow(R.string.connecting_step_outgoing, index = 1, current = current)
             StageRow(R.string.connecting_step_saving, index = 2, current = current)
+        }
+        if (onBack != null) {
+            TextButton(onClick = onBack) { Text(stringResource(R.string.reader_link_cancel)) }
         }
     }
 }

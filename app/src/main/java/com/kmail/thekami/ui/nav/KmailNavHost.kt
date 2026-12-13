@@ -77,6 +77,11 @@ fun KmailNavHost(
     val shareVm: ShareViewModel = hiltViewModel()
     val pendingShare by shareVm.pending.collectAsStateWithLifecycle()
     val currentRoute = navController.currentBackStackEntryAsState().value?.destination?.route
+    val restartSetup: () -> Unit = {
+        if (!navController.popBackStack(Routes.CREDENTIALS, inclusive = false)) {
+            navController.navigate(Routes.CREDENTIALS) { popUpTo(navController.graph.id) { inclusive = true } }
+        }
+    }
     LaunchedEffect(pendingShare, currentRoute) {
         if (pendingShare != null && currentRoute == Routes.HOME) {
             navController.navigate(Routes.compose("share", -1L))
@@ -91,7 +96,7 @@ fun KmailNavHost(
         popExitTransition = KmailTransitions.popExit(reduceMotion),
     ) {
 
-        composable(Routes.CREDENTIALS) {
+        composable(Routes.CREDENTIALS) { entry ->
             val state by vm.credentials.collectAsStateWithLifecycle()
             val hasAccounts by appStart.hasAccounts.collectAsStateWithLifecycle()
             val context = LocalContext.current
@@ -102,10 +107,15 @@ fun KmailNavHost(
                 state = state,
                 onEmailChange = vm::onEmailChange,
                 onPasswordChange = vm::onPasswordChange,
-                onContinue = { if (vm.submitCredentials()) navController.navigate(Routes.INCOMING) },
+                onContinue = {
+                    if (navController.currentBackStackEntry == entry && vm.submitCredentials()) {
+                        navController.navigate(Routes.INCOMING) { launchSingleTop = true }
+                    }
+                },
                 onScanQr = { navController.navigate(Routes.SCAN) },
                 addingAccount = hasAccounts,
                 onClose = {
+                    vm.startNewAccount()
                     if (navController.previousBackStackEntry != null) {
                         navController.popBackStack()
                     } else {
@@ -133,7 +143,11 @@ fun KmailNavHost(
             )
         }
 
-        composable(Routes.INCOMING) {
+        composable(Routes.INCOMING) { entry ->
+            if (!vm.hasSetupPassword()) {
+                LaunchedEffect(entry) { if (navController.currentBackStackEntry == entry) restartSetup() }
+                return@composable
+            }
             val state by vm.incoming.collectAsStateWithLifecycle()
             val note by vm.note.collectAsStateWithLifecycle()
             val hintId = note?.hintRes()
@@ -148,13 +162,20 @@ fun KmailNavHost(
                 onUsernameChange = { vm.onServerUsername(ServerSide.INCOMING, it) },
                 onPasswordChange = { vm.onServerPassword(ServerSide.INCOMING, it) },
                 continueLabel = stringResource(R.string.server_continue),
+                onBack = { navController.popBackStack() },
                 onContinue = {
-                    if (vm.submitServer(ServerSide.INCOMING)) navController.navigate(Routes.OUTGOING)
+                    if (navController.currentBackStackEntry == entry && vm.submitServer(ServerSide.INCOMING)) {
+                        navController.navigate(Routes.OUTGOING) { launchSingleTop = true }
+                    }
                 },
             )
         }
 
-        composable(Routes.OUTGOING) {
+        composable(Routes.OUTGOING) { entry ->
+            if (!vm.hasSetupPassword()) {
+                LaunchedEffect(entry) { if (navController.currentBackStackEntry == entry) restartSetup() }
+                return@composable
+            }
             val state by vm.outgoing.collectAsStateWithLifecycle()
             ServerScreen(
                 title = stringResource(R.string.outgoing_title),
@@ -167,15 +188,22 @@ fun KmailNavHost(
                 onUsernameChange = { vm.onServerUsername(ServerSide.OUTGOING, it) },
                 onPasswordChange = { vm.onServerPassword(ServerSide.OUTGOING, it) },
                 continueLabel = stringResource(R.string.server_connect),
+                onBack = { navController.popBackStack() },
                 onContinue = {
-                    if (vm.submitServer(ServerSide.OUTGOING)) navController.navigate(Routes.CONNECTING)
+                    if (navController.currentBackStackEntry == entry && vm.submitServer(ServerSide.OUTGOING)) {
+                        navController.navigate(Routes.CONNECTING) { launchSingleTop = true }
+                    }
                 },
             )
         }
 
         composable(Routes.CONNECTING) {
             val state by vm.connectState.collectAsStateWithLifecycle()
-            LaunchedEffect(Unit) { vm.connect() }
+            LaunchedEffect(Unit) {
+                if (state == ConnectState.Idle) {
+                    if (vm.hasSetupPassword()) vm.connect() else restartSetup()
+                }
+            }
             LaunchedEffect(state) {
                 if (state is ConnectState.Connected) {
                     navController.navigate(Routes.CONNECTED) {
@@ -183,11 +211,19 @@ fun KmailNavHost(
                     }
                 }
             }
-            BackHandler(enabled = state is ConnectState.Testing) {
-                vm.cancelConnect()
-                navController.popBackStack()
+            val saving = (state as? ConnectState.Testing)?.stage == ConnectStage.SAVING
+            val goBack: () -> Unit = {
+                val latest = vm.connectState.value
+                if (latest !is ConnectState.Connected && (latest as? ConnectState.Testing)?.stage != ConnectStage.SAVING) {
+                    vm.cancelConnect()
+                    val failure = (latest as? ConnectState.Failed)?.failure
+                    if (failure !is ConnectFailure.Incoming || !navController.popBackStack(Routes.INCOMING, false)) {
+                        navController.popBackStack()
+                    }
+                }
             }
-            ConnectingScreen(state = state, onRetry = vm::connect)
+            BackHandler { goBack() }
+            ConnectingScreen(state = state, onRetry = vm::connect, onBack = goBack.takeUnless { saving })
         }
 
         composable(Routes.CONNECTED) {
@@ -199,6 +235,7 @@ fun KmailNavHost(
                 }
                 Unit
             }
+            LaunchedEffect(Unit) { if (state !is ConnectState.Connected) openInbox() }
             BackHandler { openInbox() }
             ConnectedScreen(
                 emailAddress = email,

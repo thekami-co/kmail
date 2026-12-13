@@ -61,13 +61,21 @@ fun ScanScreen(onScanned: (String) -> Boolean, onBack: () -> Unit) {
     }
     val askPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted = it }
     var cameraFailed by remember { mutableStateOf(false) }
+    var rejected by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { if (!granted) askPermission.launch(Manifest.permission.CAMERA) }
 
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         if (granted) {
-            if (!cameraFailed) CameraPreview(onScanned, onFailure = { cameraFailed = true })
+            if (!cameraFailed) CameraPreview(
+                onScanned = { code -> onScanned(code).also { if (!it) rejected = true } },
+                onFailure = { cameraFailed = true },
+            )
             Text(
-                text = stringResource(if (cameraFailed) R.string.scan_camera_unavailable else R.string.scan_hint),
+                text = stringResource(when {
+                    cameraFailed -> R.string.scan_camera_unavailable
+                    rejected -> R.string.import_rejected_body
+                    else -> R.string.scan_hint
+                }),
                 color = Color.White,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(24.dp),
