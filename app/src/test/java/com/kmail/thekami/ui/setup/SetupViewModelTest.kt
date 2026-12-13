@@ -5,12 +5,14 @@ import com.kmail.thekami.domain.mail.MailError
 import com.kmail.thekami.domain.mail.MailResult
 import com.kmail.thekami.domain.model.Account
 import com.kmail.thekami.domain.model.AccountCreator
+import com.kmail.thekami.domain.model.AccountSettings
 import com.kmail.thekami.domain.model.AddAccountResult
 import com.kmail.thekami.domain.model.ConnectionSecurity
 import com.kmail.thekami.domain.model.NewAccount
 import com.kmail.thekami.domain.model.ServerEndpoint
 import com.kmail.thekami.domain.model.ServerFormError
 import com.kmail.thekami.domain.model.SuggestionNote
+import com.kmail.thekami.mail.DomainAutoconfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -34,9 +36,10 @@ class SetupViewModelTest {
     ) : ConnectionTester {
         var imapCalls = 0
         var smtpCalls = 0
+        var incomingResult: ((ServerEndpoint) -> MailResult<Unit>)? = null
         override suspend fun testImap(endpoint: ServerEndpoint, password: CharArray): MailResult<Unit> {
             imapCalls++
-            return imap
+            return incomingResult?.invoke(endpoint) ?: imap
         }
         override suspend fun testSmtp(endpoint: ServerEndpoint, password: CharArray): MailResult<Unit> {
             smtpCalls++
@@ -67,12 +70,15 @@ class SetupViewModelTest {
 
     private val tester = FakeTester()
     private val creator = FakeCreator()
+    private var discover: (String) -> AccountSettings? = { null }
     private lateinit var vm: SetupViewModel
 
     @Before
     fun setUp() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
-        vm = SetupViewModel(tester, creator)
+        vm = SetupViewModel(tester, creator, object : DomainAutoconfig() {
+            override suspend fun find(domain: String, email: String): AccountSettings? = discover(domain)
+        })
     }
 
     @After
@@ -87,6 +93,34 @@ class SetupViewModelTest {
     }
 
     // ---- credentials ----
+
+    @Test
+    fun automaticSetupTriesPresetThenDiscoveryThenDomainFallback() {
+        val attempts = mutableListOf<String>()
+        tester.incomingResult = {
+            attempts += it.host
+            if (it.host == "imap.icloud.com") MailResult.Success(Unit) else MailResult.Failure(MailError.Network())
+        }
+        discover = { domain ->
+            attempts += "config:$domain"
+            null
+        }
+        ready("me@icloud.com")
+        vm.connectAutomatically()
+        assertEquals(listOf("imap.mail.me.com", "config:icloud.com", "imap.icloud.com"), attempts)
+        assertEquals(ConnectState.Connected("me@icloud.com"), vm.connectState.value)
+        assertEquals(1, creator.calls)
+    }
+
+    @Test
+    fun blockedGmailDoesNotStartDiscoveryOrAuthentication() {
+        discover = { error("Gmail should not trigger discovery") }
+        vm.onEmailChange("someone@gmail.com")
+        vm.onPasswordChange("pw")
+        vm.connectAutomatically()
+        assertTrue(vm.credentials.value.gmailUnsupported)
+        assertEquals(0, tester.imapCalls)
+    }
 
     @Test
     fun invalidEmailIsRejectedAndFlagged() {

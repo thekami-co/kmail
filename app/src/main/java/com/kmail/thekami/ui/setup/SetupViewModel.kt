@@ -11,11 +11,15 @@ import com.kmail.thekami.domain.model.AddAccountResult
 import com.kmail.thekami.domain.model.ConnectionSecurity
 import com.kmail.thekami.domain.model.NewAccount
 import com.kmail.thekami.domain.model.ProviderPresets
+import com.kmail.thekami.domain.model.ServerEndpoint
 import com.kmail.thekami.domain.model.ServerForm
 import com.kmail.thekami.domain.model.ServerFormError
 import com.kmail.thekami.domain.model.ServerFormResult
+import com.kmail.thekami.domain.model.ServerSuggestion
 import com.kmail.thekami.domain.model.SuggestionNote
 import com.kmail.thekami.domain.model.normalizeEmail
+import com.kmail.thekami.mail.DomainAutoconfig
+import com.kmail.thekami.mail.dnsDomain
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.Job
@@ -42,7 +46,7 @@ data class ServerUiState(
 
 enum class ServerSide { INCOMING, OUTGOING }
 
-enum class ConnectStage { INCOMING, OUTGOING, SAVING }
+enum class ConnectStage { INCOMING, OUTGOING, SAVING, DISCOVERING }
 
 sealed interface ConnectFailure {
     data class Incoming(val error: MailError) : ConnectFailure
@@ -77,6 +81,7 @@ private fun defaultPort(side: ServerSide, security: ConnectionSecurity): Int = w
 class SetupViewModel @Inject constructor(
     private val tester: ConnectionTester,
     private val accounts: AccountCreator,
+    private val autoconfig: DomainAutoconfig = DomainAutoconfig(),
 ) : ViewModel() {
 
     private val _credentials = MutableStateFlow(CredentialsUiState())
@@ -111,7 +116,7 @@ class SetupViewModel @Inject constructor(
     /** Flags invalid fields and, when valid, pre-fills both server forms. */
     fun submitCredentials(): Boolean {
         val current = _credentials.value
-        val email = normalizeEmail(current.email)
+        val email = normalizeEmail(current.email)?.takeIf { dnsDomain(it.substringAfterLast('@')) != null }
         val unsupported = current.email.trim().substringAfterLast('@', "").lowercase() in setOf("gmail.com", "googlemail.com")
         val passwordOk = current.password.isNotEmpty()
         _credentials.update { it.copy(emailError = email == null, passwordError = !passwordOk, gmailUnsupported = unsupported) }
@@ -212,6 +217,50 @@ class SetupViewModel @Inject constructor(
         _connectState.value = ConnectState.Failed(failure)
     }
 
+    fun connectAutomatically() {
+        if (connectJob?.isActive == true || _connectState.value is ConnectState.Connected) return
+        if (!submitCredentials()) return
+        val email = checkNotNull(normalizeEmail(_credentials.value.email))
+        val domain = checkNotNull(dnsDomain(email.substringAfterLast('@')))
+        val password = _credentials.value.password
+        connectJob = viewModelScope.launch {
+            val attempted = mutableSetOf<AccountSettings>()
+            var lastFailure: ConnectFailure = ConnectFailure.InvalidInput
+            suspend fun trySettings(settings: AccountSettings, note: SuggestionNote?): Boolean {
+                if (!attempted.add(settings)) return false
+                _note.value = note
+                _incoming.value = ServerUiState(settings.imap.toForm(), password)
+                _outgoing.value = ServerUiState(settings.smtp.toForm(), password)
+                val secret = password.toCharArray()
+                try {
+                    val failure = checkConnection(settings, secret, secret)
+                    if (failure != null) {
+                        lastFailure = failure
+                        return false
+                    }
+                    saveConnectedAccount(email, settings, secret, secret)
+                    return true // a storage failure is not a reason to try another server
+                } finally {
+                    secret.fill('\u0000')
+                }
+            }
+            val preset = ProviderPresets.preset(domain)
+            if (preset != null && trySettings(preset.toSettings(email), preset.note)) return@launch
+            _connectState.value = ConnectState.Testing(ConnectStage.DISCOVERING)
+            val discovered = autoconfig.find(domain, email)
+            if (discovered != null && trySettings(discovered, null)) return@launch
+            if (trySettings(ProviderPresets.guess(domain).toSettings(email), SuggestionNote.GUESSED)) return@launch
+            fail(lastFailure)
+        }
+    }
+
+    private fun ServerSuggestion.toSettings(email: String) = AccountSettings(
+        (imap.toForm(email).validate() as ServerFormResult.Valid).endpoint,
+        (smtp.toForm(email).validate() as ServerFormResult.Valid).endpoint,
+    )
+
+    private fun ServerEndpoint.toForm() = ServerForm(host, port.toString(), security, username)
+
     private suspend fun runConnect() {
         val imap = (_incoming.value.form.validate() as? ServerFormResult.Valid)?.endpoint
         val smtp = (_outgoing.value.form.validate() as? ServerFormResult.Valid)?.endpoint
@@ -225,41 +274,42 @@ class SetupViewModel @Inject constructor(
         val imapPassword = _incoming.value.password.toCharArray()
         val smtpPassword = _outgoing.value.password.toCharArray()
         try {
-            _connectState.value = ConnectState.Testing(ConnectStage.INCOMING)
-            val imapResult = tester.testImap(imap, imapPassword)
-            if (imapResult is MailResult.Failure) {
-                fail(ConnectFailure.Incoming(imapResult.error))
-                return
-            }
-
-            _connectState.value = ConnectState.Testing(ConnectStage.OUTGOING)
-            val smtpResult = tester.testSmtp(smtp, smtpPassword)
-            if (smtpResult is MailResult.Failure) {
-                fail(ConnectFailure.Outgoing(smtpResult.error))
-                return
-            }
-
-            _connectState.value = ConnectState.Testing(ConnectStage.SAVING)
-            val draft = NewAccount(
-                emailAddress = email,
-                displayName = "",
-                colorArgb = ACCOUNT_COLORS[(email.hashCode() and Int.MAX_VALUE) % ACCOUNT_COLORS.size],
-                settings = AccountSettings(imap, smtp),
-                imapPassword = imapPassword,
-                smtpPassword = smtpPassword,
-            )
-            when (val result = accounts.addAccount(draft)) {
-                is AddAccountResult.Added -> {
-                    clearForms()
-                    _connectState.value = ConnectState.Connected(result.account.emailAddress)
-                }
-                AddAccountResult.AlreadyExists -> fail(ConnectFailure.AlreadyExists)
-                AddAccountResult.InvalidEmail -> fail(ConnectFailure.InvalidInput)
-                AddAccountResult.CredentialStorageFailed -> fail(ConnectFailure.StorageFailed)
-            }
+            val settings = AccountSettings(imap, smtp)
+            val failure = checkConnection(settings, imapPassword, smtpPassword)
+            if (failure != null) fail(failure) else saveConnectedAccount(email, settings, imapPassword, smtpPassword)
         } finally {
             imapPassword.fill('\u0000')
             smtpPassword.fill('\u0000')
+        }
+    }
+
+    private suspend fun checkConnection(settings: AccountSettings, imapPassword: CharArray, smtpPassword: CharArray): ConnectFailure? {
+        _connectState.value = ConnectState.Testing(ConnectStage.INCOMING)
+        val incoming = tester.testImap(settings.imap, imapPassword)
+        if (incoming is MailResult.Failure) return ConnectFailure.Incoming(incoming.error)
+        _connectState.value = ConnectState.Testing(ConnectStage.OUTGOING)
+        val outgoing = tester.testSmtp(settings.smtp, smtpPassword)
+        return (outgoing as? MailResult.Failure)?.let { ConnectFailure.Outgoing(it.error) }
+    }
+
+    private suspend fun saveConnectedAccount(email: String, settings: AccountSettings, imapPassword: CharArray, smtpPassword: CharArray) {
+        _connectState.value = ConnectState.Testing(ConnectStage.SAVING)
+        val draft = NewAccount(
+            emailAddress = email,
+            displayName = "",
+            colorArgb = ACCOUNT_COLORS[(email.hashCode() and Int.MAX_VALUE) % ACCOUNT_COLORS.size],
+            settings = settings,
+            imapPassword = imapPassword,
+            smtpPassword = smtpPassword,
+        )
+        when (val result = accounts.addAccount(draft)) {
+            is AddAccountResult.Added -> {
+                clearForms()
+                _connectState.value = ConnectState.Connected(result.account.emailAddress)
+            }
+            AddAccountResult.AlreadyExists -> fail(ConnectFailure.AlreadyExists)
+            AddAccountResult.InvalidEmail -> fail(ConnectFailure.InvalidInput)
+            AddAccountResult.CredentialStorageFailed -> fail(ConnectFailure.StorageFailed)
         }
     }
 

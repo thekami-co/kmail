@@ -56,6 +56,8 @@ object ProviderPresets {
 
     val knownDomains: Set<String> get() = byDomain.keys
 
+    fun preset(domain: String): ServerSuggestion? = byDomain[domain]
+
     /** Null if [emailAddress] is not plausibly an address. Unknown domains get a marked guess. */
     fun suggest(emailAddress: String): ServerSuggestion? {
         val email = normalizeEmail(emailAddress) ?: return null
@@ -63,7 +65,7 @@ object ProviderPresets {
         return byDomain[domain] ?: guess(domain)
     }
 
-    private fun guess(domain: String) = ServerSuggestion(
+    internal fun guess(domain: String) = ServerSuggestion(
         tls("imap.$domain", 993), starttls("smtp.$domain", 587), SuggestionNote.GUESSED,
     )
 }
