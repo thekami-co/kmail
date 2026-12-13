@@ -337,4 +337,5 @@
         <item quantity="one">Diese Nachricht wurde bereits vom Server entfernt.</item>
         <item quantity="other">%1$d Nachrichten sind auf dem Server nicht mehr vorhanden.</item>
     </plurals>
+    <string name="scan_camera_unavailable">Kamera nicht verfügbar. Gehe zurück, um stattdessen eine Datei zu importieren.</string>
 </resources>

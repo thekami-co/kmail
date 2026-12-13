@@ -51,7 +51,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -247,7 +247,7 @@ fun ReaderScreen(
             )
         },
     ) { padding ->
-        Box(Modifier.padding(padding).fillMaxSize()) {
+        Box(Modifier.padding(padding).consumeWindowInsets(padding).fillMaxSize()) {
             val error = state.error
             when {
                 state.missing -> Text(
@@ -344,7 +344,7 @@ fun ReaderScreen(
             val recipients = (openedBody?.message?.to?.size ?: 0) + (openedBody?.message?.cc?.size ?: 0)
             AnimatedVisibility(
                 visible = openedBody != null && replyBarVisible,
-                modifier = Modifier.align(Alignment.BottomCenter).zIndex(1f).navigationBarsPadding().imePadding().padding(bottom = 16.dp),
+                modifier = Modifier.align(Alignment.BottomCenter).zIndex(1f).imePadding().padding(bottom = 16.dp),
                 enter = if (reducedMotion) fadeIn(tween(160)) else slideInVertically(tween(220, easing = FastOutSlowInEasing)) { it / 2 } + fadeIn(tween(180)),
                 exit = if (reducedMotion) fadeOut(tween(160)) else slideOutVertically(tween(180)) { it / 2 } + fadeOut(tween(150)),
             ) {

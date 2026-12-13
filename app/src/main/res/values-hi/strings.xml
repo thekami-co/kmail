@@ -337,4 +337,5 @@
         <item quantity="one">यह संदेश सर्वर से पहले ही हटाया जा चुका है।</item>
         <item quantity="other">सर्वर पर अब मौजूद नहीं संदेश: %1$d।</item>
     </plurals>
+    <string name="scan_camera_unavailable">कैमरा उपलब्ध नहीं है। फ़ाइल से आयात करने के लिए वापस जाएँ।</string>
 </resources>

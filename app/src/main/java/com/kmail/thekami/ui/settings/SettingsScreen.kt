@@ -14,6 +14,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -220,7 +221,7 @@ fun SettingsScreen(
         } else AnimatedContent(
             targetState = if (detailId != null) "detail" else pageName,
             transitionSpec = { settingsTransition() },
-            modifier = Modifier.padding(padding).fillMaxSize(),
+            modifier = Modifier.padding(padding).consumeWindowInsets(padding).fillMaxSize(),
             label = "settings-page",
         ) { key ->
             val scroll = if (key == SettingsPage.Hub.name) hubScroll else rememberScrollState()

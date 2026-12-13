@@ -1,8 +1,8 @@
 package com.kmail.thekami.ui.settings
 
+import android.os.Build
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import android.os.Build
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.MutableTransitionState
@@ -13,11 +13,16 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -138,7 +143,9 @@ internal fun SettingsSearchBar(query: String, onQuery: (String) -> Unit, onClose
         Surface(
             shape = RoundedCornerShape(28.dp),
             color = scheme.surfaceContainerHigh,
-            modifier = Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp),
+            modifier = Modifier.fillMaxWidth()
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
+                .padding(horizontal = 16.dp, vertical = 8.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = { focusManager.clearFocus(); onClose() }) {
@@ -183,12 +190,13 @@ internal fun SettingsSearchResults(query: String, padding: PaddingValues, onOpen
     }
     val focusManager = LocalFocusManager.current
     val appear = remember { MutableTransitionState(false).apply { targetState = true } }
+    val content = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding()
     AnimatedVisibility(
         visibleState = appear,
         enter = slideInVertically(tween(340, easing = Smooth)) { -it / 6 } + fadeIn(tween(260)),
     ) {
         if (hits.isEmpty()) {
-            Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
+            Box(content, contentAlignment = Alignment.Center) {
                 Text(
                     stringResource(R.string.settings_search_empty),
                     style = MaterialTheme.typography.bodyLarge,
@@ -196,10 +204,7 @@ internal fun SettingsSearchResults(query: String, padding: PaddingValues, onOpen
                 )
             }
         } else {
-            LazyColumn(Modifier.fillMaxSize().imePadding(), contentPadding = PaddingValues(
-                top = padding.calculateTopPadding(),
-                bottom = 24.dp,
-            )) {
+            LazyColumn(content, contentPadding = PaddingValues(bottom = 24.dp)) {
                 item {
                     SettingsGroup(
                         title = null,

@@ -60,13 +60,14 @@ fun ScanScreen(onScanned: (String) -> Boolean, onBack: () -> Unit) {
         )
     }
     val askPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted = it }
+    var cameraFailed by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { if (!granted) askPermission.launch(Manifest.permission.CAMERA) }
 
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         if (granted) {
-            CameraPreview(onScanned)
+            if (!cameraFailed) CameraPreview(onScanned, onFailure = { cameraFailed = true })
             Text(
-                text = stringResource(R.string.scan_hint),
+                text = stringResource(if (cameraFailed) R.string.scan_camera_unavailable else R.string.scan_hint),
                 color = Color.White,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(24.dp),
@@ -96,46 +97,55 @@ fun ScanScreen(onScanned: (String) -> Boolean, onBack: () -> Unit) {
 }
 
 @Composable
-private fun CameraPreview(onScanned: (String) -> Boolean) {
+private fun CameraPreview(onScanned: (String) -> Boolean, onFailure: () -> Unit) {
+    val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val currentOnScanned by rememberUpdatedState(onScanned)
-    val executor = remember { Executors.newSingleThreadExecutor() }
-    val provider = remember { arrayOfNulls<ProcessCameraProvider>(1) }
-    DisposableEffect(Unit) {
+    val currentOnFailure by rememberUpdatedState(onFailure)
+    val previewView = remember(context) { PreviewView(context) }
+    DisposableEffect(lifecycleOwner, previewView) {
+        val executor = Executors.newSingleThreadExecutor()
+        val mainExecutor = ContextCompat.getMainExecutor(context)
+        val future = ProcessCameraProvider.getInstance(context)
+        var active = true // This and the callbacks below are confined to the main thread.
+        var accepted = false
+        var provider: ProcessCameraProvider? = null
+        val preview = Preview.Builder().build().also { it.surfaceProvider = previewView.surfaceProvider }
+        val analyzer = QrAnalyzer()
+        analyzer.onText = { text ->
+            mainExecutor.execute {
+                if (active && !accepted && currentOnScanned(text)) {
+                    accepted = true
+                    analyzer.stop()
+                }
+            }
+        }
+        val analysis = ImageAnalysis.Builder()
+            .setResolutionSelector(
+                ResolutionSelector.Builder()
+                    .setResolutionStrategy(
+                        ResolutionStrategy(Size(1280, 720), ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER),
+                    )
+                    .build(),
+            )
+            .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+            .build()
+            .also { it.setAnalyzer(executor, analyzer) }
+        future.addListener({
+            if (active) try {
+                val cameraProvider = future.get()
+                provider = cameraProvider
+                cameraProvider.bindToLifecycle(lifecycleOwner, CameraSelector.DEFAULT_BACK_CAMERA, preview, analysis)
+            } catch (_: Exception) {
+                currentOnFailure()
+            }
+        }, mainExecutor)
         onDispose {
-            provider[0]?.unbindAll()
+            active = false
+            analysis.clearAnalyzer()
+            provider?.unbind(preview, analysis)
             executor.shutdown()
         }
     }
-    AndroidView(
-        modifier = Modifier.fillMaxSize(),
-        factory = { ctx ->
-            val previewView = PreviewView(ctx)
-            val mainExecutor = ContextCompat.getMainExecutor(ctx)
-            val future = ProcessCameraProvider.getInstance(ctx)
-            future.addListener({
-                val cameraProvider = future.get()
-                provider[0] = cameraProvider
-                val preview = Preview.Builder().build().also { it.surfaceProvider = previewView.surfaceProvider }
-                val analyzer = QrAnalyzer()
-                analyzer.onText = { text ->
-                    mainExecutor.execute { if (currentOnScanned(text)) analyzer.stop() }
-                }
-                val analysis = ImageAnalysis.Builder()
-                    .setResolutionSelector(
-                        ResolutionSelector.Builder()
-                            .setResolutionStrategy(
-                                ResolutionStrategy(Size(1280, 720), ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER),
-                            )
-                            .build(),
-                    )
-                    .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
-                    .build()
-                    .also { it.setAnalyzer(executor, analyzer) }
-                cameraProvider.unbindAll()
-                cameraProvider.bindToLifecycle(lifecycleOwner, CameraSelector.DEFAULT_BACK_CAMERA, preview, analysis)
-            }, mainExecutor)
-            previewView
-        },
-    )
+    AndroidView(modifier = Modifier.fillMaxSize(), factory = { previewView })
 }

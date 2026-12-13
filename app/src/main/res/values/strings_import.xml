@@ -10,6 +10,7 @@
     <string name="import_ok">OK</string>
     <string name="scan_title">Scan QR code</string>
     <string name="scan_hint">Point the camera at the QR code shown on your other device.</string>
+    <string name="scan_camera_unavailable">Camera unavailable. Go back to import from a file instead.</string>
     <string name="scan_permission">Kmail needs the camera to scan the QR code. Nothing you scan leaves your phone.</string>
     <string name="scan_allow">Allow camera</string>
     <string name="scan_back">Back</string>

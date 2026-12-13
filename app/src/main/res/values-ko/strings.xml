@@ -335,4 +335,5 @@
         <item quantity="one">이 메시지는 이미 서버에서 삭제되었습니다.</item>
         <item quantity="other">서버에 더 이상 없는 메시지: %1$d개.</item>
     </plurals>
+    <string name="scan_camera_unavailable">카메라를 사용할 수 없습니다. 이전 화면으로 돌아가 파일에서 가져오세요.</string>
 </resources>
