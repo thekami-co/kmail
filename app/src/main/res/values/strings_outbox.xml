@@ -1,0 +1,12 @@
+<resources>
+    <string name="outbox_recovery_title">Scheduled mail needs attention</string>
+    <string name="outbox_notification">Open Drafts in Kmail to recover your message.</string>
+    <string name="outbox_failed">Sending could not start.</string>
+    <string name="outbox_uncertain">Delivery could not be confirmed.</string>
+    <string name="outbox_export">Save as .eml</string>
+    <string name="outbox_retry_confirm">Check your Sent folder first. If the server already accepted this message, retrying may send a duplicate. The retry starts when you are online.</string>
+    <string name="outbox_discard_confirm">Delete the saved message from this device? This cannot undo a delivery.</string>
+    <string name="outbox_action_failed">Could not complete that action. The message may no longer be available.</string>
+    <string name="schedule_future_time">Choose a time in the future.</string>
+    <string name="drafts_delete_confirmation">Permanently delete this draft from this device?</string>
+</resources>

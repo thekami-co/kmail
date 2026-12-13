@@ -14,6 +14,7 @@ fun ErrorState(
     retryLabel: String,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
+    secondaryAction: (@Composable () -> Unit)? = null,
 ) {
     StateLayout(modifier) {
         Text(
@@ -31,5 +32,6 @@ fun ErrorState(
         FilledTonalButton(onClick = onRetry) {
             Text(retryLabel)
         }
+        secondaryAction?.invoke()
     }
 }

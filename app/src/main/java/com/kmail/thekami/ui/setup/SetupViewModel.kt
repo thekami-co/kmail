@@ -96,6 +96,8 @@ class SetupViewModel @Inject constructor(
 
     private var connectJob: Job? = null
 
+    fun hasSetupPassword(): Boolean = _credentials.value.password.isNotEmpty()
+
     // ---- credentials ----
 
     fun onEmailChange(value: String) {
@@ -191,13 +193,14 @@ class SetupViewModel @Inject constructor(
     /** Ignored while a test is running or after success. Allowed again after a failure. */
     fun connect() {
         val state = _connectState.value
-        if (state is ConnectState.Testing || state is ConnectState.Connected) return
+        if (connectJob?.isActive == true || state is ConnectState.Testing || state is ConnectState.Connected) return
         connectJob = viewModelScope.launch { runConnect() }
     }
 
     fun cancelConnect() {
         connectJob?.cancel()
-        if (_connectState.value is ConnectState.Testing) _connectState.value = ConnectState.Idle
+        connectJob = null
+        if (_connectState.value !is ConnectState.Connected) _connectState.value = ConnectState.Idle
     }
 
     fun startNewAccount() {
@@ -213,7 +216,9 @@ class SetupViewModel @Inject constructor(
         val imap = (_incoming.value.form.validate() as? ServerFormResult.Valid)?.endpoint
         val smtp = (_outgoing.value.form.validate() as? ServerFormResult.Valid)?.endpoint
         val email = normalizeEmail(_credentials.value.email)
-        if (imap == null || smtp == null || email == null) {
+        if (imap == null || smtp == null || email == null ||
+            _incoming.value.password.isEmpty() || _outgoing.value.password.isEmpty()
+        ) {
             fail(ConnectFailure.InvalidInput)
             return
         }

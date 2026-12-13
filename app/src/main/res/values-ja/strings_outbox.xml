@@ -1,0 +1,12 @@
+<resources>
+    <string name="outbox_recovery_title">送信予約メールを確認</string>
+    <string name="outbox_notification">メールを復元するには、Kmail で下書きを開いてください。</string>
+    <string name="outbox_failed">送信を開始できませんでした。</string>
+    <string name="outbox_uncertain">送信を確認できませんでした。</string>
+    <string name="outbox_export">.eml として保存</string>
+    <string name="outbox_retry_confirm">まず送信済みフォルダを確認してください。サーバーがすでにこのメールを受け付けている場合、再試行すると二重に送信されることがあります。オンラインになると再試行します。</string>
+    <string name="outbox_discard_confirm">この端末から保存したメールを削除しますか？送信は取り消せません。</string>
+    <string name="outbox_action_failed">操作を完了できませんでした。メールがすでに利用できなくなっている可能性があります。</string>
+    <string name="schedule_future_time">現在より後の時刻を選択してください。</string>
+    <string name="drafts_delete_confirmation">この端末から下書きを完全に削除しますか？</string>
+</resources>

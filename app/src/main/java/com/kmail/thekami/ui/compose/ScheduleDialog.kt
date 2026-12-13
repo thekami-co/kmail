@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
@@ -21,7 +23,9 @@ import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -51,14 +55,14 @@ private fun nextMondayMorning(): Long {
     return cal.timeInMillis
 }
 
-/** The picked day (the date picker gives midnight UTC) at the picked clock time, never earlier than a minute from now. */
+/** Interprets the date picker's UTC day as a local calendar date, at the selected wall-clock time. */
 private fun combine(dateUtcMillis: Long, hour: Int, minute: Int): Long {
     val picked = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply { timeInMillis = dateUtcMillis }
     val local = Calendar.getInstance().apply {
         set(picked.get(Calendar.YEAR), picked.get(Calendar.MONTH), picked.get(Calendar.DAY_OF_MONTH), hour, minute, 0)
         set(Calendar.MILLISECOND, 0)
     }
-    return maxOf(local.timeInMillis, System.currentTimeMillis() + 60_000)
+    return local.timeInMillis
 }
 
 /** Quick choices first, then a date and a time of the person's own. */
@@ -66,7 +70,11 @@ private fun combine(dateUtcMillis: Long, hour: Int, minute: Int): Long {
 @Composable
 internal fun ScheduleDialog(onDismiss: () -> Unit, onPick: (Long) -> Unit) {
     val context = LocalContext.current
-    var step by remember { mutableIntStateOf(0) }
+    var step by rememberSaveable { mutableIntStateOf(0) }
+    var past by rememberSaveable { mutableStateOf(false) }
+    val pick: (Long) -> Unit = { at ->
+        if (at <= System.currentTimeMillis()) past = true else onPick(at)
+    }
     val dateState = rememberDatePickerState(initialSelectedDateMillis = System.currentTimeMillis())
     val timeState = rememberTimePickerState(
         initialHour = 8,
@@ -87,19 +95,20 @@ internal fun ScheduleDialog(onDismiss: () -> Unit, onPick: (Long) -> Unit) {
                 onDismissRequest = onDismiss,
                 title = { Text(stringResource(R.string.schedule_title)) },
                 text = {
-                    Column {
+                    Column(Modifier.verticalScroll(rememberScrollState())) {
                         presets.forEach { (label, at) ->
                             Row(
-                                Modifier.fillMaxWidth().clickable { onPick(at) }.padding(vertical = 12.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
+                                Modifier.fillMaxWidth().clickable { pick(at) }.padding(vertical = 12.dp),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
                             ) {
-                                Text(stringResource(label), style = MaterialTheme.typography.bodyLarge)
+                                Text(stringResource(label), modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
                                 Text(
                                     DateUtils.formatDateTime(
                                         context, at,
                                         DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_ABBREV_ALL,
                                     ),
                                     style = MaterialTheme.typography.bodyMedium,
+                                    modifier = Modifier.weight(1f),
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
@@ -116,6 +125,7 @@ internal fun ScheduleDialog(onDismiss: () -> Unit, onPick: (Long) -> Unit) {
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(top = 8.dp),
                         )
+                        if (past) PastTimeMessage()
                     }
                 },
                 confirmButton = {},
@@ -123,24 +133,34 @@ internal fun ScheduleDialog(onDismiss: () -> Unit, onPick: (Long) -> Unit) {
             )
         }
         1 -> DatePickerDialog(
-            onDismissRequest = onDismiss,
+            onDismissRequest = { step = 0; past = false },
             confirmButton = {
                 TextButton(onClick = { step = 2 }, enabled = dateState.selectedDateMillis != null) {
                     Text(stringResource(R.string.schedule_next))
                 }
             },
-            dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.settings_cancel)) } },
+            dismissButton = { TextButton(onClick = { step = 0; past = false }) { Text(stringResource(R.string.schedule_back)) } },
         ) { DatePicker(state = dateState) }
         else -> AlertDialog(
-            onDismissRequest = onDismiss,
+            onDismissRequest = { step = 1; past = false },
             title = { Text(stringResource(R.string.schedule_title)) },
-            text = { TimePicker(state = timeState) },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    TimePicker(state = timeState)
+                    if (past) PastTimeMessage()
+                }
+            },
             confirmButton = {
                 TextButton(onClick = {
-                    onPick(combine(dateState.selectedDateMillis ?: System.currentTimeMillis(), timeState.hour, timeState.minute))
+                    dateState.selectedDateMillis?.let { pick(combine(it, timeState.hour, timeState.minute)) }
                 }) { Text(stringResource(R.string.schedule_confirm)) }
             },
-            dismissButton = { TextButton(onClick = { step = 1 }) { Text(stringResource(R.string.schedule_back)) } },
+            dismissButton = { TextButton(onClick = { step = 1; past = false }) { Text(stringResource(R.string.schedule_back)) } },
         )
     }
+}
+
+@Composable
+private fun PastTimeMessage() {
+    Text(stringResource(R.string.schedule_future_time), color = MaterialTheme.colorScheme.error)
 }

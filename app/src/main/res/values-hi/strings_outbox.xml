@@ -1,0 +1,12 @@
+<resources>
+    <string name="outbox_recovery_title">शेड्यूल किए गए मेल देखें</string>
+    <string name="outbox_notification">मेल वापस पाने के लिए Kmail में ड्राफ़्ट खोलें।</string>
+    <string name="outbox_failed">मेल भेजना शुरू नहीं हो सका।</string>
+    <string name="outbox_uncertain">मेल भेजे जाने की पुष्टि नहीं हो सकी।</string>
+    <string name="outbox_export">.eml के रूप में सेव करें</string>
+    <string name="outbox_retry_confirm">पहले भेजे गए मेल का फ़ोल्डर देखें। अगर सर्वर ने यह मेल पहले ही स्वीकार कर लिया है, तो दोबारा कोशिश करने पर यह दो बार जा सकता है। ऑनलाइन होने पर फिर से कोशिश होगी।</string>
+    <string name="outbox_discard_confirm">इस डिवाइस से सेव किया गया मेल मिटाएँ? इससे पहले से भेजा गया मेल वापस नहीं आएगा।</string>
+    <string name="outbox_action_failed">कार्रवाई पूरी नहीं हो सकी। हो सकता है कि मेल अब उपलब्ध न हो।</string>
+    <string name="schedule_future_time">भविष्य का कोई समय चुनें।</string>
+    <string name="drafts_delete_confirmation">इस डिवाइस से यह ड्राफ़्ट हमेशा के लिए मिटाएँ?</string>
+</resources>
