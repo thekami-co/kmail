@@ -4,8 +4,6 @@ import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
@@ -179,17 +177,11 @@ fun SettingsScreen(
     )
 
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
+    val searchReducedMotion = rememberReducedMotion()
     Scaffold(
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
-            Box(Modifier.animateContentSize(tween(300, easing = CubicBezierEasing(0.2f, 0f, 0f, 1f)))) {
-                if (searching) {
-                    SettingsSearchBar(
-                        query = query,
-                        onQuery = { query = it },
-                        onClose = { searching = false; query = "" },
-                    )
-                } else {
+            Box {
                     TopAppBar(
                         scrollBehavior = scrollBehavior,
                         title = { Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis) },
@@ -198,17 +190,23 @@ fun SettingsScreen(
                             scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
                         ),
                         navigationIcon = {
-                            IconButton(onClick = { goBack() }) {
+                            IconButton(enabled = !searching, onClick = { goBack() }) {
                                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.settings_navigate_up))
                             }
                         },
                         actions = {
-                            IconButton(onClick = { searching = true }) {
+                            IconButton(enabled = !searching, onClick = { searching = true }) {
                                 Icon(AppIcons.Search, contentDescription = stringResource(R.string.settings_search))
                             }
                         },
                     )
-                }
+                SettingsSearchBar(
+                    open = searching,
+                    reducedMotion = searchReducedMotion,
+                    query = query,
+                    onQuery = { query = it },
+                    onClose = { searching = false; query = "" },
+                )
             }
         },
     ) { padding ->
@@ -216,6 +214,7 @@ fun SettingsScreen(
             SettingsSearchResults(
                 query = query,
                 padding = padding,
+                reducedMotion = searchReducedMotion,
                 onOpen = { target -> pageName = target; searching = false; query = "" },
             )
         } else AnimatedContent(

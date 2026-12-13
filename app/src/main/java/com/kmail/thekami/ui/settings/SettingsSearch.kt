@@ -5,11 +5,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.fadeIn
-import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -36,9 +36,16 @@ import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
@@ -49,7 +56,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.kmail.thekami.R
 import com.kmail.thekami.ui.components.AppIcons
-import kotlinx.coroutines.delay
+import kotlin.math.hypot
 
 private val Smooth = CubicBezierEasing(0.2f, 0f, 0f, 1f)
 
@@ -126,34 +133,49 @@ private fun settingsIndex(): List<SettingsHit> {
 
 /** The search pill. It grows out from the right, where the search icon was. */
 @Composable
-internal fun SettingsSearchBar(query: String, onQuery: (String) -> Unit, onClose: () -> Unit) {
+internal fun SettingsSearchBar(open: Boolean, reducedMotion: Boolean, query: String, onQuery: (String) -> Unit, onClose: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val focus = remember { FocusRequester() }
     val focusManager = LocalFocusManager.current
-    val appear = remember { MutableTransitionState(false).apply { targetState = true } }
-    LaunchedEffect(Unit) {
-        delay(180)
-        runCatching { focus.requestFocus() }
+    val reveal = remember { Animatable(0f) }
+    val closingContent = remember { derivedStateOf { reveal.value > 0f } }
+    LaunchedEffect(open, reducedMotion) {
+        if (!open) focusManager.clearFocus()
+        val destination = if (open) 1f else 0f
+        if (reducedMotion) reveal.snapTo(destination) else reveal.animateTo(destination, tween(275, easing = Smooth))
+        if (open) focus.requestFocus()
     }
-    AnimatedVisibility(
-        visibleState = appear,
-        enter = expandHorizontally(animationSpec = tween(300, easing = Smooth), expandFrom = Alignment.End) +
-            fadeIn(tween(220)),
-    ) {
+    if (open || closingContent.value) {
         Surface(
             shape = RoundedCornerShape(28.dp),
             color = scheme.surfaceContainerHigh,
             modifier = Modifier.fillMaxWidth()
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
-                .padding(horizontal = 16.dp, vertical = 8.dp),
+                .padding(horizontal = 8.dp, vertical = 4.dp)
+                .drawWithCache {
+                    val inset = 20.dp.toPx()
+                    val center = Offset(if (layoutDirection == LayoutDirection.Ltr) size.width - inset else inset, size.height / 2)
+                    val maxRadius = hypot(size.width, size.height)
+                    val path = Path()
+                    onDrawWithContent {
+                        val progress = reveal.value
+                        if (progress >= 1f) drawContent()
+                        else if (progress > 0f) {
+                            path.reset()
+                            path.addOval(Rect(center, maxRadius * progress))
+                            clipPath(path) { this@onDrawWithContent.drawContent() }
+                        }
+                    }
+                },
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = { focusManager.clearFocus(); onClose() }) {
+                IconButton(enabled = open, onClick = { focusManager.clearFocus(); onClose() }) {
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.settings_navigate_up))
                 }
                 TextField(
                     value = query,
                     onValueChange = onQuery,
+                    enabled = open,
                     modifier = Modifier.weight(1f).focusRequester(focus),
                     placeholder = { Text(stringResource(R.string.settings_search)) },
                     singleLine = true,
@@ -167,7 +189,7 @@ internal fun SettingsSearchBar(query: String, onQuery: (String) -> Unit, onClose
                         unfocusedIndicatorColor = Color.Transparent,
                     ),
                 )
-                AnimatedVisibility(visible = query.isNotEmpty()) {
+                if (open && query.isNotEmpty()) {
                     IconButton(onClick = { onQuery("") }) {
                         Icon(AppIcons.Close, contentDescription = stringResource(R.string.settings_search_clear))
                     }
@@ -177,9 +199,9 @@ internal fun SettingsSearchBar(query: String, onQuery: (String) -> Unit, onClose
     }
 }
 
-/** The results. They fall down from just under the pill. */
+/** The results fade below the pill without moving or being clipped by the reveal. */
 @Composable
-internal fun SettingsSearchResults(query: String, padding: PaddingValues, onOpen: (String) -> Unit) {
+internal fun SettingsSearchResults(query: String, padding: PaddingValues, reducedMotion: Boolean, onOpen: (String) -> Unit) {
     val all = settingsIndex()
     val q = query.trim()
     val hits = if (q.isEmpty()) {
@@ -193,7 +215,7 @@ internal fun SettingsSearchResults(query: String, padding: PaddingValues, onOpen
     val content = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding()
     AnimatedVisibility(
         visibleState = appear,
-        enter = slideInVertically(tween(340, easing = Smooth)) { -it / 6 } + fadeIn(tween(260)),
+        enter = if (reducedMotion) EnterTransition.None else fadeIn(tween(durationMillis = 140, delayMillis = 135)),
     ) {
         if (hits.isEmpty()) {
             Box(content, contentAlignment = Alignment.Center) {
