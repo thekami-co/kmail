@@ -45,6 +45,7 @@ data class ParsedMessage(
     val inlineImages: Map<String, InlineImage>,
     val attachments: List<ParsedAttachment>,
     val unsubscribe: String? = null,
+    val incompleteContent: Boolean = false,
 ) {
     /** Short single-line preview for the message list. */
     fun previewText(): String {
@@ -68,17 +69,20 @@ object MimeParser {
     private const val MAX_PARTS = 200
     private const val MAX_CONTENT_BYTES = 8L * 1024 * 1024
 
-    private class Collector {
+    private class Collector(val contentLimit: Int) {
         val bodies = mutableListOf<BodyCandidate>()
         val attachments = mutableListOf<ParsedAttachment>()
         val inline = LinkedHashMap<String, InlineImage>()
         var parts = 0
-        var contentBytes = 0L
+        var contentBytes = 0
+        var incomplete = false
     }
 
-    fun parse(raw: ByteArray): ParsedMessage {
+    fun parse(raw: ByteArray): ParsedMessage = parse(raw, MAX_CONTENT_BYTES.toInt())
+
+    internal fun parse(raw: ByteArray, decodedByteLimit: Int): ParsedMessage {
         val message = MimeMessage(Session.getInstance(Properties()), ByteArrayInputStream(raw))
-        val collector = Collector()
+        val collector = Collector(decodedByteLimit)
         walk(message, collector, 0)
         return ParsedMessage(
             subject = runCatching { message.subject }.getOrNull().orEmpty(),
@@ -97,6 +101,7 @@ object MimeParser {
             inlineImages = collector.inline,
             attachments = collector.attachments,
             unsubscribe = ListUnsubscribe.pick(runCatching { message.getHeader("List-Unsubscribe", null) }.getOrNull()),
+            incompleteContent = collector.incomplete,
         )
     }
 
@@ -127,7 +132,10 @@ object MimeParser {
     }
 
     private fun walk(part: MimePart, c: Collector, depth: Int, inAlternative: Boolean = false) {
-        if (depth > MAX_DEPTH || ++c.parts > MAX_PARTS) return
+        if (depth > MAX_DEPTH || ++c.parts > MAX_PARTS) {
+            c.incomplete = true
+            return
+        }
         if (part.isMimeType("multipart/*")) {
             val multipart = MimeMultipart(MimePartDataSource(part))
             val childInAlternative = inAlternative || part.isMimeType("multipart/alternative")
@@ -135,7 +143,7 @@ object MimeParser {
                 // One broken part must not hide the rest of the message.
                 runCatching {
                     walk(multipart.getBodyPart(i) as MimePart, c, depth + 1, childInAlternative)
-                }
+                }.onFailure { c.incomplete = true }
             }
             return
         }
@@ -181,22 +189,23 @@ object MimeParser {
         return String(bytes, charset)
     }
 
-    private fun readBytes(input: InputStream, c: Collector): ByteArray? {
-        val remaining = (MAX_CONTENT_BYTES - c.contentBytes).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
-        if (remaining <= 0) return null
+    private fun readBytes(input: InputStream, c: Collector): ByteArray? = input.use { stream ->
+        val remaining = c.contentLimit - c.contentBytes
         val output = ByteArrayOutputStream(minOf(remaining, BUFFER_SIZE))
         val buffer = ByteArray(BUFFER_SIZE)
-        input.use { stream ->
-            var left = remaining
-            while (left > 0) {
-                val count = stream.read(buffer, 0, minOf(left, buffer.size))
-                if (count <= 0) break
-                output.write(buffer, 0, count)
-                c.contentBytes += count
-                left -= count
-            }
+        var left = remaining
+        while (left > 0) {
+            val count = stream.read(buffer, 0, minOf(left, buffer.size))
+            if (count == -1) return@use output.toByteArray()
+            output.write(buffer, 0, count)
+            c.contentBytes += count
+            left -= count
         }
-        return output.toByteArray()
+        // Probe for EOF, not just the budget boundary: an exact fit is a complete part.
+        if (stream.read() == -1) output.toByteArray() else {
+            c.incomplete = true
+            null
+        }
     }
 
     private const val BUFFER_SIZE = 8 * 1024

@@ -687,6 +687,14 @@ private fun ThreadEntry(
                         )
                     }
                 }
+                if (message?.incompleteContent == true) {
+                    Text(
+                        stringResource(R.string.mail_content_incomplete),
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    )
+                }
                 if (message != null && message.attachments.isNotEmpty()) {
                     Row(
                         Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 6.dp),

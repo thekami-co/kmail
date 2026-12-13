@@ -265,6 +265,15 @@ fun ComposeScreen(
                 )
             }
 
+            if (state.incompleteOriginal) {
+                Text(
+                    stringResource(R.string.mail_content_incomplete),
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                )
+            }
+
             // From
             val canSwitch = state.accounts.size > 1
             Row(

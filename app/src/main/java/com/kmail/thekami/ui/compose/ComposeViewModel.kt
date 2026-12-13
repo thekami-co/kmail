@@ -91,6 +91,7 @@ data class ComposeUiState(
     /** The signature of the From address as HTML. Shown under the text and added when sending. */
     val signatureHtml: String = "",
     val attachments: List<ComposeAttachment> = emptyList(),
+    val incompleteOriginal: Boolean = false,
     val loading: Boolean = true,
     val sending: Boolean = false,
     val savingDraft: Boolean = false,
@@ -190,6 +191,7 @@ class ComposeViewModel @Inject constructor(
         var attachments = emptyList<ComposeAttachment>()
         var shareText = ""
         var shareAttachmentError: ComposeError? = null
+        var incompleteOriginal = false
 
         // Shared from another app, a mailto: link or a picked contact.
         if (mode == "share") {
@@ -234,6 +236,7 @@ class ComposeViewModel @Inject constructor(
                 inReplyTo = draft.inReplyTo
                 references = draft.references
                 attachments = draft.attachments.map { ComposeAttachment(it.fileName, it.mimeType, it.bytes) }
+                incompleteOriginal = mode == "forward" && parsed.incompleteContent
             } else if (mode == "forward") {
                 subject = ReplyBuilder.forwardSubject(source.subject)
             } else {
@@ -256,6 +259,7 @@ class ComposeViewModel @Inject constructor(
             quote = if (mode == "forward") "" else quote,
             signatureHtml = signatureStore.htmlFor(fromId),
             attachments = attachments,
+            incompleteOriginal = incompleteOriginal,
             loading = false,
             error = shareAttachmentError,
         )
@@ -356,6 +360,7 @@ class ComposeViewModel @Inject constructor(
                     subject = draft.subject,
                     body = if (forward) ComposeBody.withQuote(it.body, draft.body) else it.body,
                     quote = if (forward) "" else draft.body,
+                    incompleteOriginal = it.incompleteOriginal || (forward && parsed.incompleteContent),
                     attachments = if (forward) {
                         it.attachments + draft.attachments
                             .map { a -> ComposeAttachment(a.fileName, a.mimeType, a.bytes) }

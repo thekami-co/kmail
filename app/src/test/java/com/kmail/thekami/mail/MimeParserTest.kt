@@ -2,12 +2,42 @@ package com.kmail.thekami.mail
 
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class MimeParserTest {
     private fun parse(raw: String) = MimeParser.parse(raw.trimIndent().replace("\n", "\r\n").toByteArray())
+
+    @Test
+    fun decodedBudgetNeverExposesATruncatedAttachment() {
+        val raw = """
+            MIME-Version: 1.0
+            Content-Type: multipart/mixed; boundary="mixed"
+
+            --mixed
+            Content-Type: text/plain
+
+            Body
+            --mixed
+            Content-Type: application/octet-stream
+            Content-Disposition: attachment; filename="test.bin"
+            Content-Transfer-Encoding: base64
+
+            AQIDBA==
+            --mixed--
+        """.trimIndent().replace("\n", "\r\n").toByteArray()
+
+        val incomplete = MimeParser.parse(raw, decodedByteLimit = 7)
+        assertEquals("Body", incomplete.textBody)
+        assertTrue(incomplete.incompleteContent)
+        assertTrue(incomplete.attachments.isEmpty())
+
+        val exact = MimeParser.parse(raw, decodedByteLimit = 8)
+        assertFalse(exact.incompleteContent)
+        assertArrayEquals(byteArrayOf(1, 2, 3, 4), exact.attachments.single().bytes)
+    }
 
     @Test
     fun parsesAlternativeBodiesAddressesAndAttachment() {
