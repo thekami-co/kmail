@@ -51,6 +51,7 @@
     <string name="error_timeout">서버가 제시간에 응답하지 않았습니다. 포트와 보안 유형을 확인하세요.</string>
     <string name="error_network">서버에 연결할 수 없습니다. 네트워크 연결, 서버 이름, 포트를 확인하세요.</string>
     <string name="error_protocol">서버가 예상치 못한 응답을 보냈습니다. 포트와 보안 유형을 확인하세요.</string>
+    <string name="error_indeterminate">이동이 일부만 완료되었을 수 있습니다. 다시 시도하기 전에 두 폴더를 확인하고 새로고침하세요.</string>
     <string name="error_unknown">문제가 발생했습니다.</string>
     <string name="error_invalid_input">올바르지 않은 설정이 있습니다. 뒤로 가서 확인하세요.</string>
     <string name="error_already_exists">이미 추가된 계정입니다.</string>

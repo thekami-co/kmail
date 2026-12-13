@@ -13,6 +13,7 @@ fun MailError.messageRes(): Int = when (this) {
     is MailError.Network -> R.string.error_network
     is MailError.Protocol -> R.string.error_protocol
     is MailError.Unsupported -> R.string.error_unknown
+    is MailError.Indeterminate -> R.string.error_indeterminate
     is MailError.Unknown -> R.string.error_unknown
 }
 

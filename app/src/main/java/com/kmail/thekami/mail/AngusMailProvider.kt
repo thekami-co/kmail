@@ -259,9 +259,15 @@ class AngusMailProvider(
                     if ((store as IMAPStore).hasCapability("MOVE")) {
                         source.moveMessages(messages, target)
                     } else {
-                        source.copyMessages(messages, target)
-                        source.setFlags(messages, Flags(Flags.Flag.DELETED), true)
-                        source.expunge(messages)
+                        try {
+                            source.copyMessages(messages, target)
+                            source.setFlags(messages, Flags(Flags.Flag.DELETED), true)
+                            source.expunge(messages)
+                        } catch (_: Exception) {
+                            // COPY/STORE/EXPUNGE are separate commands; after COPY starts, a failed
+                            // response cannot establish which server-side steps completed.
+                            throw Failed(MailError.Indeterminate("move_outcome_unknown"))
+                        }
                     }
                 }
             }

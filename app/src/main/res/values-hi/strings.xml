@@ -51,6 +51,7 @@
     <string name="error_timeout">सर्वर ने समय पर जवाब नहीं दिया। पोर्ट और सुरक्षा का प्रकार जाँचें।</string>
     <string name="error_network">सर्वर तक नहीं पहुँचा जा सका। अपना कनेक्शन, सर्वर का नाम और पोर्ट जाँचें।</string>
     <string name="error_protocol">सर्वर ने अप्रत्याशित जवाब दिया। पोर्ट और सुरक्षा का प्रकार जाँचें।</string>
+    <string name="error_indeterminate">स्थानांतरण आंशिक रूप से पूरा हुआ हो सकता है। दोबारा कोशिश करने से पहले दोनों फ़ोल्डर जाँचें और रिफ़्रेश करें।</string>
     <string name="error_unknown">कुछ गड़बड़ हो गई।</string>
     <string name="error_invalid_input">कुछ सेटिंग मान्य नहीं हैं। वापस जाकर जाँचें।</string>
     <string name="error_already_exists">यह अकाउंट पहले से जोड़ा जा चुका है।</string>

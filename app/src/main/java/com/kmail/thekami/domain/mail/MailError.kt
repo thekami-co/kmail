@@ -13,5 +13,7 @@ sealed interface MailError {
     data class Tls(override val detail: String? = null) : MailError
     data class Protocol(override val detail: String? = null) : MailError
     data class Unsupported(override val detail: String? = null) : MailError
+    /** A non-atomic server operation may have applied only some of its steps. */
+    data class Indeterminate(override val detail: String? = null) : MailError
     data class Unknown(override val detail: String? = null) : MailError
 }

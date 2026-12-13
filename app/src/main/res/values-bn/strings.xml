@@ -51,6 +51,7 @@
     <string name="error_timeout">সার্ভার সময়মতো সাড়া দেয়নি। পোর্ট ও নিরাপত্তার ধরন যাচাই করুন।</string>
     <string name="error_network">সার্ভারে পৌঁছানো যায়নি। আপনার সংযোগ, সার্ভারের নাম ও পোর্ট যাচাই করুন।</string>
     <string name="error_protocol">সার্ভার অপ্রত্যাশিতভাবে সাড়া দিয়েছে। পোর্ট ও নিরাপত্তার ধরন যাচাই করুন।</string>
+    <string name="error_indeterminate">স্থানান্তরটি আংশিকভাবে সম্পন্ন হয়ে থাকতে পারে। আবার চেষ্টা করার আগে দুই ফোল্ডার পরীক্ষা করে রিফ্রেশ করুন।</string>
     <string name="error_unknown">কিছু একটা ভুল হয়েছে।</string>
     <string name="error_invalid_input">কিছু সেটিংস সঠিক নয়। ফিরে গিয়ে যাচাই করুন।</string>
     <string name="error_already_exists">এই অ্যাকাউন্ট ইতিমধ্যে যোগ করা আছে।</string>

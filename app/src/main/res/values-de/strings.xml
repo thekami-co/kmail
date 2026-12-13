@@ -51,6 +51,7 @@
     <string name="error_timeout">Der Server hat nicht rechtzeitig geantwortet. Prüfen Sie Port und Sicherheitstyp.</string>
     <string name="error_network">Der Server ist nicht erreichbar. Prüfen Sie Ihre Verbindung, den Servernamen und den Port.</string>
     <string name="error_protocol">Der Server hat unerwartet geantwortet. Prüfen Sie Port und Sicherheitstyp.</string>
+    <string name="error_indeterminate">Der Verschiebevorgang wurde möglicherweise nur teilweise abgeschlossen. Prüfen Sie beide Ordner und aktualisieren Sie, bevor Sie es erneut versuchen.</string>
     <string name="error_unknown">Etwas ist schiefgelaufen.</string>
     <string name="error_invalid_input">Einige Einstellungen sind ungültig. Gehen Sie zurück und prüfen Sie sie.</string>
     <string name="error_already_exists">Dieses Konto wurde bereits hinzugefügt.</string>

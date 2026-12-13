@@ -51,6 +51,7 @@
     <string name="error_timeout">サーバーの応答がありませんでした。ポートとセキュリティの種類を確認してください。</string>
     <string name="error_network">サーバーに接続できませんでした。ネットワーク接続、サーバー名、ポートを確認してください。</string>
     <string name="error_protocol">サーバーから想定外の応答がありました。ポートとセキュリティの種類を確認してください。</string>
+    <string name="error_indeterminate">移動が一部だけ完了した可能性があります。再試行する前に両方のフォルダーを確認して更新してください。</string>
     <string name="error_unknown">問題が発生しました。</string>
     <string name="error_invalid_input">無効な設定があります。戻って確認してください。</string>
     <string name="error_already_exists">このアカウントはすでに追加されています。</string>
