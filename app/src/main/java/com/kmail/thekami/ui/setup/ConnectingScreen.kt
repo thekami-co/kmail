@@ -32,10 +32,14 @@ fun ConnectingScreen(
     onRetry: () -> Unit,
     onBack: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    onManual: (() -> Unit)? = null,
 ) {
     if (state is ConnectState.Failed) {
-        val editSettings: (@Composable () -> Unit)? = if (onBack == null) null else {
-            { TextButton(onClick = onBack) { Text(stringResource(R.string.settings_navigate_up)) } }
+        val editSettings: (@Composable () -> Unit)? = if (onBack == null && onManual == null) null else {
+            {
+                if (onManual != null) TextButton(onClick = onManual) { Text(stringResource(R.string.account_manual_setup)) }
+                if (onBack != null) TextButton(onClick = onBack) { Text(stringResource(R.string.settings_navigate_up)) }
+            }
         }
         ErrorState(
             title = stringResource(state.failure.titleRes()),
@@ -49,7 +53,7 @@ fun ConnectingScreen(
     }
     // Index of the step that is running now. Steps before it are done.
     val current = when (state) {
-        is ConnectState.Testing -> state.stage.ordinal
+        is ConnectState.Testing -> if (state.stage == ConnectStage.DISCOVERING) -1 else state.stage.ordinal
         is ConnectState.Connected -> 3
         else -> 0
     }
@@ -64,8 +68,12 @@ fun ConnectingScreen(
             modifier = Modifier.padding(top = 8.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            StageRow(R.string.connecting_step_incoming, index = 0, current = current)
-            StageRow(R.string.connecting_step_outgoing, index = 1, current = current)
+            if (current < 0) {
+                CircularProgressIndicator(Modifier.size(24.dp))
+                Text(stringResource(R.string.account_discovering))
+            }
+            StageRow(R.string.incoming_title, index = 0, current = current)
+            StageRow(R.string.outgoing_title, index = 1, current = current)
             StageRow(R.string.connecting_step_saving, index = 2, current = current)
         }
         if (onBack != null) {

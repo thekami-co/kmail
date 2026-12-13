@@ -1,5 +1,11 @@
 package com.kmail.thekami.ui.components
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.ui.res.stringResource
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -21,9 +27,9 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldColors
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
@@ -37,6 +43,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.kmail.thekami.R
 
 /**
  * One frame for every setup screen. The wordmark and an optional action sit on top. The header,
@@ -54,6 +61,7 @@ internal fun AuthLayout(
     overline: String? = null,
     subtitle: String? = null,
     centered: Boolean = false,
+    onBack: (() -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {},
     bottomBar: @Composable ColumnScope.() -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
@@ -68,7 +76,7 @@ internal fun AuthLayout(
         val wide = maxWidth >= 720.dp && maxWidth > maxHeight
         if (wide) {
             Column(Modifier.fillMaxSize().padding(horizontal = 40.dp)) {
-                TopBar(actions)
+                TopBar(onBack, actions)
                 Row(
                     modifier = Modifier.weight(1f).fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(64.dp),
@@ -93,7 +101,7 @@ internal fun AuthLayout(
                 Column(
                     modifier = Modifier.widthIn(max = 480.dp).fillMaxSize().padding(horizontal = 24.dp),
                 ) {
-                    TopBar(actions)
+                    TopBar(onBack, actions)
                     ScrollingForm(Modifier.weight(1f).fillMaxWidth(), centered) {
                         AuthHeader(overline, title, subtitle)
                         Spacer(Modifier.size(8.dp))
@@ -132,11 +140,16 @@ private fun ScrollingForm(
 }
 
 @Composable
-private fun TopBar(actions: @Composable RowScope.() -> Unit) {
+private fun TopBar(onBack: (() -> Unit)?, actions: @Composable RowScope.() -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        if (onBack != null) {
+            IconButton(onClick = onBack) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.settings_navigate_up))
+            }
+        }
         KmailWordmark()
         Spacer(Modifier.weight(1f))
         actions()
@@ -182,7 +195,7 @@ internal fun authFieldColors(): TextFieldColors {
     )
 }
 
-/** Underlined text field with an optional leading icon and the keyboard rules every setup field shares. */
+/** Outlined setup field with an optional leading icon. */
 @Composable
 internal fun AuthTextField(
     value: String,
@@ -194,7 +207,7 @@ internal fun AuthTextField(
     keyboardType: KeyboardType = KeyboardType.Text,
     imeAction: ImeAction = ImeAction.Next,
 ) {
-    TextField(
+    OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
         modifier = modifier.fillMaxWidth(),
@@ -203,7 +216,8 @@ internal fun AuthTextField(
         isError = errorText != null,
         leadingIcon = icon?.let { vector -> { Icon(vector, contentDescription = null) } },
         supportingText = { if (errorText != null) Text(errorText) },
-        colors = authFieldColors(),
+        shape = MaterialTheme.shapes.small,
+        colors = OutlinedTextFieldDefaults.colors(unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant),
         keyboardOptions = KeyboardOptions(
             capitalization = KeyboardCapitalization.None,
             autoCorrectEnabled = false,

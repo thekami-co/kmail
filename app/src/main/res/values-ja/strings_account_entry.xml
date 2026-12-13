@@ -1,0 +1,7 @@
+<resources>
+    <string name="account_entry_description">お使いのメールアカウントを追加できます。</string>
+    <string name="account_connect">アカウントを接続</string>
+    <string name="account_transfer_from_device">別の端末から移行</string>
+    <string name="account_manual_setup">手動で設定</string>
+    <string name="account_discovering">アカウントの設定を検索しています…</string>
+</resources>

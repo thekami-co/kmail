@@ -1,0 +1,7 @@
+<resources>
+    <string name="account_entry_description">Use the email account you already have.</string>
+    <string name="account_connect">Connect account</string>
+    <string name="account_transfer_from_device">Transfer from another device</string>
+    <string name="account_manual_setup">Set up manually</string>
+    <string name="account_discovering">Looking for your account settings…</string>
+</resources>

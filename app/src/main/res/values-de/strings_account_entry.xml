@@ -1,0 +1,7 @@
+<resources>
+    <string name="account_entry_description">Verwende dein vorhandenes E-Mail-Konto.</string>
+    <string name="account_connect">Konto verbinden</string>
+    <string name="account_transfer_from_device">Von einem anderen Gerät übertragen</string>
+    <string name="account_manual_setup">Manuell einrichten</string>
+    <string name="account_discovering">Kontoeinstellungen werden gesucht…</string>
+</resources>

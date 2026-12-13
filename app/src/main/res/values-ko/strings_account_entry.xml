@@ -1,0 +1,7 @@
+<resources>
+    <string name="account_entry_description">이미 사용 중인 이메일 계정을 연결하세요.</string>
+    <string name="account_connect">계정 연결</string>
+    <string name="account_transfer_from_device">다른 기기에서 가져오기</string>
+    <string name="account_manual_setup">수동으로 설정</string>
+    <string name="account_discovering">계정 설정을 찾는 중…</string>
+</resources>

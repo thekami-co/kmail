@@ -1,0 +1,7 @@
+<resources>
+    <string name="account_entry_description">আপনার বর্তমান ইমেইল অ্যাকাউন্ট ব্যবহার করুন।</string>
+    <string name="account_connect">অ্যাকাউন্ট সংযুক্ত করুন</string>
+    <string name="account_transfer_from_device">অন্য ডিভাইস থেকে স্থানান্তর করুন</string>
+    <string name="account_manual_setup">নিজে সেট আপ করুন</string>
+    <string name="account_discovering">আপনার অ্যাকাউন্টের সেটিংস খোঁজা হচ্ছে…</string>
+</resources>

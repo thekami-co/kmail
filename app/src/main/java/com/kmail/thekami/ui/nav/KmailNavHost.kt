@@ -100,19 +100,25 @@ fun KmailNavHost(
 
         composable(Routes.CREDENTIALS) { entry ->
             val state by vm.credentials.collectAsStateWithLifecycle()
+            val connection by vm.connectState.collectAsStateWithLifecycle()
             val hasAccounts by appStart.hasAccounts.collectAsStateWithLifecycle()
             val context = LocalContext.current
             val pickFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
                 if (uri != null) importVm.loadFile(context.contentResolver, uri)
             }
-            CredentialsScreen(
+            LaunchedEffect(connection) {
+                if (connection is ConnectState.Connected && navController.currentBackStackEntry == entry) {
+                    navController.navigate(Routes.HOME) {
+                        popUpTo(navController.graph.id) { inclusive = true }
+                    }
+                }
+            }
+            if (connection == ConnectState.Idle) CredentialsScreen(
                 state = state,
                 onEmailChange = vm::onEmailChange,
                 onPasswordChange = vm::onPasswordChange,
                 onContinue = {
-                    if (navController.currentBackStackEntry == entry && vm.submitCredentials()) {
-                        navController.navigate(Routes.INCOMING) { launchSingleTop = true }
-                    }
+                    if (navController.currentBackStackEntry == entry) vm.connectAutomatically()
                 },
                 onScanQr = { navController.navigate(Routes.SCAN) },
                 addingAccount = hasAccounts,
@@ -125,7 +131,30 @@ fun KmailNavHost(
                     }
                 },
                 onImportFile = { pickFile.launch(arrayOf("*/*")) },
-            )
+            ) else {
+                val saving = (connection as? ConnectState.Testing)?.stage == ConnectStage.SAVING
+                val failure = (connection as? ConnectState.Failed)?.failure
+                val leave: () -> Unit = {
+                    val latest = vm.connectState.value
+                    if (latest !is ConnectState.Connected && (latest as? ConnectState.Testing)?.stage != ConnectStage.SAVING) {
+                        vm.cancelConnect()
+                    }
+                }
+                BackHandler { leave() }
+                ConnectingScreen(
+                    state = connection,
+                    onRetry = vm::connectAutomatically,
+                    onBack = leave.takeIf { !saving && connection !is ConnectState.Connected },
+                    onManual = if (failure is ConnectFailure.Incoming || failure is ConnectFailure.Outgoing) {
+                        {
+                            if (navController.currentBackStackEntry == entry) {
+                                vm.cancelConnect()
+                                navController.navigate(Routes.INCOMING) { launchSingleTop = true }
+                            }
+                        }
+                    } else null,
+                )
+            }
             TransferImportHost(
                 importVm = importVm,
                 onOpenInbox = { navController.navigate(Routes.HOME) { popUpTo(navController.graph.id) { inclusive = true } } },
@@ -155,7 +184,6 @@ fun KmailNavHost(
             val hintId = note?.hintRes()
             ServerScreen(
                 title = stringResource(R.string.incoming_title),
-                protocol = "IMAP",
                 hint = hintId?.let { stringResource(it) },
                 state = state,
                 onHostChange = { vm.onServerHost(ServerSide.INCOMING, it) },
@@ -181,7 +209,6 @@ fun KmailNavHost(
             val state by vm.outgoing.collectAsStateWithLifecycle()
             ServerScreen(
                 title = stringResource(R.string.outgoing_title),
-                protocol = "SMTP",
                 hint = null,
                 state = state,
                 onHostChange = { vm.onServerHost(ServerSide.OUTGOING, it) },
@@ -208,8 +235,8 @@ fun KmailNavHost(
             }
             LaunchedEffect(state) {
                 if (state is ConnectState.Connected) {
-                    navController.navigate(Routes.CONNECTED) {
-                        popUpTo(Routes.CREDENTIALS) { inclusive = true }
+                    navController.navigate(Routes.HOME) {
+                        popUpTo(navController.graph.id) { inclusive = true }
                     }
                 }
             }
