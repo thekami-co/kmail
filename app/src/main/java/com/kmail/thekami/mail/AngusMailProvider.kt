@@ -173,8 +173,15 @@ class AngusMailProvider(
                             f.getMessages(first, minOf(f.messageCount, first + limit - 1))
                         }
                     } else {
-                        val end = minOf(MAX_IMAP_UINT32, afterUid + UID_LOOKAHEAD)
-                        uf.getMessagesByUID(afterUid + 1, end).take(limit).toTypedArray()
+                        // UID gaps can be arbitrarily large. Search the ordered sequence numbers
+                        // rather than limiting the numeric UID range or materializing the tail.
+                        val count = f.messageCount
+                        val first = firstSequenceAfterUid(count, afterUid) { sequence ->
+                            uf.getUID(f.getMessage(sequence)).also { uid ->
+                                if (uid !in 1..MAX_IMAP_UINT32) throw Failed(MailError.Protocol("missing_uid"))
+                            }
+                        }
+                        if (first == null) emptyArray() else f.getMessages(first, first + minOf(limit - 1, count - first))
                     }
                 }
 
@@ -413,6 +420,5 @@ class AngusMailProvider(
 
     private companion object {
         const val MAX_RAW_BYTES = 25L * 1024 * 1024
-        const val UID_LOOKAHEAD = 1_000L
     }
 }
