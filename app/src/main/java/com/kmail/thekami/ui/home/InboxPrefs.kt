@@ -20,7 +20,7 @@ class InboxPrefs private constructor(context: Context) {
     private val _sortOrder = MutableStateFlow(persistedSortOrder(prefs.getString(KEY_SORT, null)))
     private val _listFilter = MutableStateFlow(persistedListFilter(prefs.getString(KEY_FILTER, null)))
 
-    /** Show sender profile pictures (from Gravatar) when a sender has one. */
+    /** Show sender pictures from Gravatar; company domains may be sent to Google's favicon service as a fallback. */
     val showPhotos: StateFlow<Boolean> = _showPhotos
     val swipeRight: StateFlow<SwipeAction> = _swipeRight
     val swipeLeft: StateFlow<SwipeAction> = _swipeLeft
@@ -62,7 +62,10 @@ class InboxPrefs private constructor(context: Context) {
         private const val KEY_SORT = "list_sort"
         private const val KEY_FILTER = "list_filter"
 
-        /** Photos need a request to gravatar.com with a hash of the sender's address. Set false to start with them off. */
+        /**
+         * Photos request gravatar.com with a hash of the sender's address. On a miss the sender's
+         * company domain goes to Google's favicon service. Set false to start with them off.
+         */
         const val DEFAULT_PHOTOS = true
 
         @Volatile

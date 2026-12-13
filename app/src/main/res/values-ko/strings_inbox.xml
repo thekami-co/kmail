@@ -3,7 +3,7 @@
     <string name="settings_inbox">받은편지함</string>
     <string name="inbox_group_list">메일 목록</string>
     <string name="inbox_photos">보낸 사람 사진</string>
-    <string name="inbox_photos_desc">보낸 사람에게 Gravatar 사진이 있으면 표시합니다. 해시 처리된 이메일 주소만 전송됩니다.</string>
+    <string name="inbox_photos_desc">Gravatar의 사진을 표시합니다. 사진이 없으면 보낸 사람의 회사 도메인이 Google favicon 서비스로 전송됩니다.</string>
     <string name="inbox_group_swipe">스와이프 동작</string>
     <string name="inbox_swipe_right">오른쪽으로 스와이프</string>
     <string name="inbox_swipe_left">왼쪽으로 스와이프</string>
