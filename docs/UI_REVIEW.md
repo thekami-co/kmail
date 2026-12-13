@@ -1,4 +1,4 @@
-# UI/UX review — debug branch
+# UI/UX review
 
 Source review of the Compose screens and their navigation/state. **Fixed** means changed on this branch; it does not mean verified on a device. **Check** identifies a visual or interaction hypothesis, not a confirmed defect.
 
@@ -34,9 +34,9 @@ Source review of the Compose screens and their navigation/state. **Fixed** means
 | Settings: Appearance, Language, Sync, Privacy, Inbox, Links, sender images, About | Check system/light/dark contrast, language changes and root navigation, long labels, toggle roles/state, permission states, and offline links. Keep requested sync cadence and sender-image network disclosure explicit. |
 | Signature editor and account transfer/export/result dialogs | Check editing with IME, formatting controls at large text, export and cancellation, wrong passphrase and result announcements. Exercise account switching and confirm input does not leak across accounts. |
 
-## Credentials and debug install
+## Credentials and test builds
 
 - Setup passwords stay in process memory and are not put in saved-instance state. Mail passwords are AES-GCM encrypted with an Android Keystore key, scoped to account and purpose. No credential or database schema change was made.
-- `com.kmail.thekami.debug` installs alongside the release app. It has separate accounts, app lock, storage, permissions, and Keystore. IMAP/SMTP login behavior is unchanged, but the debug app needs a fresh account setup or a supported encrypted transfer. Autofill providers may treat it as a new app. A GitHub-hosted runner's default debug signing key may change between runs, so one debug build may require uninstalling the previous **debug** install before testing; leave the release install in place.
-- Debug CI runs `:app:testDebugUnitTest` and `:app:assembleDebug` and uploads an APK only. No release jobs, keystore secrets or toolchain/dependency version changes are involved on `ui-review`.
+- The UI review was merged into `main`. Branch-only debug APKs are no longer built. The signed APK from a `main` push uses the production package `com.kmail.thekami`: it installs as an update if the installed app has the same signing key and its version is not newer. It does not install side by side. Do not uninstall an existing app just to resolve a signing mismatch; uninstalling can erase local data.
+- Push CI runs unit tests and uploads a signed APK artifact without publishing a GitHub Release. Publishing is a separate, manual run of the Release workflow.
 - Android can delay scheduled jobs while offline. A retained “delivery could not be confirmed” record is not proof a message was unsent; SMTP does not offer app-level exactly-once delivery. Older versions already deleted some failed payloads; those cannot be recovered by this update.
