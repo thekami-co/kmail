@@ -32,6 +32,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
@@ -153,14 +154,25 @@ class HomeViewModel @Inject constructor(
         Extras(options = ListOptions(inboxPrefs.sortOrder.value, inboxPrefs.listFilter.value)),
     )
 
-    private val messages = selection.flatMapLatest { sel ->
-        when (sel) {
-            MailboxSelection.Unified -> messageDao.observeUnifiedInbox(LIST_LIMIT)
-            MailboxSelection.Starred -> messageDao.observeStarred(LIST_LIMIT)
-            MailboxSelection.Unread -> messageDao.observeUnreadInbox(LIST_LIMIT)
-            is MailboxSelection.Folder -> messageDao.observeInFolder(sel.id, LIST_LIMIT)
+    private val messages = combine(selection, query) { sel, text -> sel to text.trim().lowercase() }
+        .distinctUntilChanged()
+        .flatMapLatest { (sel, q) ->
+            if (q.isEmpty()) {
+                when (sel) {
+                    MailboxSelection.Unified -> messageDao.observeUnifiedInbox(LIST_LIMIT)
+                    MailboxSelection.Starred -> messageDao.observeStarred(LIST_LIMIT)
+                    MailboxSelection.Unread -> messageDao.observeUnreadInbox(LIST_LIMIT)
+                    is MailboxSelection.Folder -> messageDao.observeInFolder(sel.id, LIST_LIMIT)
+                }
+            } else {
+                when (sel) {
+                    MailboxSelection.Unified -> messageDao.searchUnifiedInbox(q, LIST_LIMIT)
+                    MailboxSelection.Starred -> messageDao.searchStarred(q, LIST_LIMIT)
+                    MailboxSelection.Unread -> messageDao.searchUnreadInbox(q, LIST_LIMIT)
+                    is MailboxSelection.Folder -> messageDao.searchFolder(sel.id, q, LIST_LIMIT)
+                }
+            }
         }
-    }
 
     private val data = combine(
         accountRepository.observeAccounts(),
@@ -184,9 +196,8 @@ class HomeViewModel @Inject constructor(
                     .sortedWith(compareBy({ roleOrder(it.role) }, { it.displayName.lowercase() })),
             )
         }
-        val q = c.query.trim().lowercase()
         val items = ListOptions.apply(
-            d.msgs.filter { it.id !in c.extras.hidden && it.matches(q) }.map { it.toItem(colors[it.accountId] ?: 0) },
+            d.msgs.filter { it.id !in c.extras.hidden }.map { it.toItem(colors[it.accountId] ?: 0) },
             c.extras.options,
         )
         HomeUiState(
@@ -389,12 +400,6 @@ class HomeViewModel @Inject constructor(
         val ids = undoIds.remove(token) ?: return
         extras.update { it.copy(hidden = it.hidden - ids.toSet()) }
     }
-
-    private fun MessageEntity.matches(q: String) = q.isEmpty() ||
-        subject.lowercase().contains(q) ||
-        fromAddress.lowercase().contains(q) ||
-        (fromName?.lowercase()?.contains(q) == true) ||
-        snippet.lowercase().contains(q)
 
     private fun MessageEntity.toItem(color: Int) = MessageItem(
         id = id,

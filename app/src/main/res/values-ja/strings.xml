@@ -256,6 +256,7 @@
     <string name="move_title">フォルダに移動</string>
     <string name="move_one_account">移動するには、1つのアカウントのメッセージを選択してください。</string>
     <string name="home_search_in">%1$s 内を検索</string>
+    <string name="home_search_scope">この端末に保存されたメールを検索します</string>
     <string name="home_clear_search">検索をクリア</string>
     <string name="chip_attachments">添付ファイル</string>
     <string name="bucket_today">今日</string>

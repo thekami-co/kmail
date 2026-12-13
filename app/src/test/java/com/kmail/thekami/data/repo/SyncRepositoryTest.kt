@@ -92,6 +92,10 @@ internal class FakeMessageDao : MessageDao {
     override fun observeStarred(limit: Int) = flowOf(emptyList<MessageEntity>())
     override fun observeUnreadInbox(limit: Int) = flowOf(emptyList<MessageEntity>())
     override fun observeUnreadCounts() = flowOf(emptyList<FolderUnread>())
+    override fun searchUnifiedInbox(q: String, limit: Int) = flowOf(emptyList<MessageEntity>())
+    override fun searchStarred(q: String, limit: Int) = flowOf(emptyList<MessageEntity>())
+    override fun searchUnreadInbox(q: String, limit: Int) = flowOf(emptyList<MessageEntity>())
+    override fun searchFolder(folderId: Long, q: String, limit: Int) = flowOf(emptyList<MessageEntity>())
     override suspend fun threadCandidates(accountId: String, fromMillis: Long, toMillis: Long): List<MessageEntity> = emptyList()
     override suspend fun olderThan(folderId: Long, uidValidity: Long, time: Long, uid: Long): Long? = null
     override suspend fun newerThan(folderId: Long, uidValidity: Long, time: Long, uid: Long): Long? = null

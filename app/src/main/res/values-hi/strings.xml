@@ -256,6 +256,7 @@
     <string name="move_title">फ़ोल्डर में ले जाएँ</string>
     <string name="move_one_account">ले जाने के लिए एक ही अकाउंट के संदेश चुनें।</string>
     <string name="home_search_in">%1$s में खोजें</string>
+    <string name="home_search_scope">इस डिवाइस पर सेव किए गए मेल में खोजता है</string>
     <string name="home_clear_search">खोज साफ़ करें</string>
     <string name="chip_attachments">अटैचमेंट</string>
     <string name="bucket_today">आज</string>

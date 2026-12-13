@@ -282,6 +282,24 @@ fun HomeScreen(
                 state.notice?.let { notice ->
                     actionNoticeText(notice)?.let { Banner(it, vm::dismissNotice) }
                 }
+                if (state.query.isNotBlank()) {
+                    Row(
+                        Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            stringResource(R.string.home_search_scope),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.weight(1f),
+                        )
+                        if (!state.noMoreOlder) {
+                            TextButton(onClick = vm::loadMore, enabled = !state.refreshing) {
+                                Text(stringResource(R.string.home_load_older), style = MaterialTheme.typography.labelSmall)
+                            }
+                        }
+                    }
+                }
                 PullToRefreshBox(
                     isRefreshing = state.manualRefresh,
                     state = pullState,

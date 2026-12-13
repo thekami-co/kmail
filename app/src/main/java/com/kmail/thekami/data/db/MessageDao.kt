@@ -115,6 +115,44 @@ interface MessageDao {
     )
     fun observeUnreadCounts(): Flow<List<FolderUnread>>
 
+    // Search runs in Room over every cached row, not only the newest list page.
+    @Query(
+        "SELECT m.* FROM messages m JOIN folders f ON f.id = m.folderId " +
+            "WHERE f.role = 'INBOX' AND m.uidValidity = f.uidValidity AND m.removedAtMillis IS NULL " +
+            "AND (instr(lower(m.subject), :q) > 0 OR instr(lower(m.fromAddress), :q) > 0 " +
+            "OR instr(lower(COALESCE(m.fromName, '')), :q) > 0 OR instr(lower(m.snippet), :q) > 0) " +
+            "ORDER BY m.receivedAtMillis DESC, m.uid DESC LIMIT :limit",
+    )
+    fun searchUnifiedInbox(q: String, limit: Int): Flow<List<MessageEntity>>
+
+    @Query(
+        "SELECT m.* FROM messages m JOIN folders f ON f.id = m.folderId " +
+            "WHERE m.isStarred = 1 AND m.uidValidity = f.uidValidity AND m.removedAtMillis IS NULL " +
+            "AND f.role NOT IN ('TRASH', 'SPAM') " +
+            "AND (instr(lower(m.subject), :q) > 0 OR instr(lower(m.fromAddress), :q) > 0 " +
+            "OR instr(lower(COALESCE(m.fromName, '')), :q) > 0 OR instr(lower(m.snippet), :q) > 0) " +
+            "ORDER BY m.receivedAtMillis DESC, m.uid DESC LIMIT :limit",
+    )
+    fun searchStarred(q: String, limit: Int): Flow<List<MessageEntity>>
+
+    @Query(
+        "SELECT m.* FROM messages m JOIN folders f ON f.id = m.folderId " +
+            "WHERE f.role = 'INBOX' AND m.isRead = 0 AND m.uidValidity = f.uidValidity AND m.removedAtMillis IS NULL " +
+            "AND (instr(lower(m.subject), :q) > 0 OR instr(lower(m.fromAddress), :q) > 0 " +
+            "OR instr(lower(COALESCE(m.fromName, '')), :q) > 0 OR instr(lower(m.snippet), :q) > 0) " +
+            "ORDER BY m.receivedAtMillis DESC, m.uid DESC LIMIT :limit",
+    )
+    fun searchUnreadInbox(q: String, limit: Int): Flow<List<MessageEntity>>
+
+    @Query(
+        "SELECT m.* FROM messages m JOIN folders f ON f.id = m.folderId " +
+            "WHERE m.folderId = :folderId AND m.uidValidity = f.uidValidity AND m.removedAtMillis IS NULL " +
+            "AND (instr(lower(m.subject), :q) > 0 OR instr(lower(m.fromAddress), :q) > 0 " +
+            "OR instr(lower(COALESCE(m.fromName, '')), :q) > 0 OR instr(lower(m.snippet), :q) > 0) " +
+            "ORDER BY m.receivedAtMillis DESC, m.uid DESC LIMIT :limit",
+    )
+    fun searchFolder(folderId: Long, q: String, limit: Int): Flow<List<MessageEntity>>
+
     @Query(
         "SELECT m.* FROM messages m JOIN folders f ON f.id = m.folderId " +
             "WHERE m.accountId = :accountId AND m.receivedAtMillis BETWEEN :fromMillis AND :toMillis " +

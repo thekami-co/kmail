@@ -256,6 +256,7 @@
     <string name="move_title">ফোল্ডারে স্থানান্তর করুন</string>
     <string name="move_one_account">স্থানান্তর করতে একটি অ্যাকাউন্টের মেসেজ নির্বাচন করুন।</string>
     <string name="home_search_in">%1$s-এ খুঁজুন</string>
+    <string name="home_search_scope">এই ডিভাইসে সংরক্ষিত মেইলে খোঁজে</string>
     <string name="home_clear_search">অনুসন্ধান মুছুন</string>
     <string name="chip_attachments">সংযুক্তি</string>
     <string name="bucket_today">আজ</string>

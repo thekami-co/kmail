@@ -256,6 +256,7 @@
     <string name="move_title">In Ordner verschieben</string>
     <string name="move_one_account">Wählen Sie Nachrichten aus einem Konto aus, um sie zu verschieben.</string>
     <string name="home_search_in">In %1$s suchen</string>
+    <string name="home_search_scope">Durchsucht auf diesem Gerät gespeicherte E-Mails</string>
     <string name="home_clear_search">Suche löschen</string>
     <string name="chip_attachments">Anhänge</string>
     <string name="bucket_today">Heute</string>
