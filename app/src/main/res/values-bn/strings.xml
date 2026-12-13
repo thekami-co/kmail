@@ -319,7 +319,7 @@
     <string name="settings_summary_on">চালু</string>
     <string name="settings_summary_off">বন্ধ</string>
     <string name="settings_summary_sync_off">ব্যাকগ্রাউন্ড সিঙ্ক বন্ধ</string>
-    <string name="settings_summary_sync_interval">প্রতি %1$d মিনিটে</string>
+    <string name="settings_summary_sync_interval">প্রায় প্রতি %1$d মিনিটে</string>
     <string name="settings_summary_links_in_app">অ্যাপের ভেতরের ব্রাউজার</string>
     <string name="settings_summary_links_external">বাহ্যিক ব্রাউজার</string>
     <string name="settings_navigate_up">উপরে ফিরে যান</string>

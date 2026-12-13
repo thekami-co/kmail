@@ -317,7 +317,7 @@
     <string name="settings_summary_on">オン</string>
     <string name="settings_summary_off">オフ</string>
     <string name="settings_summary_sync_off">バックグラウンド同期はオフ</string>
-    <string name="settings_summary_sync_interval">%1$d 分ごと</string>
+    <string name="settings_summary_sync_interval">約 %1$d 分ごと</string>
     <string name="settings_summary_links_in_app">アプリ内ブラウザー</string>
     <string name="settings_summary_links_external">外部ブラウザー</string>
     <string name="settings_navigate_up">前の画面に戻る</string>

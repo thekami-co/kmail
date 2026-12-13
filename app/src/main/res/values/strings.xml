@@ -344,7 +344,7 @@
     <string name="settings_summary_on">On</string>
     <string name="settings_summary_off">Off</string>
     <string name="settings_summary_sync_off">Background sync is off</string>
-    <string name="settings_summary_sync_interval">Every %1$d minutes</string>
+    <string name="settings_summary_sync_interval">About every %1$d minutes</string>
     <string name="settings_summary_links_in_app">In-app browser</string>
     <string name="settings_summary_links_external">External browser</string>
     <string name="settings_navigate_up">Navigate up</string>

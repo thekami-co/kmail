@@ -317,7 +317,7 @@
     <string name="settings_summary_on">사용</string>
     <string name="settings_summary_off">사용 안 함</string>
     <string name="settings_summary_sync_off">백그라운드 동기화 꺼짐</string>
-    <string name="settings_summary_sync_interval">%1$d분마다</string>
+    <string name="settings_summary_sync_interval">약 %1$d분마다</string>
     <string name="settings_summary_links_in_app">앱 내 브라우저</string>
     <string name="settings_summary_links_external">외부 브라우저</string>
     <string name="settings_navigate_up">뒤로 이동</string>
