@@ -146,6 +146,9 @@ class ReaderViewModel @Inject constructor(
                     newerId = newerId,
                 )
             }
+            // Opening a message means it has been seen. Do this before the body load so a network or
+            // parse failure still leaves the message read; the failure itself is reported separately.
+            markRead(entity.id)
             when (val r = loadBody(entity.id)) {
                 is BodyLoad.Failed -> {
                     _state.update { it.copy(loading = false, error = r.error, loadingBodies = it.loadingBodies - entity.id) }
@@ -155,13 +158,6 @@ class ReaderViewModel @Inject constructor(
             }
             parsed[entity.id]?.let { message ->
                 if (entity.snippet.isBlank()) messageDao.updateSnippet(entity.id, message.previewText())
-            }
-            if (!entity.isRead && actions.setRead(listOf(entity.id), true) == MessageActionResult.Ok) {
-                _state.update { current ->
-                    current.copy(thread = current.thread.map { item ->
-                        if (item.id == entity.id) item.copy(isRead = true) else item
-                    })
-                }
             }
         }
     }
@@ -218,19 +214,24 @@ class ReaderViewModel @Inject constructor(
     fun retryBody(id: Long) {
         _state.update { it.copy(loadingBodies = it.loadingBodies + id, failedBodies = it.failedBodies - id) }
         viewModelScope.launch {
+            markRead(id)
             when (val r = loadBody(id)) {
                 is BodyLoad.Failed -> _state.update {
                     it.copy(loadingBodies = it.loadingBodies - id, failedBodies = it.failedBodies + (id to r.error))
                 }
-                BodyLoad.Ok -> if (_state.value.thread.firstOrNull { it.id == id }?.isRead == false) {
-                    if (actions.setRead(listOf(id), true) == MessageActionResult.Ok) {
-                        _state.update { current ->
-                            current.copy(thread = current.thread.map { item ->
-                                if (item.id == id) item.copy(isRead = true) else item
-                            })
-                        }
-                    }
-                }
+                BodyLoad.Ok -> Unit
+            }
+        }
+    }
+
+    /** Marks an unread message read; only the first successful call changes local state. */
+    private suspend fun markRead(id: Long) {
+        if (_state.value.thread.firstOrNull { it.id == id }?.isRead != false) return
+        if (actions.setRead(listOf(id), true) == MessageActionResult.Ok) {
+            _state.update { current ->
+                current.copy(thread = current.thread.map { item ->
+                    if (item.id == id) item.copy(isRead = true) else item
+                })
             }
         }
     }
