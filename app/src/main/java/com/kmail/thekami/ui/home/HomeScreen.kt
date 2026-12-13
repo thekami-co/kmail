@@ -30,13 +30,19 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -155,8 +161,8 @@ fun HomeScreen(
             last >= listState.layoutInfo.totalItemsCount - 3
         }
     }
-    LaunchedEffect(nearEnd, state.messages.size) {
-        if (nearEnd && state.messages.isNotEmpty()) vm.loadMore()
+    LaunchedEffect(nearEnd, state.selection, state.messages.size, searching, state.noMoreOlder) {
+        if (nearEnd && !searching && !state.noMoreOlder && state.messages.isNotEmpty()) vm.loadMore()
     }
     val fabExpanded by remember { derivedStateOf { listState.firstVisibleItemIndex == 0 } }
 
@@ -184,7 +190,7 @@ fun HomeScreen(
 
     val mailboxName = mailboxName(state)
     val listKind = when {
-        state.messages.isEmpty() && state.refreshing -> ListKind.Loading
+        state.loadingMailbox || (state.messages.isEmpty() && state.refreshing) -> ListKind.Loading
         state.messages.isEmpty() && (state.error != null || state.accountErrors.isNotEmpty()) -> ListKind.Failed
         state.messages.isEmpty() -> ListKind.Empty
         else -> ListKind.Messages
@@ -213,7 +219,7 @@ fun HomeScreen(
             snackbarHost = { SnackbarHost(snackbar) },
             floatingActionButton = {
                 AnimatedVisibility(
-                    visible = !selecting,
+                    visible = !selecting && !searching,
                     enter = scaleIn(spring(stiffness = Spring.StiffnessMediumLow)) + fadeIn(),
                     exit = scaleOut(tween(150)) + fadeOut(tween(150)),
                 ) {
@@ -239,7 +245,9 @@ fun HomeScreen(
                             onMove = { showMove = true },
                         )
                     } else {
-                        Column(Modifier.statusBarsPadding()) {
+                        Column(Modifier.windowInsetsPadding(
+                            WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
+                        )) {
                             CollapsingBar(barState) {
                             HomeTopBar(
                                 state = state,
@@ -266,7 +274,7 @@ fun HomeScreen(
                 animationSpec = tween(250),
                 label = "sync-alpha",
             )
-            Column(Modifier.padding(padding).fillMaxSize()) {
+            Column(Modifier.padding(padding).consumeWindowInsets(padding).imePadding().fillMaxSize()) {
                 state.accountErrors.forEach { issue ->
                     Banner(
                         stringResource(
@@ -294,7 +302,7 @@ fun HomeScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.weight(1f),
                         )
-                        if (!state.noMoreOlder) {
+                        if (!state.noMoreOlder && state.selection != MailboxSelection.Starred) {
                             TextButton(onClick = vm::loadMore, enabled = !state.refreshing) {
                                 Text(stringResource(R.string.home_load_older), style = MaterialTheme.typography.labelSmall)
                             }

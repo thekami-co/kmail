@@ -83,8 +83,11 @@ interface MessageDao {
     @Query("SELECT MIN(uid) FROM messages WHERE folderId = :folderId AND uidValidity = :uidValidity")
     suspend fun minUid(folderId: Long, uidValidity: Long): Long?
 
-    @Query("SELECT * FROM messages WHERE folderId = :folderId AND uidValidity = :uidValidity AND removedAtMillis IS NULL")
-    suspend fun listLive(folderId: Long, uidValidity: Long): List<MessageEntity>
+    @Query(
+        "SELECT * FROM messages WHERE folderId = :folderId AND uidValidity = :uidValidity " +
+            "AND removedAtMillis IS NULL ORDER BY receivedAtMillis DESC, uid DESC LIMIT :limit",
+    )
+    suspend fun listNewestLive(folderId: Long, uidValidity: Long, limit: Int): List<MessageEntity>
 
     /** One bounded page of live rows, ordered by UID, for reconciliation without loading everything. */
     @Query(

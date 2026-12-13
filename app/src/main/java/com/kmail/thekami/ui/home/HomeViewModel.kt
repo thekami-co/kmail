@@ -35,6 +35,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -79,6 +80,7 @@ data class HomeUiState(
     val sidebar: List<SidebarAccount> = emptyList(),
     val messages: List<MessageItem> = emptyList(),
     val query: String = "",
+    val loadingMailbox: Boolean = true,
     val refreshing: Boolean = false,
     /** True only while the user pulled to refresh. Automatic syncs show the thin progress bar instead. */
     val manualRefresh: Boolean = false,
@@ -114,9 +116,14 @@ private data class Chrome(
 private data class Data(
     val accounts: List<Account>,
     val folders: List<FolderEntity>,
-    val msgs: List<MessageEntity>,
+    val messagePage: MessagePage,
     val unread: Map<Long, Int>,
 )
+
+private data class MailboxQuery(val selection: MailboxSelection, val search: String)
+private data class MessagePage(val request: MailboxQuery, val rows: List<MessageEntity>)
+
+private fun mailboxQuery(selection: MailboxSelection, text: String) = MailboxQuery(selection, text.trim().lowercase())
 
 private const val LIST_LIMIT = 500
 private const val UNDO_MS = 6_000L
@@ -154,10 +161,11 @@ class HomeViewModel @Inject constructor(
         Extras(options = ListOptions(inboxPrefs.sortOrder.value, inboxPrefs.listFilter.value)),
     )
 
-    private val messages = combine(selection, query) { sel, text -> sel to text.trim().lowercase() }
+    private val messages = combine(selection, query, ::mailboxQuery)
         .distinctUntilChanged()
-        .flatMapLatest { (sel, q) ->
-            if (q.isEmpty()) {
+        .flatMapLatest { request ->
+            val (sel, q) = request
+            val rows = if (q.isEmpty()) {
                 when (sel) {
                     MailboxSelection.Unified -> messageDao.observeUnifiedInbox(LIST_LIMIT)
                     MailboxSelection.Starred -> messageDao.observeStarred(LIST_LIMIT)
@@ -172,6 +180,7 @@ class HomeViewModel @Inject constructor(
                     is MailboxSelection.Folder -> messageDao.searchFolder(sel.id, q, LIST_LIMIT)
                 }
             }
+            rows.map { MessagePage(request, it) }
         }
 
     private val data = combine(
@@ -179,8 +188,8 @@ class HomeViewModel @Inject constructor(
         folderDao.observeAll(),
         messages,
         messageDao.observeUnreadCounts(),
-    ) { accounts, folders, msgs, counts ->
-        Data(accounts, folders, msgs, counts.associate { it.folderId to it.count })
+    ) { accounts, folders, page, counts ->
+        Data(accounts, folders, page, counts.associate { it.folderId to it.count })
     }
     private val chrome = combine(selection, query, refreshing, error, extras) { s, q, r, e, x ->
         Chrome(s, q, r, e, x)
@@ -196,8 +205,11 @@ class HomeViewModel @Inject constructor(
                     .sortedWith(compareBy({ roleOrder(it.role) }, { it.displayName.lowercase() })),
             )
         }
+        // Room emits asynchronously when a search or mailbox changes. Never show the previous
+        // result under the new label or let Select All include rows from that result.
+        val currentPage = d.messagePage.takeIf { it.request == mailboxQuery(c.selection, c.query) }
         val items = ListOptions.apply(
-            d.msgs.filter { it.id !in c.extras.hidden }.map { it.toItem(colors[it.accountId] ?: 0) },
+            currentPage?.rows.orEmpty().filter { it.id !in c.extras.hidden }.map { it.toItem(colors[it.accountId] ?: 0) },
             c.extras.options,
         )
         HomeUiState(
@@ -205,6 +217,7 @@ class HomeViewModel @Inject constructor(
             sidebar = sidebar,
             messages = items,
             query = c.query,
+            loadingMailbox = currentPage == null,
             refreshing = c.refreshing,
             manualRefresh = c.extras.manual,
             error = c.error,
@@ -230,6 +243,7 @@ class HomeViewModel @Inject constructor(
     }
 
     fun onQuery(value: String) {
+        if (query.value != value) clearSelection()
         query.value = value
     }
 
@@ -311,7 +325,13 @@ class HomeViewModel @Inject constructor(
 
     fun clearSelection() = extras.update { it.copy(selected = emptySet()) }
 
-    fun selectAll() = extras.update { it.copy(selected = uiState.value.messages.map { m -> m.id }.toSet()) }
+    fun selectAll() {
+        val shown = uiState.value
+        if (shown.loadingMailbox || mailboxQuery(shown.selection, shown.query) != mailboxQuery(selection.value, query.value) ||
+            shown.options.filter != extras.value.options.filter
+        ) return
+        extras.update { it.copy(selected = shown.messages.map { m -> m.id }.toSet()) }
+    }
 
     fun dismissNotice() = extras.update { it.copy(notice = null) }
 
@@ -322,11 +342,16 @@ class HomeViewModel @Inject constructor(
 
     fun setFilter(filter: ListFilter) {
         inboxPrefs.setListFilter(filter)
-        extras.update { it.copy(options = it.options.copy(filter = filter)) }
+        extras.update {
+            it.copy(
+                options = it.options.copy(filter = filter),
+                selected = if (it.options.filter == filter) it.selected else emptySet(),
+            )
+        }
     }
 
     private fun act(block: suspend (List<Long>) -> MessageActionResult) {
-        val ids = extras.value.selected.toList()
+        val ids = (extras.value.selected intersect uiState.value.selectedIds).toList()
         if (ids.isEmpty()) return
         viewModelScope.launch {
             val result = block(ids)
@@ -362,7 +387,7 @@ class HomeViewModel @Inject constructor(
     fun deleteOne(id: Long) = moveWithUndo(listOf(id), UndoKind.DELETE)
 
     private fun moveSelectedWithUndo(kind: UndoKind) {
-        val ids = extras.value.selected.toList()
+        val ids = (extras.value.selected intersect uiState.value.selectedIds).toList()
         extras.update { it.copy(selected = emptySet()) }
         moveWithUndo(ids, kind)
     }

@@ -105,8 +105,10 @@ internal class FakeMessageDao : MessageDao {
     override suspend fun maxId(): Long = rows.maxOfOrNull { it.id } ?: 0L
     override suspend fun minUid(folderId: Long, uidValidity: Long): Long? =
         rows.filter { it.folderId == folderId && it.uidValidity == uidValidity }.minOfOrNull { it.uid }
-    override suspend fun listLive(folderId: Long, uidValidity: Long): List<MessageEntity> =
+    override suspend fun listNewestLive(folderId: Long, uidValidity: Long, limit: Int): List<MessageEntity> =
         rows.filter { it.folderId == folderId && it.uidValidity == uidValidity && it.removedAtMillis == null }
+            .sortedWith(compareByDescending<MessageEntity> { it.receivedAtMillis }.thenByDescending { it.uid })
+            .take(limit)
     override suspend fun listLiveAfter(folderId: Long, uidValidity: Long, afterUid: Long, limit: Int): List<MessageEntity> =
         rows.filter {
             it.folderId == folderId && it.uidValidity == uidValidity &&

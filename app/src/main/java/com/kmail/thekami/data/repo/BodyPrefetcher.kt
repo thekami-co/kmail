@@ -27,9 +27,7 @@ class BodyPrefetcher @Inject constructor(
     suspend fun prefetchInbox(accountId: String) = mutex.withLock {
         val folder = folderDao.listByAccount(accountId).firstOrNull { it.role == FolderRole.INBOX } ?: return@withLock
         val validity = folder.uidValidity ?: return@withLock
-        val wanted = messageDao.listLive(folder.id, validity)
-            .sortedByDescending { it.receivedAtMillis }
-            .take(LIMIT)
+        val wanted = messageDao.listNewestLive(folder.id, validity, LIMIT)
             .filter { !bodies.has(it.id) }
         if (wanted.isEmpty()) return@withLock
         val provider = providers.forAccount(accountId) ?: return@withLock

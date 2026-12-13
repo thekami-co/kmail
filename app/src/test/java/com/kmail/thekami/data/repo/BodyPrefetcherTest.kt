@@ -30,12 +30,12 @@ class BodyPrefetcherTest {
 
     private fun raw(text: String) = "From: a@b.com\r\nContent-Type: text/plain\r\n\r\n$text\r\n".toByteArray()
 
-    private suspend fun seed(): Long {
+    private suspend fun seed(count: Long = 3): Long {
         val inbox = folders.insert(
             FolderEntity(accountId = "a", remoteName = "INBOX", displayName = "INBOX", role = FolderRole.INBOX, uidValidity = 5),
         )
         messages.insertIgnoringDuplicates(
-            (1L..3L).map {
+            (1L..count).map {
                 MessageEntity(
                     accountId = "a", folderId = inbox, uidValidity = 5, uid = it * 10, subject = "s",
                     fromAddress = "a@b.com", snippet = "", receivedAtMillis = it,
@@ -62,6 +62,16 @@ class BodyPrefetcherTest {
         prefetcher.prefetchInbox("a")
         assertEquals(1, provider.batchCalls.size)
         assertEquals(setOf(10L, 20L), provider.batchCalls[0].toSet())
+    }
+
+    @Test
+    fun requestsOnlyTheNewestFifteenLiveMessages() = runTest {
+        seed(count = 30)
+        messages.markRemoved(listOf(30L), 1L)
+
+        prefetcher.prefetchInbox("a")
+
+        assertEquals((29L downTo 15L).map { it * 10 }, provider.batchCalls.single())
     }
 
     @Test
