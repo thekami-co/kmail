@@ -35,6 +35,8 @@ object DraftCodec {
                 out.write(it.bytes)
             }
             out.writeLong(d.updatedAtMillis)
+            // Optional trailing flag: older drafts have no flag, and older readers ignore it.
+            out.writeBoolean(d.deliveryUncertain)
         }
         return bytes.toByteArray()
     }
@@ -59,7 +61,9 @@ object DraftCodec {
                 val type = input.str()
                 DraftAttachment(name, type, input.blob())
             }
-            Draft(id, accountId, to, cc, bcc, subject, body, inReplyTo, references, attachments, input.readLong())
+            val updated = input.readLong()
+            val uncertain = input.available() > 0 && input.readBoolean()
+            Draft(id, accountId, to, cc, bcc, subject, body, inReplyTo, references, attachments, updated, uncertain)
         }
     } catch (e: IOException) {
         null

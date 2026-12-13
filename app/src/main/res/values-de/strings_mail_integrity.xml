@@ -1,3 +1,4 @@
 <resources>
     <string name="mail_content_incomplete">Einige Inhalte oder Anhänge der Originalnachricht konnten nicht geladen werden.</string>
+    <string name="mail_delivery_uncertain">Der Versand konnte nicht bestätigt werden. Prüfe vor einem erneuten Versuch den Ordner „Gesendet“. Die Nachricht könnte sonst doppelt versendet werden.</string>
 </resources>

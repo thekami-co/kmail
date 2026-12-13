@@ -14,6 +14,7 @@ class Draft(
     val references: List<String>,
     val attachments: List<DraftAttachment>,
     val updatedAtMillis: Long,
+    val deliveryUncertain: Boolean = false,
 )
 
 data class DraftSummary(

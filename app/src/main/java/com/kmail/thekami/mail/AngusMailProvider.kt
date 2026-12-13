@@ -295,16 +295,20 @@ class AngusMailProvider(
                     val session = Session.getInstance(props)
                     val transport = session.getTransport("smtp")
                     try {
-                        transport.connect(
-                            settings.smtp.host,
-                            settings.smtp.port,
-                            settings.smtp.username,
-                            String(password),
+                        smtpSubmission(
+                            prepare = {
+                                transport.connect(
+                                    settings.smtp.host,
+                                    settings.smtp.port,
+                                    settings.smtp.username,
+                                    String(password),
+                                )
+                                val message = MimeMessage(session, ByteArrayInputStream(rawMime))
+                                val to = recipients.map<String, Address> { InternetAddress(it) }.toTypedArray()
+                                message to to
+                            },
+                            submit = { (message, to) -> transport.sendMessage(message, to) },
                         )
-                        val message = MimeMessage(session, ByteArrayInputStream(rawMime))
-                        val to = recipients.map<String, Address> { InternetAddress(it) }.toTypedArray()
-                        transport.sendMessage(message, to)
-                        MailResult.Success(Unit)
                     } finally {
                         try {
                             transport.close()

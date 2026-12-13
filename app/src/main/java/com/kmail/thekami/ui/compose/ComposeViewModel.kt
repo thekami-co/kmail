@@ -92,6 +92,7 @@ data class ComposeUiState(
     val signatureHtml: String = "",
     val attachments: List<ComposeAttachment> = emptyList(),
     val incompleteOriginal: Boolean = false,
+    val deliveryUncertain: Boolean = false,
     val loading: Boolean = true,
     val sending: Boolean = false,
     val savingDraft: Boolean = false,
@@ -178,6 +179,7 @@ class ComposeViewModel @Inject constructor(
                 body = saved.body,
                 signatureHtml = signatureStore.htmlFor(savedFrom),
                 attachments = saved.attachments.map { ComposeAttachment(it.name, it.mimeType, it.bytes) },
+                deliveryUncertain = saved.deliveryUncertain,
                 loading = false,
             )
             return
@@ -504,6 +506,7 @@ class ComposeViewModel @Inject constructor(
         references = references,
         attachments = s.attachments.map { DraftAttachment(it.name, it.mimeType, it.bytes) },
         updatedAtMillis = System.currentTimeMillis(),
+        deliveryUncertain = s.deliveryUncertain,
     )
 
     /** Called when the user leaves the composer: the last edit is saved even if autosave has not run yet. */
@@ -542,9 +545,12 @@ class ComposeViewModel @Inject constructor(
     /** Sends later: the message is kept on the phone and a background job sends it at [atMillis]. */
     fun schedule(atMillis: Long) = deliver(atMillis)
 
-    private fun deliver(scheduleAt: Long?) {
+    fun retryUncertainDelivery(scheduleAt: Long?) = deliver(scheduleAt, confirmed = true)
+
+    private fun deliver(scheduleAt: Long?, confirmed: Boolean = false) {
         val s = _state.value
         if (s.sending || s.loading || s.savingDraft || s.closeRequested) return
+        if (s.deliveryUncertain && !confirmed) return
         val to = Recipients.parse(s.to)
         val cc = Recipients.parse(s.cc)
         val bcc = Recipients.parse(s.bcc)
@@ -605,7 +611,12 @@ class ComposeViewModel @Inject constructor(
                 return@launch
             }
             when (val r = provider.send(raw, account.emailAddress, recipients)) {
-                is MailResult.Failure -> fail(ComposeError.SendFailed(r.error))
+                is MailResult.Failure -> if (r.error is MailError.DeliveryUncertain) {
+                    // Keep the message and its warning, including when opened later from Drafts.
+                    _state.update { it.copy(sending = false, deliveryUncertain = true, dirty = true) }
+                } else {
+                    fail(ComposeError.SendFailed(r.error))
+                }
                 is MailResult.Success -> {
                     finished = true
                     recentRecipients.add(recipients)

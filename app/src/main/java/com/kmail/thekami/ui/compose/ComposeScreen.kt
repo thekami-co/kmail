@@ -105,6 +105,8 @@ fun ComposeScreen(
     var fromMenu by remember { mutableStateOf(false) }
     var moreMenu by remember { mutableStateOf(false) }
     var showSchedule by rememberSaveable { mutableStateOf(false) }
+    var confirmRetry by rememberSaveable { mutableStateOf(false) }
+    var retryScheduledAt by rememberSaveable { mutableStateOf<Long?>(null) }
     var subjectFocused by remember { mutableStateOf(false) }
     var body by remember { mutableStateOf(TextFieldValue()) }
     val sentMessage = stringResource(R.string.compose_sent)
@@ -179,7 +181,12 @@ fun ComposeScreen(
                     ) {
                         Icon(AppIcons.Attachment, contentDescription = stringResource(R.string.compose_attach))
                     }
-                    IconButton(onClick = vm::send, enabled = canSend) {
+                    IconButton(onClick = {
+                        if (state.deliveryUncertain) {
+                            retryScheduledAt = null
+                            confirmRetry = true
+                        } else vm.send()
+                    }, enabled = canSend) {
                         Icon(
                             AppIcons.Send,
                             contentDescription = stringResource(R.string.compose_send),
@@ -265,6 +272,14 @@ fun ComposeScreen(
                 )
             }
 
+            if (state.deliveryUncertain) {
+                Text(
+                    stringResource(R.string.mail_delivery_uncertain),
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                )
+            }
             if (state.incompleteOriginal) {
                 Text(
                     stringResource(R.string.mail_content_incomplete),
@@ -415,7 +430,27 @@ fun ComposeScreen(
             onDismiss = { showSchedule = false },
             onPick = { at ->
                 showSchedule = false
-                vm.schedule(at)
+                if (state.deliveryUncertain) {
+                    retryScheduledAt = at
+                    confirmRetry = true
+                } else vm.schedule(at)
+            },
+        )
+    }
+
+    if (confirmRetry) {
+        AlertDialog(
+            onDismissRequest = { confirmRetry = false },
+            title = { Text(stringResource(R.string.connecting_retry)) },
+            text = { Text(stringResource(R.string.mail_delivery_uncertain)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmRetry = false
+                    vm.retryUncertainDelivery(retryScheduledAt)
+                }) { Text(stringResource(R.string.connecting_retry)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmRetry = false }) { Text(stringResource(R.string.settings_cancel)) }
             },
         )
     }

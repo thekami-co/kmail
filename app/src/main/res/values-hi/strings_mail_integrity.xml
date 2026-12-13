@@ -1,3 +1,4 @@
 <resources>
     <string name="mail_content_incomplete">मूल ईमेल की कुछ सामग्री या अटैचमेंट लोड नहीं हो सके।</string>
+    <string name="mail_delivery_uncertain">मेल भेजे जाने की पुष्टि नहीं हो सकी। दोबारा कोशिश करने से पहले भेजे गए मेल का फ़ोल्डर देखें। वही मेल दो बार जा सकता है।</string>
 </resources>

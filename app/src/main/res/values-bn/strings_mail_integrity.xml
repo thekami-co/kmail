@@ -1,3 +1,4 @@
 <resources>
     <string name="mail_content_incomplete">মূল মেইলের কিছু অংশ বা সংযুক্তি লোড করা যায়নি।</string>
+    <string name="mail_delivery_uncertain">মেইল পৌঁছেছে কি না নিশ্চিত করা যায়নি। আবার চেষ্টা করার আগে পাঠানো মেইলের ফোল্ডার দেখুন। একই মেইল দুবার যেতে পারে।</string>
 </resources>

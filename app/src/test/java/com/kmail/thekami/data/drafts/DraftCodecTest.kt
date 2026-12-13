@@ -4,17 +4,25 @@ import com.kmail.thekami.domain.model.Draft
 import com.kmail.thekami.domain.model.DraftAttachment
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class DraftCodecTest {
-    private fun sample(body: String = "hi", accountId: String? = "acc", inReplyTo: String? = "<r@x>") = Draft(
+    private fun sample(
+        body: String = "hi",
+        accountId: String? = "acc",
+        inReplyTo: String? = "<r@x>",
+        deliveryUncertain: Boolean = false,
+    ) = Draft(
         id = "a1b2", accountId = accountId, to = "to@x.com", cc = "cc@x.com", bcc = "",
         subject = "Subj \u2615", body = body, inReplyTo = inReplyTo,
         references = listOf("<a>", "<b>"),
         attachments = listOf(DraftAttachment("f.bin", "application/octet-stream", byteArrayOf(1, 2, 3))),
         updatedAtMillis = 12345L,
+        deliveryUncertain = deliveryUncertain,
     )
 
     @Test
@@ -41,6 +49,15 @@ class DraftCodecTest {
         assertNull(d.accountId)
         assertNull(d.inReplyTo)
         assertEquals(body, d.body)
+    }
+
+    @Test
+    fun deliveryWarningSurvivesReopeningAndOlderDraftsStillLoad() {
+        val encoded = DraftCodec.encode(sample(deliveryUncertain = true))
+        assertTrue(DraftCodec.decode(encoded)!!.deliveryUncertain)
+        val legacy = encoded.copyOf(encoded.size - 1)
+        assertFalse(DraftCodec.decode(legacy)!!.deliveryUncertain)
+        assertEquals("hi", DraftCodec.decode(legacy)!!.body)
     }
 
     @Test
