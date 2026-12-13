@@ -29,7 +29,11 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -46,7 +50,6 @@ data class LoadedBody(
 )
 
 data class ReaderUiState(
-    val loading: Boolean = true,
     val missing: Boolean = false,
     /** Error of the opened message only. Other thread messages report through [failedBodies]. */
     val error: MailError? = null,
@@ -76,8 +79,71 @@ private sealed interface BodyLoad {
 
 @HiltViewModel
 class ReaderViewModel @Inject constructor(
-    savedStateHandle: SavedStateHandle,
-    @ApplicationContext private val context: Context,
+    private val savedStateHandle: SavedStateHandle,
+    @ApplicationContext context: Context,
+    messageDao: MessageDao,
+    folderDao: FolderDao,
+    providers: ProviderSource,
+    cache: MessageBodyCache,
+    bodies: BodyStore,
+    actions: MessageActionsRepository,
+    appearanceStore: AppearanceStore,
+    accountRepository: AccountRepository,
+    imagePrefs: ImagePrefs,
+    readerMoves: ReaderMoves,
+) : ViewModel() {
+    private val initialId = savedStateHandle.get<Long>("readerSettledId")
+        ?: savedStateHandle.get<Long>("messageId") ?: -1L
+    private val retained = mutableMapOf<Long, ReaderPage>()
+    private val createPage: (Long) -> ReaderPage = { id ->
+        ReaderPage(
+            id, viewModelScope, context, messageDao, folderDao, providers, cache, bodies, actions,
+            appearanceStore, accountRepository, imagePrefs, readerMoves, ::onNeighborsLoaded,
+        )
+    }
+    private fun page(id: Long): ReaderPage = retained.getOrPut(id) { createPage(id) }
+
+    private val _pages = MutableStateFlow(ReaderPages(page(initialId)))
+    internal val pages = _pages.asStateFlow()
+
+    init {
+        _pages.value.current.activate()
+    }
+
+    internal fun settle(from: Long, direction: SwipeDirection) {
+        val window = _pages.value
+        if (window.current.messageId != from) return
+        val next = window.neighbor(direction) ?: return
+        savedStateHandle["readerSettledId"] = next.messageId
+        setPages(window.advance(direction))
+        next.activate()
+        // The preview may already know both of its neighbors.
+        next.state.value.takeIf { it.openedId == next.messageId }?.let {
+            onNeighborsLoaded(next.messageId, it.olderId, it.newerId)
+        }
+    }
+
+    private fun onNeighborsLoaded(id: Long, olderId: Long?, newerId: Long?) {
+        val current = _pages.value.current
+        if (current.messageId != id) return
+        setPages(ReaderPages(current, olderId?.let(::page), newerId?.let(::page)))
+    }
+
+    private fun setPages(window: ReaderPages<ReaderPage>) {
+        _pages.value = window
+        val keep = window.slots().map { it.second }.toSet()
+        retained.values.retainAll { candidate ->
+            (candidate in keep).also { if (!it) candidate.close() }
+        }
+        keep.filter { it !== window.current }.forEach { it.preload() }
+    }
+}
+
+/** Per-page reader state. Previews never run the activation or network paths. */
+internal class ReaderPage(
+    val messageId: Long,
+    private val readerScope: CoroutineScope,
+    private val context: Context,
     private val messageDao: MessageDao,
     private val folderDao: FolderDao,
     private val providers: ProviderSource,
@@ -88,9 +154,13 @@ class ReaderViewModel @Inject constructor(
     private val accountRepository: AccountRepository,
     private val imagePrefs: ImagePrefs,
     private val readerMoves: ReaderMoves,
-) : ViewModel() {
-
-    val messageId: Long = savedStateHandle["messageId"] ?: -1L
+    private val onNeighborsLoaded: (Long, Long?, Long?) -> Unit,
+) {
+    private val pageScope = CoroutineScope(readerScope.coroutineContext + SupervisorJob(readerScope.coroutineContext[Job]))
+    private var preloadJob: Job? = null
+    private var bodyJob: Job? = null
+    private var openedRead = false
+    private var activated = false
 
     /** Starts dark when the app is dark, so the email does not flash white first. */
     private var darkView = isDarkNow()
@@ -99,9 +169,7 @@ class ReaderViewModel @Inject constructor(
     private val _state = MutableStateFlow(ReaderUiState(darkView = darkView))
     val state: StateFlow<ReaderUiState> = _state.asStateFlow()
 
-    init {
-        load()
-    }
+    fun close() = pageScope.cancel()
 
     private fun isDarkNow(): Boolean = when (appearanceStore.state.value.mode) {
         ThemeMode.Dark -> true
@@ -110,14 +178,13 @@ class ReaderViewModel @Inject constructor(
             (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
     }
 
-    fun load() {
-        viewModelScope.launch {
-            parsed.clear()
-            _state.value = ReaderUiState(darkView = darkView)
-            val entity = messageDao.getById(messageId)
+    fun preload() {
+        if (preloadJob != null) return
+        preloadJob = pageScope.launch {
+            val entity = messageDao.getById(messageId)?.takeIf { it.removedAtMillis == null }
             val folder = entity?.let { folderDao.getById(it.folderId) }
             if (entity == null || folder == null) {
-                _state.update { it.copy(loading = false, missing = true) }
+                _state.update { it.copy(missing = true) }
                 return@launch
             }
             val own = accountRepository.getAccount(entity.accountId)?.emailAddress.orEmpty()
@@ -132,50 +199,90 @@ class ReaderViewModel @Inject constructor(
             val newerId = messageDao.newerThan(
                 entity.folderId, entity.uidValidity, entity.receivedAtMillis, entity.uid,
             )
+            val folders = folderDao.listByAccount(entity.accountId)
+            val thread = ThreadBuilder.build(entity, candidates, own)
             _state.update {
                 it.copy(
                     subject = entity.subject,
-                    thread = ThreadBuilder.build(entity, candidates, own),
+                    thread = thread.map { item ->
+                        if (openedRead && item.id == messageId) item.copy(isRead = true) else item
+                    },
                     openedId = entity.id,
                     openedFolder = folder,
                     expanded = setOf(entity.id),
                     loadingBodies = setOf(entity.id),
                     starred = entity.isStarred,
                     ownEmail = own,
-                    folders = folderDao.listByAccount(entity.accountId),
+                    folders = folders,
                     olderId = olderId,
                     newerId = newerId,
                 )
             }
-            // Opening a message means it has been seen. Do this before the body load so a network or
-            // parse failure still leaves the message read; the failure itself is reported separately.
-            markRead(entity.id)
-            when (val r = loadBody(entity.id)) {
+            onNeighborsLoaded(entity.id, olderId, newerId)
+            // Disk/memory only. A cache miss leaves the header/snippet ready to drag into view.
+            readCachedBody(entity.id)?.let { parseBody(entity.id, it) }
+        }
+    }
+
+    fun activate() {
+        activated = true
+        // Persist only after settlement (even if the body fails or the user immediately swipes again).
+        readerScope.launch { markRead(messageId) }
+        preload()
+        if (state.value.error == null) loadOpenedBody()
+    }
+
+    fun load() = loadOpenedBody()
+
+    private fun loadOpenedBody() {
+        if (bodyJob?.isActive == true) return
+        bodyJob = pageScope.launch {
+            preloadJob?.join()
+            val current = state.value
+            if (current.missing) return@launch
+            current.bodies[messageId]?.let { body ->
+                // Do not contact even trusted remote image hosts before this page is opened.
+                if (!body.allowRemote && imagePrefs.allowFor(body.message.from?.address)) {
+                    renderBody(messageId, body.message, allowRemote = true)
+                }
+                return@launch
+            }
+            _state.update { it.copy(error = null, loadingBodies = it.loadingBodies + messageId) }
+            when (val r = loadBody(messageId)) {
                 is BodyLoad.Failed -> {
-                    _state.update { it.copy(loading = false, error = r.error, loadingBodies = it.loadingBodies - entity.id) }
+                    _state.update { it.copy(error = r.error, loadingBodies = it.loadingBodies - messageId) }
                     return@launch
                 }
-                BodyLoad.Ok -> _state.update { it.copy(loading = false) }
+                BodyLoad.Ok -> Unit
             }
-            parsed[entity.id]?.let { message ->
-                if (entity.snippet.isBlank()) messageDao.updateSnippet(entity.id, message.previewText())
+            parsed[messageId]?.let { message ->
+                if (state.value.thread.firstOrNull { it.id == messageId }?.snippet.isNullOrBlank()) {
+                    messageDao.updateSnippet(messageId, message.previewText())
+                }
             }
         }
     }
 
+    private suspend fun readCachedBody(id: Long): ByteArray? =
+        cache.get(id) ?: bodies.get(id)?.also { cache.put(id, it) }
+
     private suspend fun loadBody(id: Long): BodyLoad {
+        readCachedBody(id)?.let { return parseBody(id, it) }
         val entity = messageDao.getById(id) ?: return BodyLoad.Failed(MailError.Unknown("missing"))
         val folder = folderDao.getById(entity.folderId) ?: return BodyLoad.Failed(MailError.Unknown("missing"))
         val provider = providers.forAccount(entity.accountId) ?: return BodyLoad.Failed(MailError.Unknown("missing"))
         val remote = RemoteFolder(folder.remoteName, folder.displayName, folder.role)
-        val raw = cache.get(id) ?: bodies.get(id)?.also { cache.put(id, it) }
-            ?: when (val r = provider.fetchRawMessage(remote, entity.uidValidity, entity.uid)) {
-                is MailResult.Failure -> return BodyLoad.Failed(r.error)
-                is MailResult.Success -> r.value.also {
-                    cache.put(id, it)
-                    bodies.put(id, it)
-                }
+        val raw = when (val r = provider.fetchRawMessage(remote, entity.uidValidity, entity.uid)) {
+            is MailResult.Failure -> return BodyLoad.Failed(r.error)
+            is MailResult.Success -> r.value.also {
+                cache.put(id, it)
+                bodies.put(id, it)
             }
+        }
+        return parseBody(id, raw)
+    }
+
+    private suspend fun parseBody(id: Long, raw: ByteArray): BodyLoad {
         val message = try {
             withContext(Dispatchers.Default) { MimeParser.parse(raw) }
         } catch (e: CancellationException) {
@@ -184,7 +291,7 @@ class ReaderViewModel @Inject constructor(
             return BodyLoad.Failed(MailError.Unknown("parse_failed"))
         }
         parsed[id] = message
-        renderBody(id, message, allowRemote = imagePrefs.allowFor(message.from?.address))
+        renderBody(id, message, allowRemote = activated && imagePrefs.allowFor(message.from?.address))
         return BodyLoad.Ok
     }
 
@@ -211,12 +318,17 @@ class ReaderViewModel @Inject constructor(
             return
         }
         _state.update { it.copy(expanded = it.expanded + id) }
-        if (id !in s.bodies) retryBody(id) else viewModelScope.launch { markRead(id) }
+        if (id !in s.bodies) retryBody(id) else pageScope.launch { markRead(id) }
     }
 
     fun retryBody(id: Long) {
+        if (id == messageId) {
+            load()
+            return
+        }
+        if (id in state.value.loadingBodies) return
         _state.update { it.copy(loadingBodies = it.loadingBodies + id, failedBodies = it.failedBodies - id) }
-        viewModelScope.launch {
+        pageScope.launch {
             markRead(id)
             when (val r = loadBody(id)) {
                 is BodyLoad.Failed -> _state.update {
@@ -229,26 +341,27 @@ class ReaderViewModel @Inject constructor(
 
     /** Persist the visible change locally before trying the network, without delaying cached mail. */
     private suspend fun markRead(id: Long) {
-        if (_state.value.thread.firstOrNull { it.id == id }?.isRead != false) return
-        messageDao.queueOpenedRead(id)
+        if (id != messageId && state.value.thread.firstOrNull { it.id == id }?.isRead != false) return
+        val queued = messageDao.queueOpenedRead(id) != 0
+        if (id == messageId) openedRead = true
         _state.update { current ->
             current.copy(thread = current.thread.map { item ->
                 if (item.id == id) item.copy(isRead = true) else item
             })
         }
-        viewModelScope.launch { actions.syncOpenedRead(id) }
+        if (queued) readerScope.launch { actions.syncOpenedRead(id) }
     }
 
     fun setAllowRemote(id: Long, allow: Boolean) {
         val message = parsed[id] ?: return
         if (allow) message.from?.address?.let { imagePrefs.trust(it) }
-        viewModelScope.launch { renderBody(id, message, allow) }
+        pageScope.launch { renderBody(id, message, allow) }
     }
 
     fun setDarkView(on: Boolean) {
         darkView = on
-        viewModelScope.launch {
-            parsed.forEach { (id, message) ->
+        pageScope.launch {
+            parsed.toMap().forEach { (id, message) ->
                 renderBody(id, message, _state.value.bodies[id]?.allowRemote ?: false)
             }
             _state.update { it.copy(darkView = on) }
@@ -257,7 +370,7 @@ class ReaderViewModel @Inject constructor(
 
     fun toggleStar() {
         val target = !_state.value.starred
-        viewModelScope.launch {
+        pageScope.launch {
             when (val r = actions.setStarred(listOf(messageId), target)) {
                 MessageActionResult.Ok -> _state.update { it.copy(starred = target, notice = null) }
                 else -> _state.update { it.copy(notice = r) }
@@ -266,7 +379,7 @@ class ReaderViewModel @Inject constructor(
     }
 
     fun markUnread() {
-        viewModelScope.launch {
+        pageScope.launch {
             when (val r = actions.setRead(listOf(messageId), false)) {
                 MessageActionResult.Ok -> _state.update { it.copy(finished = true) }
                 else -> _state.update { it.copy(notice = r) }
@@ -275,7 +388,7 @@ class ReaderViewModel @Inject constructor(
     }
 
     fun moveTo(target: FolderEntity) {
-        viewModelScope.launch {
+        pageScope.launch {
             when (val r = actions.moveToFolder(listOf(messageId), target)) {
                 MessageActionResult.Ok -> _state.update { it.copy(finished = true) }
                 else -> _state.update { it.copy(notice = r) }

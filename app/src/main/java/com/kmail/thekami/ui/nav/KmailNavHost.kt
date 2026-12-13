@@ -285,9 +285,6 @@ fun KmailNavHost(
         ) {
             ReaderScreen(
                 onBack = { navController.popBackStack() },
-                onNavigate = { id ->
-                    navController.navigate(Routes.reader(id)) { popUpTo(Routes.READER) { inclusive = true } }
-                },
                 onCompose = { mode, id -> navController.navigate(Routes.compose(mode, id)) },
             )
         }

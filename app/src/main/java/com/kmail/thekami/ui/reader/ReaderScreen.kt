@@ -33,11 +33,9 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -82,6 +80,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -98,11 +97,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
@@ -131,23 +128,33 @@ import com.kmail.thekami.ui.setup.messageRes
 import com.kmail.thekami.ui.theme.rememberReducedMotion
 import java.util.Date
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ReaderScreen(
     onBack: () -> Unit,
     onCompose: (String, Long) -> Unit,
-    onNavigate: (Long) -> Unit,
     modifier: Modifier = Modifier,
     vm: ReaderViewModel = hiltViewModel(),
 ) {
-    val state by vm.state.collectAsStateWithLifecycle()
+    val pages by vm.pages.collectAsStateWithLifecycle()
+    ReaderPager(pages, rememberReducedMotion(), vm::settle, modifier.background(MaterialTheme.colorScheme.surface)) { page ->
+        ReaderPageContent(page, page === pages.current, onBack, onCompose)
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ReaderPageContent(
+    page: ReaderPage,
+    active: Boolean,
+    onBack: () -> Unit,
+    onCompose: (String, Long) -> Unit,
+) {
+    val state by page.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val swipeThreshold = with(LocalDensity.current) { 96.dp.toPx() }
     var menuOpen by remember { mutableStateOf(false) }
     var showMove by remember { mutableStateOf(false) }
     var pendingLink by remember { mutableStateOf<String?>(null) }
@@ -173,11 +180,10 @@ fun ReaderScreen(
         }
     }
 
-    LaunchedEffect(state.finished) { if (state.finished) onBack() }
+    LaunchedEffect(active, state.finished) { if (active && state.finished) onBack() }
     val openedBody = state.bodies[state.openedId]
     val bodyScroll = rememberScrollState()
     var replyBarVisible by rememberSaveable { mutableStateOf(true) }
-    val reducedMotion = rememberReducedMotion()
     LaunchedEffect(bodyScroll) {
         var previous = bodyScroll.value
         snapshotFlow { bodyScroll.value to bodyScroll.maxValue }.collect { (current, end) ->
@@ -189,7 +195,7 @@ fun ReaderScreen(
     }
 
     Scaffold(
-        modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = MaterialTheme.colorScheme.surface,
         topBar = {
             TopAppBar(
@@ -209,10 +215,10 @@ fun ReaderScreen(
                 },
                 actions = {
                     if (state.thread.isNotEmpty()) {
-                        IconButton(onClick = vm::archive) {
+                        IconButton(onClick = page::archive) {
                             Icon(AppIcons.Archive, contentDescription = stringResource(R.string.home_archive))
                         }
-                        IconButton(onClick = vm::delete) {
+                        IconButton(onClick = page::delete) {
                             Icon(AppIcons.Trash, contentDescription = stringResource(R.string.home_delete))
                         }
                         Box {
@@ -223,7 +229,7 @@ fun ReaderScreen(
                                 DropdownMenuItem(
                                     text = { Text(stringResource(R.string.reader_mark_unread)) },
                                     leadingIcon = { Icon(AppIcons.MarkUnread, contentDescription = null) },
-                                    onClick = { menuOpen = false; vm.markUnread() },
+                                    onClick = { menuOpen = false; page.markUnread() },
                                 )
                                 DropdownMenuItem(
                                     text = { Text(stringResource(R.string.move_to)) },
@@ -238,7 +244,7 @@ fun ReaderScreen(
                                             ),
                                         )
                                     },
-                                    onClick = { menuOpen = false; vm.setDarkView(!state.darkView) },
+                                    onClick = { menuOpen = false; page.setDarkView(!state.darkView) },
                                 )
                             }
                         }
@@ -259,114 +265,101 @@ fun ReaderScreen(
                     title = stringResource(R.string.reader_error_title),
                     message = stringResource(error.messageRes()),
                     retryLabel = stringResource(R.string.connecting_retry),
-                    onRetry = vm::load,
+                    onRetry = page::load,
                 )
                 state.thread.isEmpty() -> ReaderSkeleton()
-                else -> FadeIn {
-                    Column(
-                        Modifier
-                            .fillMaxSize()
-                            .horizontalSwipeNavigation(
-                                swipeThreshold,
-                                onNext = { state.olderId?.let(onNavigate) },
-                                onPrevious = { state.newerId?.let(onNavigate) },
-                            )
-                            .verticalScroll(bodyScroll)
-                            .padding(bottom = 112.dp),
-                    ) {
-                        state.notice?.let { notice ->
-                            actionNoticeText(notice)?.let {
-                                Text(
-                                    it,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.error,
-                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                                )
-                            }
-                        }
-
-                        // Subject and where the message lives
-                        Row(Modifier.padding(start = 16.dp, end = 4.dp, top = 4.dp), verticalAlignment = Alignment.Top) {
+                else -> Column(
+                    Modifier.fillMaxSize().verticalScroll(bodyScroll).padding(bottom = 112.dp),
+                ) {
+                    state.notice?.let { notice ->
+                        actionNoticeText(notice)?.let {
                             Text(
-                                text = state.subject.ifBlank { stringResource(R.string.home_no_subject) },
-                                style = MaterialTheme.typography.titleLarge,
-                                modifier = Modifier.weight(1f).padding(top = 10.dp),
+                                it,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.error,
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                             )
-                            StarButton(starred = state.starred, onClick = vm::toggleStar)
                         }
-                        state.openedFolder?.let { folder ->
-                            Row(
-                                Modifier.padding(start = 16.dp, top = 0.dp, bottom = 12.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            ) {
-                                Icon(
-                                    folderIcon(folder.role),
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(16.dp),
-                                )
-                                Text(
-                                    folderLabel(folder),
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                        }
-                        Hairline()
-
-                        state.thread.forEachIndexed { index, item ->
-                            StaggerIn(index) {
-                                ThreadEntry(
-                                    item = item,
-                                    expanded = item.id in state.expanded,
-                                    body = state.bodies[item.id],
-                                    loading = item.id in state.loadingBodies,
-                                    failed = state.failedBodies[item.id],
-                                    dark = state.darkView,
-                                    ownEmail = state.ownEmail,
-                                    onToggle = { vm.toggle(item.id) },
-                                    onCompose = { mode -> onCompose(mode, item.id) },
-                                    onShowPictures = { vm.setAllowRemote(item.id, true) },
-                                    onSave = { attachment ->
-                                        pendingAttachment = attachment
-                                        saveLauncher.launch(attachment.fileName)
-                                    },
-                                    onLink = { pendingLink = it },
-                                    onRetry = { vm.retryBody(item.id) },
-                                )
-                            }
-                            if (index < state.thread.lastIndex) Hairline()
-                        }
-                        Spacer(Modifier.height(24.dp))
                     }
+
+                    // Subject and where the message lives
+                    Row(Modifier.padding(start = 16.dp, end = 4.dp, top = 4.dp), verticalAlignment = Alignment.Top) {
+                        Text(
+                            text = state.subject.ifBlank { stringResource(R.string.home_no_subject) },
+                            style = MaterialTheme.typography.titleLarge,
+                            modifier = Modifier.weight(1f).padding(top = 10.dp),
+                        )
+                        StarButton(starred = state.starred, onClick = page::toggleStar)
+                    }
+                    state.openedFolder?.let { folder ->
+                        Row(
+                            Modifier.padding(start = 16.dp, top = 0.dp, bottom = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Icon(
+                                folderIcon(folder.role),
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(16.dp),
+                            )
+                            Text(
+                                folderLabel(folder),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                    Hairline()
+
+                    state.thread.forEachIndexed { index, item ->
+                        key(item.id) {
+                            ThreadEntry(
+                                item = item,
+                                expanded = item.id in state.expanded,
+                                body = state.bodies[item.id],
+                                loading = item.id in state.loadingBodies,
+                                failed = state.failedBodies[item.id],
+                                dark = state.darkView,
+                                ownEmail = state.ownEmail,
+                                onToggle = { page.toggle(item.id) },
+                                onCompose = { mode -> onCompose(mode, item.id) },
+                                onShowPictures = { page.setAllowRemote(item.id, true) },
+                                onSave = { attachment ->
+                                    pendingAttachment = attachment
+                                    saveLauncher.launch(attachment.fileName)
+                                },
+                                onLink = { pendingLink = it },
+                                onRetry = { page.retryBody(item.id) },
+                            )
+                        }
+                        if (index < state.thread.lastIndex) Hairline()
+                    }
+                    Spacer(Modifier.height(24.dp))
                 }
             }
             val recipients = (openedBody?.message?.to?.size ?: 0) + (openedBody?.message?.cc?.size ?: 0)
-            AnimatedVisibility(
-                visible = openedBody != null && replyBarVisible,
-                modifier = Modifier.align(Alignment.BottomCenter).zIndex(1f).imePadding().padding(bottom = 16.dp),
-                enter = if (reducedMotion) fadeIn(tween(160)) else slideInVertically(tween(220, easing = FastOutSlowInEasing)) { it / 2 } + fadeIn(tween(180)),
-                exit = if (reducedMotion) fadeOut(tween(160)) else slideOutVertically(tween(180)) { it / 2 } + fadeOut(tween(150)),
+            if (openedBody != null && replyBarVisible) Box(
+                Modifier.align(Alignment.BottomCenter).zIndex(1f).imePadding().padding(bottom = 16.dp),
             ) {
                 ReplyBar(
                     showReplyAll = recipients > 1,
-                    onReply = { onCompose("reply", vm.messageId) },
-                    onReplyAll = { onCompose("replyall", vm.messageId) },
-                    onForward = { onCompose("forward", vm.messageId) },
+                    onReply = { onCompose("reply", page.messageId) },
+                    onReplyAll = { onCompose("replyall", page.messageId) },
+                    onForward = { onCompose("forward", page.messageId) },
                 )
             }
         }
     }
 
-    if (showMove) {
+    if (active && showMove) {
         AlertDialog(
             onDismissRequest = { showMove = false },
             title = { Text(stringResource(R.string.move_title)) },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     state.folders.forEach { f ->
-                        TextButton(onClick = { showMove = false; vm.moveTo(f) }, modifier = Modifier.fillMaxWidth()) {
+                        TextButton(onClick = { showMove = false; page.moveTo(f) }, modifier = Modifier.fillMaxWidth()) {
                             Icon(folderIcon(f.role), contentDescription = null, modifier = Modifier.size(20.dp))
                             Spacer(Modifier.width(12.dp))
                             Text(folderLabel(f), modifier = Modifier.weight(1f))
@@ -379,7 +372,7 @@ fun ReaderScreen(
         )
     }
 
-    pendingLink?.let { url ->
+    pendingLink?.takeIf { active }?.let { url ->
         AlertDialog(
             onDismissRequest = { pendingLink = null },
             title = { Text(stringResource(R.string.reader_link_title)) },
@@ -404,36 +397,6 @@ fun ReaderScreen(
 @Composable
 private fun Hairline() {
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-}
-
-/** The page eases in once, so opening a message feels soft instead of popping. */
-@Composable
-private fun FadeIn(content: @Composable () -> Unit) {
-    var shown by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { shown = true }
-    AnimatedVisibility(
-        visible = shown,
-        enter = fadeIn(tween(260)) + slideInVertically(
-            animationSpec = tween(340, easing = FastOutSlowInEasing),
-            initialOffsetY = { it / 40 },
-        ),
-    ) { content() }
-}
-
-/** Each message of a thread fades in a moment after the one above it. */
-@Composable
-private fun StaggerIn(index: Int, content: @Composable () -> Unit) {
-    var shown by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
-        delay((index * 45L).coerceAtMost(300L))
-        shown = true
-    }
-    val appear by animateFloatAsState(
-        targetValue = if (shown) 1f else 0f,
-        animationSpec = tween(260),
-        label = "stagger",
-    )
-    Box(Modifier.graphicsLayer { this.alpha = appear }) { content() }
 }
 
 @Composable
@@ -722,6 +685,12 @@ private fun ThreadEntry(
                         Text(stringResource(R.string.reader_body_failed), color = MaterialTheme.colorScheme.error)
                         TextButton(onClick = onRetry) { Text(stringResource(R.string.connecting_retry)) }
                     }
+                    loading && item.snippet.isNotBlank() -> Text(
+                        item.snippet,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                    )
                     loading -> BodySkeleton()
                 }
             }
