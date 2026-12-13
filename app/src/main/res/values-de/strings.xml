@@ -251,6 +251,7 @@
     <string name="recovery_wrong">Eine oder mehrere Antworten sind falsch.</string>
     <string name="recovery_new_pin_title">Neue PIN wählen</string>
     <string name="sidebar_unread">Ungelesen</string>
+    <string name="sidebar_unread_loaded_note">Zahlen umfassen geladene E-Mails</string>
     <string name="move_to">Verschieben nach…</string>
     <string name="move_title">In Ordner verschieben</string>
     <string name="move_one_account">Wählen Sie Nachrichten aus einem Konto aus, um sie zu verschieben.</string>
@@ -268,6 +269,9 @@
     <string name="home_initial_error_text">Prüfen Sie die Verbindung und versuchen Sie es erneut. Bereits gespeicherte E-Mails bleiben erhalten.</string>
     <string name="empty_caught_up_title">Alles erledigt</string>
     <string name="empty_caught_up_text">Neue E-Mails erscheinen hier.</string>
+    <string name="empty_unread_title">Keine ungelesenen E-Mails geladen</string>
+    <string name="empty_unread_text">Ältere ungelesene E-Mails können noch auf dem Server liegen.</string>
+    <string name="home_load_older">Ältere E-Mails laden</string>
     <string name="empty_nomatch_title">Keine passenden Nachrichten</string>
     <string name="empty_nomatch_text">Versuchen Sie eine andere Suche oder einen anderen Filter.</string>
     <string name="home_toggle_star">Stern umschalten</string>

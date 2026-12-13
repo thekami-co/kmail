@@ -87,6 +87,8 @@ data class HomeUiState(
     val notice: MessageActionResult? = null,
     val options: ListOptions = ListOptions(),
     val unread: Map<Long, Int> = emptyMap(),
+    /** True when every folder that could hold older mail has been read to its start. */
+    val noMoreOlder: Boolean = false,
 )
 
 private data class Extras(
@@ -97,6 +99,7 @@ private data class Extras(
     /** Messages the user archived or deleted, hidden at once while the undo window is open. */
     val hidden: Set<Long> = emptySet(),
     val manual: Boolean = false,
+    val noMoreOlder: Boolean = false,
 )
 
 private data class Chrome(
@@ -200,6 +203,7 @@ class HomeViewModel @Inject constructor(
             notice = c.extras.notice,
             options = c.extras.options,
             unread = d.unread,
+            noMoreOlder = c.extras.noMoreOlder,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
 
@@ -220,7 +224,7 @@ class HomeViewModel @Inject constructor(
 
     fun select(sel: MailboxSelection) {
         selection.value = sel
-        extras.update { it.copy(selected = emptySet(), notice = null) }
+        extras.update { it.copy(selected = emptySet(), notice = null, noMoreOlder = false) }
         if (sel is MailboxSelection.Folder) {
             viewModelScope.launch {
                 refreshing.value = true
@@ -266,20 +270,26 @@ class HomeViewModel @Inject constructor(
     /** Loads the next older page of the shown folder, or of every inbox in the unified view. */
     fun loadMore() {
         if (refreshing.value) return
-        val ids = when (val sel = selection.value) {
-            MailboxSelection.Unified, MailboxSelection.Unread -> uiState.value.sidebar.flatMap { it.folders }
-                .filter { it.role == FolderRole.INBOX }.map { it.id }
-            is MailboxSelection.Folder -> listOf(sel.id)
-            MailboxSelection.Starred -> emptyList()
-        }.filter { it !in exhausted }
-        if (ids.isEmpty()) return
+        val ids = loadMoreTargets().filter { it !in exhausted }
+        if (ids.isEmpty()) {
+            extras.update { it.copy(noMoreOlder = true) }
+            return
+        }
         viewModelScope.launch {
             refreshing.value = true
             val results = ids.map { it to sync.loadOlder(it) }
             results.filter { it.second.noMore }.forEach { exhausted += it.first }
             error.value = results.firstNotNullOfOrNull { it.second.error }
             refreshing.value = false
+            extras.update { it.copy(noMoreOlder = loadMoreTargets().all { target -> target in exhausted }) }
         }
+    }
+
+    private fun loadMoreTargets(): List<Long> = when (val sel = selection.value) {
+        MailboxSelection.Unified, MailboxSelection.Unread -> uiState.value.sidebar.flatMap { it.folders }
+            .filter { it.role == FolderRole.INBOX }.map { it.id }
+        is MailboxSelection.Folder -> listOf(sel.id)
+        MailboxSelection.Starred -> emptyList()
     }
 
     // ---- selection mode ----

@@ -251,6 +251,7 @@
     <string name="recovery_wrong">回答が1つ以上間違っています。</string>
     <string name="recovery_new_pin_title">新しいPINを選択</string>
     <string name="sidebar_unread">未読</string>
+    <string name="sidebar_unread_loaded_note">件数には読み込み済みのメールが含まれます</string>
     <string name="move_to">移動先…</string>
     <string name="move_title">フォルダに移動</string>
     <string name="move_one_account">移動するには、1つのアカウントのメッセージを選択してください。</string>
@@ -268,6 +269,9 @@
     <string name="home_initial_error_text">接続を確認して再試行してください。この端末に保存済みのメールは影響を受けません。</string>
     <string name="empty_caught_up_title">すべて確認済みです</string>
     <string name="empty_caught_up_text">新着メールはここに表示されます。</string>
+    <string name="empty_unread_title">未読メールは読み込まれていません</string>
+    <string name="empty_unread_text">古い未読メールがサーバーに残っている可能性があります。</string>
+    <string name="home_load_older">古いメールを読み込む</string>
     <string name="empty_nomatch_title">一致するメッセージはありません</string>
     <string name="empty_nomatch_text">別の検索語やフィルターをお試しください。</string>
     <string name="home_toggle_star">スターを切り替え</string>

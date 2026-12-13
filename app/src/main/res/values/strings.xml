@@ -285,6 +285,7 @@
 
     <string name="sidebar_starred">Starred</string>
     <string name="sidebar_unread">Unread</string>
+    <string name="sidebar_unread_loaded_note">Counts include loaded mail</string>
     <string name="move_to">Move to…</string>
     <string name="move_title">Move to folder</string>
     <string name="move_one_account">Select messages from one account to move them.</string>
@@ -303,6 +304,9 @@
     <string name="home_initial_error_text">Check your connection and try again. Mail already saved on this device is not affected.</string>
     <string name="empty_caught_up_title">You’re all caught up</string>
     <string name="empty_caught_up_text">New mail will show up here.</string>
+    <string name="empty_unread_title">No unread mail loaded</string>
+    <string name="empty_unread_text">Older unread messages may still be on the server.</string>
+    <string name="home_load_older">Load older mail</string>
     <string name="empty_nomatch_title">No matching messages</string>
     <string name="empty_nomatch_text">Try a different search or filter.</string>
     <string name="home_toggle_star">Toggle star</string>

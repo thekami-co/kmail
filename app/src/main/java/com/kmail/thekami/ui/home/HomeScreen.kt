@@ -296,7 +296,7 @@ fun HomeScreen(
                         when (kind) {
                             ListKind.Loading -> SkeletonList()
                             ListKind.Failed -> FailedMailbox(onRetry = { vm.refresh(manual = true) })
-                            ListKind.Empty -> EmptyMailbox(state)
+                            ListKind.Empty -> EmptyMailbox(state, onLoadOlder = vm::loadMore)
                             ListKind.Messages -> {
                                 val entries = remember(state.messages, state.options.sort) {
                                     buildEntries(state.messages, state.options.sort, System.currentTimeMillis())
@@ -545,8 +545,9 @@ private fun FailedMailbox(onRetry: () -> Unit) {
 }
 
 @Composable
-private fun EmptyMailbox(state: HomeUiState) {
+private fun EmptyMailbox(state: HomeUiState, onLoadOlder: () -> Unit) {
     val filtering = state.query.isNotBlank() || state.options.filter != ListFilter.ALL
+    val unread = state.selection is MailboxSelection.Unread && !filtering
     var shown by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { shown = true }
     Column(
@@ -572,17 +573,35 @@ private fun EmptyMailbox(state: HomeUiState) {
                 }
                 Spacer(Modifier.height(24.dp))
                 Text(
-                    stringResource(if (filtering) R.string.empty_nomatch_title else R.string.empty_caught_up_title),
+                    stringResource(
+                        when {
+                            filtering -> R.string.empty_nomatch_title
+                            unread -> R.string.empty_unread_title
+                            else -> R.string.empty_caught_up_title
+                        },
+                    ),
                     style = MaterialTheme.typography.titleLarge,
                     textAlign = TextAlign.Center,
                 )
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    stringResource(if (filtering) R.string.empty_nomatch_text else R.string.empty_caught_up_text),
+                    stringResource(
+                        when {
+                            filtering -> R.string.empty_nomatch_text
+                            unread -> R.string.empty_unread_text
+                            else -> R.string.empty_caught_up_text
+                        },
+                    ),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
                 )
+                if (unread) {
+                    Spacer(Modifier.height(20.dp))
+                    Button(onClick = onLoadOlder, enabled = !state.refreshing && !state.noMoreOlder) {
+                        Text(stringResource(R.string.home_load_older))
+                    }
+                }
             }
         }
     }

@@ -251,6 +251,7 @@
     <string name="recovery_wrong">एक या अधिक जवाब गलत हैं।</string>
     <string name="recovery_new_pin_title">नया PIN चुनें</string>
     <string name="sidebar_unread">अपठित</string>
+    <string name="sidebar_unread_loaded_note">गिनती में लोड किए गए मेल शामिल हैं</string>
     <string name="move_to">यहाँ ले जाएँ…</string>
     <string name="move_title">फ़ोल्डर में ले जाएँ</string>
     <string name="move_one_account">ले जाने के लिए एक ही अकाउंट के संदेश चुनें।</string>
@@ -268,6 +269,9 @@
     <string name="home_initial_error_text">कनेक्शन जाँचें और फिर कोशिश करें। इस डिवाइस पर सेव किए गए मेल सुरक्षित हैं।</string>
     <string name="empty_caught_up_title">आप सब देख चुके हैं</string>
     <string name="empty_caught_up_text">नया मेल यहाँ दिखाई देगा।</string>
+    <string name="empty_unread_title">कोई अपठित मेल लोड नहीं हुआ</string>
+    <string name="empty_unread_text">पुराने अपठित मेल अभी भी सर्वर पर हो सकते हैं।</string>
+    <string name="home_load_older">पुराने मेल लोड करें</string>
     <string name="empty_nomatch_title">कोई मेल खाता संदेश नहीं</string>
     <string name="empty_nomatch_text">कोई दूसरी खोज या फ़िल्टर आज़माएँ।</string>
     <string name="home_toggle_star">स्टार चालू/बंद करें</string>

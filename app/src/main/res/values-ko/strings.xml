@@ -251,6 +251,7 @@
     <string name="recovery_wrong">하나 이상의 답변이 올바르지 않습니다.</string>
     <string name="recovery_new_pin_title">새 PIN 선택</string>
     <string name="sidebar_unread">읽지 않음</string>
+    <string name="sidebar_unread_loaded_note">개수에는 불러온 메일이 포함됩니다</string>
     <string name="move_to">이동…</string>
     <string name="move_title">폴더로 이동</string>
     <string name="move_one_account">이동하려면 한 계정의 메시지를 선택하세요.</string>
@@ -268,6 +269,9 @@
     <string name="home_initial_error_text">연결을 확인한 후 다시 시도하세요. 이 기기에 저장된 메일은 그대로 유지됩니다.</string>
     <string name="empty_caught_up_title">모두 확인했습니다</string>
     <string name="empty_caught_up_text">새 메일이 여기에 표시됩니다.</string>
+    <string name="empty_unread_title">불러온 읽지 않은 메일이 없습니다</string>
+    <string name="empty_unread_text">오래된 읽지 않은 메일이 서버에 남아 있을 수 있습니다.</string>
+    <string name="home_load_older">오래된 메일 불러오기</string>
     <string name="empty_nomatch_title">일치하는 메시지가 없습니다</string>
     <string name="empty_nomatch_text">다른 검색어나 필터를 사용해 보세요.</string>
     <string name="home_toggle_star">별표 전환</string>

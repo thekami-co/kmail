@@ -324,6 +324,12 @@ fun HomeDrawer(
                 selected = state.selection is MailboxSelection.Unread,
                 onClick = { onSelect(MailboxSelection.Unread) },
             )
+            Text(
+                stringResource(R.string.sidebar_unread_loaded_note),
+                style = MaterialTheme.typography.labelSmall,
+                color = scheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 52.dp, end = 20.dp, bottom = 4.dp),
+            )
 
             // Folders of the active account.
             if (active != null) {
