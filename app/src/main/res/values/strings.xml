@@ -82,6 +82,7 @@
     <string name="home_empty_title">Nothing here yet</string>
     <string name="home_empty_message">Messages appear here after the first sync. Pull down to refresh.</string>
     <string name="home_sync_error">Couldn’t refresh: %1$s</string>
+    <string name="home_sync_error_account">Couldn’t sync %1$s: %2$s</string>
     <string name="home_no_subject">(No subject)</string>
     <string name="home_unknown_sender">(Unknown sender)</string>
     <string name="home_unread">Unread</string>
@@ -298,7 +299,7 @@
     <string name="home_archived">%1$d archived</string>
     <string name="home_deleted">%1$d deleted</string>
     <string name="home_undo">Undo</string>
-    <string name="home_initial_error_title">Couldn’t refresh this mailbox</string>
+    <string name="home_initial_error_title">Couldn’t refresh mail</string>
     <string name="home_initial_error_text">Check your connection and try again. Mail already saved on this device is not affected.</string>
     <string name="empty_caught_up_title">You’re all caught up</string>
     <string name="empty_caught_up_text">New mail will show up here.</string>

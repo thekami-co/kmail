@@ -184,7 +184,7 @@ fun HomeScreen(
     val mailboxName = mailboxName(state)
     val listKind = when {
         state.messages.isEmpty() && state.refreshing -> ListKind.Loading
-        state.messages.isEmpty() && state.error != null -> ListKind.Failed
+        state.messages.isEmpty() && (state.error != null || state.accountErrors.isNotEmpty()) -> ListKind.Failed
         state.messages.isEmpty() -> ListKind.Empty
         else -> ListKind.Messages
     }
@@ -266,6 +266,16 @@ fun HomeScreen(
                 label = "sync-alpha",
             )
             Column(Modifier.padding(padding).fillMaxSize()) {
+                state.accountErrors.forEach { issue ->
+                    Banner(
+                        stringResource(
+                            R.string.home_sync_error_account,
+                            issue.emailAddress,
+                            stringResource(issue.error.messageRes()),
+                        ),
+                        null,
+                    )
+                }
                 state.error?.let { error ->
                     Banner(stringResource(R.string.home_sync_error, stringResource(error.messageRes())), null)
                 }

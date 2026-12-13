@@ -65,6 +65,14 @@ enum class UndoKind { ARCHIVE, DELETE }
 
 data class UndoEvent(val token: Long, val kind: UndoKind, val count: Int)
 
+/** A refresh failure tied to the account it came from, so another account's success stays visible. */
+data class AccountSyncIssue(val accountId: String, val emailAddress: String, val error: MailError)
+
+internal fun accountSyncIssues(accounts: List<Account>, errors: List<MailError?>): List<AccountSyncIssue> =
+    accounts.zip(errors).mapNotNull { (account, error) ->
+        error?.let { AccountSyncIssue(account.id, account.emailAddress, it) }
+    }
+
 data class HomeUiState(
     val selection: MailboxSelection = MailboxSelection.Unified,
     val sidebar: List<SidebarAccount> = emptyList(),
@@ -74,6 +82,7 @@ data class HomeUiState(
     /** True only while the user pulled to refresh. Automatic syncs show the thin progress bar instead. */
     val manualRefresh: Boolean = false,
     val error: MailError? = null,
+    val accountErrors: List<AccountSyncIssue> = emptyList(),
     val selectedIds: Set<Long> = emptySet(),
     val notice: MessageActionResult? = null,
     val options: ListOptions = ListOptions(),
@@ -83,6 +92,7 @@ data class HomeUiState(
 private data class Extras(
     val selected: Set<Long> = emptySet(),
     val notice: MessageActionResult? = null,
+    val accountErrors: List<AccountSyncIssue> = emptyList(),
     val options: ListOptions = ListOptions(),
     /** Messages the user archived or deleted, hidden at once while the undo window is open. */
     val hidden: Set<Long> = emptySet(),
@@ -184,6 +194,7 @@ class HomeViewModel @Inject constructor(
             refreshing = c.refreshing,
             manualRefresh = c.extras.manual,
             error = c.error,
+            accountErrors = c.extras.accountErrors,
             // Messages that disappeared (moved, deleted) cannot stay selected.
             selectedIds = c.extras.selected intersect items.map { it.id }.toSet(),
             notice = c.extras.notice,
@@ -232,17 +243,17 @@ class HomeViewModel @Inject constructor(
             extras.update { it.copy(manual = manual) }
             refreshing.value = true
             error.value = null
+            extras.update { it.copy(accountErrors = emptyList()) }
             var accounts = emptyList<Account>()
             try {
                 accounts = accountRepository.observeAccounts().first()
                 val errors = coroutineScope {
                     accounts.map { async { sync.syncAccount(it.id) } }.awaitAll()
                 }
-                var failure = errors.firstNotNullOfOrNull { it }
+                extras.update { it.copy(accountErrors = accountSyncIssues(accounts, errors)) }
                 (selection.value as? MailboxSelection.Folder)?.let {
-                    failure = failure ?: sync.syncFolder(it.id)
+                    error.value = sync.syncFolder(it.id)
                 }
-                error.value = failure
             } finally {
                 refreshing.value = false
                 extras.update { it.copy(manual = false) }

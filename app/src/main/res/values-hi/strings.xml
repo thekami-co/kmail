@@ -76,6 +76,7 @@
     <string name="home_empty_title">यहाँ अभी कुछ नहीं है</string>
     <string name="home_empty_message">पहले सिंक के बाद संदेश यहाँ दिखेंगे। रीफ़्रेश करने के लिए नीचे खींचें।</string>
     <string name="home_sync_error">रीफ़्रेश नहीं हो सका: %1$s</string>
+    <string name="home_sync_error_account">%1$s सिंक नहीं हो सका: %2$s</string>
     <string name="home_no_subject">(कोई विषय नहीं)</string>
     <string name="home_unknown_sender">(अज्ञात प्रेषक)</string>
     <string name="home_unread">अपठित</string>
@@ -263,7 +264,7 @@
     <string name="home_archived">%1$d आर्काइव किए गए</string>
     <string name="home_deleted">%1$d हटाए गए</string>
     <string name="home_undo">पूर्ववत करें</string>
-    <string name="home_initial_error_title">यह मेलबॉक्स रिफ़्रेश नहीं हो सका</string>
+    <string name="home_initial_error_title">मेल रिफ़्रेश नहीं हो सका</string>
     <string name="home_initial_error_text">कनेक्शन जाँचें और फिर कोशिश करें। इस डिवाइस पर सेव किए गए मेल सुरक्षित हैं।</string>
     <string name="empty_caught_up_title">आप सब देख चुके हैं</string>
     <string name="empty_caught_up_text">नया मेल यहाँ दिखाई देगा।</string>

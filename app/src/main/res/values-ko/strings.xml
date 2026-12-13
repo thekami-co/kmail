@@ -76,6 +76,7 @@
     <string name="home_empty_title">아직 아무것도 없습니다</string>
     <string name="home_empty_message">첫 동기화 후 메시지가 여기에 표시됩니다. 아래로 당겨 새로고침하세요.</string>
     <string name="home_sync_error">새로고침할 수 없습니다: %1$s</string>
+    <string name="home_sync_error_account">%1$s 동기화할 수 없습니다: %2$s</string>
     <string name="home_no_subject">(제목 없음)</string>
     <string name="home_unknown_sender">(알 수 없는 발신자)</string>
     <string name="home_unread">읽지 않음</string>
@@ -263,7 +264,7 @@
     <string name="home_archived">%1$d개 보관됨</string>
     <string name="home_deleted">%1$d개 삭제됨</string>
     <string name="home_undo">실행 취소</string>
-    <string name="home_initial_error_title">메일함을 새로고침하지 못했습니다</string>
+    <string name="home_initial_error_title">메일을 새로고침하지 못했습니다</string>
     <string name="home_initial_error_text">연결을 확인한 후 다시 시도하세요. 이 기기에 저장된 메일은 그대로 유지됩니다.</string>
     <string name="empty_caught_up_title">모두 확인했습니다</string>
     <string name="empty_caught_up_text">새 메일이 여기에 표시됩니다.</string>

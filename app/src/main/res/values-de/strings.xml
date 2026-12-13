@@ -76,6 +76,7 @@
     <string name="home_empty_title">Noch nichts hier</string>
     <string name="home_empty_message">Nachrichten erscheinen hier nach der ersten Synchronisierung. Zum Aktualisieren nach unten ziehen.</string>
     <string name="home_sync_error">Aktualisieren fehlgeschlagen: %1$s</string>
+    <string name="home_sync_error_account">%1$s konnte nicht synchronisiert werden: %2$s</string>
     <string name="home_no_subject">(Kein Betreff)</string>
     <string name="home_unknown_sender">(Unbekannter Absender)</string>
     <string name="home_unread">Ungelesen</string>
@@ -263,7 +264,7 @@
     <string name="home_archived">%1$d archiviert</string>
     <string name="home_deleted">%1$d gelöscht</string>
     <string name="home_undo">Rückgängig</string>
-    <string name="home_initial_error_title">Postfach konnte nicht aktualisiert werden</string>
+    <string name="home_initial_error_title">E-Mails konnten nicht aktualisiert werden</string>
     <string name="home_initial_error_text">Prüfen Sie die Verbindung und versuchen Sie es erneut. Bereits gespeicherte E-Mails bleiben erhalten.</string>
     <string name="empty_caught_up_title">Alles erledigt</string>
     <string name="empty_caught_up_text">Neue E-Mails erscheinen hier.</string>

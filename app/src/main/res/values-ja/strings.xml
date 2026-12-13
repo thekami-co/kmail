@@ -76,6 +76,7 @@
     <string name="home_empty_title">まだ何もありません</string>
     <string name="home_empty_message">最初の同期が終わるとメッセージが表示されます。下に引っ張って更新できます。</string>
     <string name="home_sync_error">更新できませんでした: %1$s</string>
+    <string name="home_sync_error_account">%1$sを同期できませんでした: %2$s</string>
     <string name="home_no_subject">(件名なし)</string>
     <string name="home_unknown_sender">(差出人不明)</string>
     <string name="home_unread">未読</string>
@@ -263,7 +264,7 @@
     <string name="home_archived">%1$d 件をアーカイブしました</string>
     <string name="home_deleted">%1$d 件を削除しました</string>
     <string name="home_undo">元に戻す</string>
-    <string name="home_initial_error_title">メールボックスを更新できませんでした</string>
+    <string name="home_initial_error_title">メールを更新できませんでした</string>
     <string name="home_initial_error_text">接続を確認して再試行してください。この端末に保存済みのメールは影響を受けません。</string>
     <string name="empty_caught_up_title">すべて確認済みです</string>
     <string name="empty_caught_up_text">新着メールはここに表示されます。</string>
