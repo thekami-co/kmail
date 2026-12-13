@@ -22,7 +22,11 @@ object SwipeDecision {
     }
 }
 
-/** Watches touches before the children do and never consumes them, so web content still scrolls and taps. */
+/**
+ * Watches touches before the children do and never consumes them, so web content still scrolls and taps.
+ * It only starts within 32 dp of a screen edge, leaving wide tables and other horizontal content in the
+ * middle of the message free to handle their own gestures.
+ */
 fun Modifier.horizontalSwipeNavigation(
     thresholdPx: Float,
     onNext: () -> Unit,
