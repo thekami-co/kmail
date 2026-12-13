@@ -47,6 +47,8 @@ import com.kmail.thekami.ui.reader.ReaderScreen
 import androidx.navigation.NavType
 import androidx.navigation.navArgument
 import androidx.navigation.navDeepLink
+import com.kmail.thekami.ui.setup.ConnectFailure
+import com.kmail.thekami.ui.setup.ConnectStage
 import com.kmail.thekami.ui.setup.ConnectState
 import com.kmail.thekami.ui.setup.ConnectedScreen
 import com.kmail.thekami.ui.setup.ConnectingScreen
