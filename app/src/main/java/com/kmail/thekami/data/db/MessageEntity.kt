@@ -1,6 +1,7 @@
 package com.kmail.thekami.data.db
 
 import androidx.room.Entity
+import androidx.room.ColumnInfo
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
@@ -48,6 +49,7 @@ data class MessageEntity(
     val sizeBytes: Long = 0,
     /** Set when the message left this folder (deleted or moved); row is purged after sync confirms. */
     val removedAtMillis: Long? = null,
+    @ColumnInfo(defaultValue = "0") val openedReadPending: Boolean = false,
 ) {
     fun key() = MessageKey(accountId, folderId, uidValidity, uid)
 }

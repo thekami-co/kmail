@@ -208,7 +208,7 @@ class ReaderViewModel @Inject constructor(
             return
         }
         _state.update { it.copy(expanded = it.expanded + id) }
-        if (id !in s.bodies) retryBody(id)
+        if (id !in s.bodies) retryBody(id) else viewModelScope.launch { markRead(id) }
     }
 
     fun retryBody(id: Long) {
@@ -224,16 +224,16 @@ class ReaderViewModel @Inject constructor(
         }
     }
 
-    /** Marks an unread message read; only the first successful call changes local state. */
+    /** Persist the visible change locally before trying the network, without delaying cached mail. */
     private suspend fun markRead(id: Long) {
         if (_state.value.thread.firstOrNull { it.id == id }?.isRead != false) return
-        if (actions.setRead(listOf(id), true) == MessageActionResult.Ok) {
-            _state.update { current ->
-                current.copy(thread = current.thread.map { item ->
-                    if (item.id == id) item.copy(isRead = true) else item
-                })
-            }
+        messageDao.queueOpenedRead(id)
+        _state.update { current ->
+            current.copy(thread = current.thread.map { item ->
+                if (item.id == id) item.copy(isRead = true) else item
+            })
         }
+        viewModelScope.launch { actions.syncOpenedRead(id) }
     }
 
     fun setAllowRemote(id: Long, allow: Boolean) {

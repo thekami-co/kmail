@@ -42,6 +42,17 @@ class MessageActionsRepository @Inject constructor(
 
     suspend fun setRead(ids: List<Long>, read: Boolean) = flags(ids, isRead = read, isStarred = null)
 
+    suspend fun syncOpenedRead(id: Long) {
+        val batch = batches(listOf(id)).singleOrNull() ?: return
+        operations.withFolderLock(batch.folder.id) {
+            val current = currentBatch(batch) ?: return@withFolderLock
+            val message = current.messages.singleOrNull()?.takeIf { it.openedReadPending } ?: return@withFolderLock
+            val provider = providers.forAccount(current.folder.accountId) ?: return@withFolderLock
+            val updated = provider.updateFlags(remote(current.folder), current.uidValidity, listOf(message.uid), true, null)
+            if (updated is MailResult.Success && message.uid in updated.value) messageDao.acknowledgeOpenedRead(id)
+        }
+    }
+
     suspend fun setStarred(ids: List<Long>, starred: Boolean) = flags(ids, isRead = null, isStarred = starred)
 
     suspend fun moveToRole(ids: List<Long>, role: FolderRole): MessageActionResult {
@@ -124,7 +135,7 @@ class MessageActionsRepository @Inject constructor(
                         val applied = r.value.intersect(current.messages.mapTo(HashSet()) { it.uid })
                         val appliedMessages = current.messages.filter { it.uid in applied }
                         appliedMessages.forEach {
-                            messageDao.updateFlags(it.id, isRead ?: it.isRead, isStarred ?: it.isStarred)
+                            messageDao.applyUserFlags(it.id, isRead, isStarred)
                         }
                         val missingMessages = current.messages.filterNot { it.uid in applied }
                         if (missingMessages.isNotEmpty()) {

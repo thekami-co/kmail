@@ -31,8 +31,18 @@ interface MessageDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertIgnoringDuplicates(messages: List<MessageEntity>): List<Long>
 
-    @Query("UPDATE messages SET isRead = :isRead, isStarred = :isStarred WHERE id = :id")
+    @Query("UPDATE messages SET isRead = CASE WHEN openedReadPending THEN 1 ELSE :isRead END, isStarred = :isStarred WHERE id = :id")
     suspend fun updateFlags(id: Long, isRead: Boolean, isStarred: Boolean)
+
+    @Query("UPDATE messages SET isRead = 1, openedReadPending = 1 WHERE id = :id AND isRead = 0 AND removedAtMillis IS NULL")
+    suspend fun queueOpenedRead(id: Long): Int
+
+    @Query("UPDATE messages SET openedReadPending = 0 WHERE id = :id AND openedReadPending = 1")
+    suspend fun acknowledgeOpenedRead(id: Long)
+
+    @Query("UPDATE messages SET isRead = COALESCE(:isRead, isRead), isStarred = COALESCE(:isStarred, isStarred), " +
+        "openedReadPending = CASE WHEN :isRead IS NULL THEN openedReadPending ELSE 0 END WHERE id = :id")
+    suspend fun applyUserFlags(id: Long, isRead: Boolean?, isStarred: Boolean?)
 
     @Query("UPDATE messages SET removedAtMillis = :nowMillis WHERE id IN (:ids)")
     suspend fun markRemoved(ids: List<Long>, nowMillis: Long)

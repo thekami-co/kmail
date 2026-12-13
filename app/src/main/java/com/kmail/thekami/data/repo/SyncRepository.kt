@@ -168,11 +168,20 @@ class SyncRepository @Inject constructor(
             val byUid = flags.associateBy { it.uid }
             val gone = cached.filter { it.uid !in byUid }.map { it.id }
             if (gone.isNotEmpty()) messageDao.markRemoved(gone, System.currentTimeMillis())
+            val pending = cached.filter { it.openedReadPending && byUid[it.uid]?.isRead == false }
+            val confirmed = if (pending.isEmpty()) emptySet() else when (
+                val result = provider.updateFlags(remote, uidValidity, pending.map { it.uid }, true, null)
+            ) {
+                is MailResult.Success -> result.value.toSet()
+                is MailResult.Failure -> emptySet()
+            }
             for (m in cached) {
                 val f = byUid[m.uid] ?: continue
-                if (f.isRead != m.isRead || f.isStarred != m.isStarred) {
-                    messageDao.updateFlags(m.id, f.isRead, f.isStarred)
+                val read = f.isRead || m.uid in confirmed
+                if (read != m.isRead || f.isStarred != m.isStarred) {
+                    messageDao.updateFlags(m.id, read, f.isStarred)
                 }
+                if (m.openedReadPending && read) messageDao.acknowledgeOpenedRead(m.id)
             }
             if (cached.size < RECONCILE_BATCH) return null
             afterUid = cached.last().uid

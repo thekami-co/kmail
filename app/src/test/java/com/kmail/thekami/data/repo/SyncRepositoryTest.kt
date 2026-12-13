@@ -74,7 +74,24 @@ internal class FakeMessageDao : MessageDao {
         }
     override suspend fun updateFlags(id: Long, isRead: Boolean, isStarred: Boolean) {
         val i = rows.indexOfFirst { it.id == id }
-        if (i >= 0) rows[i] = rows[i].copy(isRead = isRead, isStarred = isStarred)
+        if (i >= 0) rows[i] = rows[i].copy(isRead = isRead || rows[i].openedReadPending, isStarred = isStarred)
+    }
+    override suspend fun queueOpenedRead(id: Long): Int {
+        val i = rows.indexOfFirst { it.id == id && !it.isRead && it.removedAtMillis == null }
+        if (i < 0) return 0
+        rows[i] = rows[i].copy(isRead = true, openedReadPending = true)
+        return 1
+    }
+    override suspend fun acknowledgeOpenedRead(id: Long) {
+        val i = rows.indexOfFirst { it.id == id }
+        if (i >= 0) rows[i] = rows[i].copy(openedReadPending = false)
+    }
+    override suspend fun applyUserFlags(id: Long, isRead: Boolean?, isStarred: Boolean?) {
+        val i = rows.indexOfFirst { it.id == id }
+        if (i >= 0) rows[i] = rows[i].let {
+            it.copy(isRead = isRead ?: it.isRead, isStarred = isStarred ?: it.isStarred,
+                openedReadPending = isRead == null && it.openedReadPending)
+        }
     }
     override suspend fun markRemoved(ids: List<Long>, nowMillis: Long) {
         for (i in rows.indices) if (rows[i].id in ids) rows[i] = rows[i].copy(removedAtMillis = nowMillis)
@@ -321,6 +338,34 @@ class SyncRepositoryTest {
         assertNull(messages.rows.first { it.uid == 2L }.removedAtMillis)
         assertTrue(messages.rows.first { it.uid == 2L }.isRead)
         assertTrue(messages.rows.first { it.uid == 3L }.isStarred)
+    }
+
+    @Test
+    fun openingUnreadPersistsUntilTheServerAcknowledgesIt() = runTest {
+        val id = addInbox()
+        provider.onFetch = { MailResult.Success(FolderSnapshot(5, 2, listOf(h(1)))) }
+        assertNull(repo.syncFolder(id))
+        val messageId = messages.rows.single().id
+        assertEquals(1, messages.queueOpenedRead(messageId))
+        assertTrue(messages.rows.single().isRead)
+        provider.onUpdateFlags = { _, _, _ -> MailResult.Failure(MailError.Network()) }
+        assertNull(repo.syncFolder(id))
+        assertTrue(messages.rows.single().isRead)
+        assertTrue(messages.rows.single().openedReadPending)
+
+        provider.onUpdateFlags = { ids, read, star ->
+            assertEquals(listOf(1L), ids)
+            assertEquals(true, read)
+            assertNull(star)
+            MailResult.Success(ids.toSet())
+        }
+        assertNull(repo.syncFolder(id))
+        assertTrue(messages.rows.single().isRead)
+        assertTrue(!messages.rows.single().openedReadPending)
+
+        // The server is authoritative again after acknowledgment (e.g. another client marks unread).
+        assertNull(repo.syncFolder(id))
+        assertTrue(!messages.rows.single().isRead)
     }
 
     @Test
