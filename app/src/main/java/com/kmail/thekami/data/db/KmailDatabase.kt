@@ -10,7 +10,7 @@ import androidx.room.RoomDatabase
         MessageEntity::class,
         CredentialEntity::class,
     ],
-    version = 6,
+    version = 7,
     exportSchema = true,
 )
 abstract class KmailDatabase : RoomDatabase() {

@@ -77,6 +77,17 @@ interface MessageDao {
     @Query("UPDATE messages SET snippet = :snippet WHERE id = :id")
     suspend fun updateSnippet(id: Long, snippet: String)
 
+    /** Null clears a stale code. Also records that the body was examined. */
+    @Query("UPDATE messages SET verificationCode = :code, verificationScanned = 1 WHERE id = :id")
+    suspend fun setVerificationCode(id: Long, code: String?)
+
+    @Query(
+        "SELECT * FROM messages WHERE folderId = :folderId AND uidValidity = :uidValidity " +
+            "AND removedAtMillis IS NULL AND verificationScanned = 0 " +
+            "ORDER BY receivedAtMillis DESC, uid DESC LIMIT :limit",
+    )
+    suspend fun listUnscannedForVerification(folderId: Long, uidValidity: Long, limit: Int): List<MessageEntity>
+
     @Query("SELECT * FROM messages WHERE id IN (:ids)")
     suspend fun getByIds(ids: List<Long>): List<MessageEntity>
 

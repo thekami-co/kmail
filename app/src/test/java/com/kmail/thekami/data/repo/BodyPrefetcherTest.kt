@@ -30,6 +30,11 @@ class BodyPrefetcherTest {
 
     private fun raw(text: String) = "From: a@b.com\r\nContent-Type: text/plain\r\n\r\n$text\r\n".toByteArray()
 
+    private fun htmlRaw(html: String) = (
+        "From: a@b.com\r\nSubject: Confirm Email\r\nContent-Type: text/html; charset=utf-8\r\n\r\n" +
+            html + "\r\n"
+        ).toByteArray()
+
     private suspend fun seed(count: Long = 3): Long {
         val inbox = folders.insert(
             FolderEntity(accountId = "a", remoteName = "INBOX", displayName = "INBOX", role = FolderRole.INBOX, uidValidity = 5),
@@ -72,6 +77,32 @@ class BodyPrefetcherTest {
         prefetcher.prefetchInbox("a")
 
         assertEquals((29L downTo 15L).map { it * 10 }, provider.batchCalls.single())
+    }
+
+    @Test
+    fun findsACodeInMailThatWasAlreadySynced() = runTest {
+        seed(count = 2)
+        store.put(2, htmlRaw("<div>Enter this confirmation code:</div><div>731904</div>"))
+        provider.batch = MailResult.Success(emptyMap())
+
+        prefetcher.prefetchInbox("a")
+
+        val synced = messages.rows.first { it.id == 2L }
+        assertEquals("731904", synced.verificationCode)
+        assertTrue(synced.verificationScanned)
+        assertTrue(messages.listUnscannedForVerification(synced.folderId, 5, 10).none { it.id == 2L })
+    }
+
+    @Test
+    fun leavesUnclearMailWithoutACode() = runTest {
+        seed(count = 1)
+        store.put(1, htmlRaw("<div>Your order number is 731904.</div>"))
+        provider.batch = MailResult.Success(emptyMap())
+
+        prefetcher.prefetchInbox("a")
+
+        assertEquals(null, messages.rows.single().verificationCode)
+        assertTrue(messages.rows.single().verificationScanned)
     }
 
     @Test

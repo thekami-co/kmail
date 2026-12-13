@@ -50,6 +50,10 @@ data class MessageEntity(
     /** Set when the message left this folder (deleted or moved); row is purged after sync confirms. */
     val removedAtMillis: Long? = null,
     @ColumnInfo(defaultValue = "0") val openedReadPending: Boolean = false,
+    /** A locally detected one-time code, shown without opening the message. Never logged. */
+    val verificationCode: String? = null,
+    /** True once the stored body was examined, so a refresh does not re-parse it forever. */
+    @ColumnInfo(defaultValue = "0") val verificationScanned: Boolean = false,
 ) {
     fun key() = MessageKey(accountId, folderId, uidValidity, uid)
 }

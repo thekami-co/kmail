@@ -137,6 +137,15 @@ internal class FakeMessageDao : MessageDao {
         val i = rows.indexOfFirst { it.id == id }
         if (i >= 0) rows[i] = rows[i].copy(snippet = snippet)
     }
+    override suspend fun setVerificationCode(id: Long, code: String?) {
+        val i = rows.indexOfFirst { it.id == id }
+        if (i >= 0) rows[i] = rows[i].copy(verificationCode = code, verificationScanned = true)
+    }
+    override suspend fun listUnscannedForVerification(folderId: Long, uidValidity: Long, limit: Int) =
+        rows.filter {
+            it.folderId == folderId && it.uidValidity == uidValidity &&
+                !it.verificationScanned && it.removedAtMillis == null
+        }.take(limit)
 }
 
 internal class FakeProvider : MailProvider {

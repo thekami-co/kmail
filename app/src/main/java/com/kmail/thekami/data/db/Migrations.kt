@@ -42,3 +42,11 @@ val MIGRATION_5_6 = object : Migration(5, 6) {
         db.execSQL("ALTER TABLE messages ADD COLUMN openedReadPending INTEGER NOT NULL DEFAULT 0")
     }
 }
+
+/** Caches a verified one-time code found on this device, so the inbox can show it later. */
+val MIGRATION_6_7 = object : Migration(6, 7) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE messages ADD COLUMN verificationCode TEXT")
+        db.execSQL("ALTER TABLE messages ADD COLUMN verificationScanned INTEGER NOT NULL DEFAULT 0")
+    }
+}
