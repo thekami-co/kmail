@@ -86,6 +86,13 @@ interface MessageDao {
     @Query("SELECT * FROM messages WHERE folderId = :folderId AND uidValidity = :uidValidity AND removedAtMillis IS NULL")
     suspend fun listLive(folderId: Long, uidValidity: Long): List<MessageEntity>
 
+    /** One bounded page of live rows, ordered by UID, for reconciliation without loading everything. */
+    @Query(
+        "SELECT * FROM messages WHERE folderId = :folderId AND uidValidity = :uidValidity " +
+            "AND removedAtMillis IS NULL AND uid > :afterUid ORDER BY uid ASC LIMIT :limit",
+    )
+    suspend fun listLiveAfter(folderId: Long, uidValidity: Long, afterUid: Long, limit: Int): List<MessageEntity>
+
     @Query(
         "SELECT fromAddress AS address, MAX(fromName) AS name FROM messages " +
             "WHERE fromAddress LIKE '%' || :q || '%' OR fromName LIKE '%' || :q || '%' " +

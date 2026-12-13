@@ -155,22 +155,28 @@ class SyncRepository @Inject constructor(
         folderId: Long,
         uidValidity: Long,
     ): MailError? {
-        val cached = messageDao.listLive(folderId, uidValidity)
-        if (cached.isEmpty()) return null
-        val flags = when (val r = provider.fetchFlags(remote, uidValidity, cached.map { it.uid })) {
-            is MailResult.Failure -> return r.error // a failed comparison must never hide mail
-            is MailResult.Success -> r.value
-        }
-        val byUid = flags.associateBy { it.uid }
-        val gone = cached.filter { it.uid !in byUid }.map { it.id }
-        if (gone.isNotEmpty()) messageDao.markRemoved(gone, System.currentTimeMillis())
-        for (m in cached) {
-            val f = byUid[m.uid] ?: continue
-            if (f.isRead != m.isRead || f.isStarred != m.isStarred) {
-                messageDao.updateFlags(m.id, f.isRead, f.isStarred)
+        // Bound both the cached rows and the flag response so a large history does not have to fit
+        // in memory at once. Each batch is independent; a failure still never hides mail.
+        var afterUid = 0L
+        while (true) {
+            val cached = messageDao.listLiveAfter(folderId, uidValidity, afterUid, RECONCILE_BATCH)
+            if (cached.isEmpty()) return null
+            val flags = when (val r = provider.fetchFlags(remote, uidValidity, cached.map { it.uid })) {
+                is MailResult.Failure -> return r.error
+                is MailResult.Success -> r.value
             }
+            val byUid = flags.associateBy { it.uid }
+            val gone = cached.filter { it.uid !in byUid }.map { it.id }
+            if (gone.isNotEmpty()) messageDao.markRemoved(gone, System.currentTimeMillis())
+            for (m in cached) {
+                val f = byUid[m.uid] ?: continue
+                if (f.isRead != m.isRead || f.isStarred != m.isStarred) {
+                    messageDao.updateFlags(m.id, f.isRead, f.isStarred)
+                }
+            }
+            if (cached.size < RECONCILE_BATCH) return null
+            afterUid = cached.last().uid
         }
-        return null
     }
 
     private fun RemoteMessageHeader.toEntity(folder: FolderEntity, uidValidity: Long) = MessageEntity(
@@ -195,6 +201,7 @@ class SyncRepository @Inject constructor(
     private companion object {
         const val PAGE = 50
         const val MAX_ROUNDS = 10
+        const val RECONCILE_BATCH = 200
         const val REMOTE_FOLDER_MISSES_TO_DELETE = 3
     }
 }

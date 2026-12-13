@@ -107,6 +107,11 @@ internal class FakeMessageDao : MessageDao {
         rows.filter { it.folderId == folderId && it.uidValidity == uidValidity }.minOfOrNull { it.uid }
     override suspend fun listLive(folderId: Long, uidValidity: Long): List<MessageEntity> =
         rows.filter { it.folderId == folderId && it.uidValidity == uidValidity && it.removedAtMillis == null }
+    override suspend fun listLiveAfter(folderId: Long, uidValidity: Long, afterUid: Long, limit: Int): List<MessageEntity> =
+        rows.filter {
+            it.folderId == folderId && it.uidValidity == uidValidity &&
+                it.removedAtMillis == null && it.uid > afterUid
+        }.sortedBy { it.uid }.take(limit)
     override suspend fun newUnreadInbox(afterId: Long): List<MessageEntity> =
         rows.filter { it.id > afterId && !it.isRead && it.removedAtMillis == null }
     override suspend fun updateSnippet(id: Long, snippet: String) {
@@ -327,6 +332,17 @@ class SyncRepositoryTest {
         assertEquals(listOf(listOf(2L, 1000L)), provider.flagCalls)
         assertTrue(messages.rows.first { it.uid == 2L }.isRead)
         assertTrue(messages.rows.first { it.uid == 1000L }.isStarred)
+    }
+
+    @Test
+    fun reconciliationRunsInBoundedUidBatches() = runTest {
+        val id = addInbox()
+        provider.onFetch = { MailResult.Success(FolderSnapshot(5, 251, (1L..250L).map(::h))) }
+
+        assertNull(repo.syncFolder(id))
+
+        assertEquals(listOf(200, 50), provider.flagCalls.map { it.size })
+        assertEquals((1L..250L).toList(), provider.flagCalls.flatten())
     }
 
     @Test
