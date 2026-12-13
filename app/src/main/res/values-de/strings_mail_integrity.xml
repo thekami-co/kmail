@@ -2,4 +2,8 @@
     <string name="mail_content_incomplete">Einige Inhalte oder Anhänge der Originalnachricht konnten nicht geladen werden.</string>
     <string name="mail_delivery_uncertain">Der Versand konnte nicht bestätigt werden. Prüfe vor einem erneuten Versuch den Ordner „Gesendet“. Die Nachricht könnte sonst doppelt versendet werden.</string>
     <string name="mail_copy_code">Code kopieren</string>
+    <string name="mail_copy_code_value">Code kopieren: %1$s</string>
+    <string name="mail_code_copied">Kopiert</string>
+    <string name="mail_verification_code">Bestätigungscode</string>
+    <string name="mail_verification_found">In dieser E-Mail gefunden</string>
 </resources>

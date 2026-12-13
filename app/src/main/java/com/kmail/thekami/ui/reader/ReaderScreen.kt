@@ -3,7 +3,7 @@ package com.kmail.thekami.ui.reader
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import com.kmail.thekami.ui.components.LinkOpener
-import com.kmail.thekami.ui.components.VerificationCodeChip
+import com.kmail.thekami.ui.components.VerificationCodeCard
 import com.kmail.thekami.ui.components.AppIcons
 import android.content.Intent
 import android.net.Uri
@@ -290,6 +290,12 @@ private fun ReaderPageContent(
                             modifier = Modifier.weight(1f).padding(top = 10.dp),
                         )
                         StarButton(starred = state.starred, onClick = page::toggleStar)
+                    }
+                    state.bodies[state.openedId]?.verificationCode?.let { code ->
+                        VerificationCodeCard(
+                            code,
+                            Modifier.padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 6.dp),
+                        )
                     }
                     state.openedFolder?.let { folder ->
                         Row(
@@ -651,12 +657,6 @@ private fun ThreadEntry(
                         )
                     }
                 }
-                if (body != null) {
-                    VerificationCodeChip(
-                        body.message.subject, body.verificationText, item.receivedAtMillis,
-                        Modifier.padding(horizontal = 16.dp),
-                    )
-                }
                 if (message?.incompleteContent == true) {
                     Text(
                         stringResource(R.string.mail_content_incomplete),
@@ -852,12 +852,13 @@ private fun EmailWebView(
                 settings.allowContentAccess = false
                 settings.domStorageEnabled = false
                 settings.safeBrowsingEnabled = true
-                settings.setSupportZoom(false)
-                settings.builtInZoomControls = false
+                // Overview mode plus wide viewport scales a desktop-wide layout down to the
+                // screen instead of cropping it, while still allowing pinch zoom.
+                settings.setSupportZoom(true)
+                settings.builtInZoomControls = true
+                settings.displayZoomControls = false
                 settings.useWideViewPort = true
-                // The sanitized document supplies a mobile viewport. Overview mode can replace
-                // that CSS viewport with a desktop-width layout and then scale it unpredictably.
-                settings.loadWithOverviewMode = false
+                settings.loadWithOverviewMode = true
                 settings.textZoom = 100
                 isNestedScrollingEnabled = true
                 overScrollMode = View.OVER_SCROLL_NEVER

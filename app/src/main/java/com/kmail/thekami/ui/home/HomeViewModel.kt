@@ -59,6 +59,8 @@ data class MessageItem(
     val accountId: String = "",
     val accountColor: Int = 0,
     val senderKey: String = "",
+    /** Detected on this device from the stored body; null when absent or unclear. */
+    val verificationCode: String? = null,
 )
 
 data class SidebarAccount(val account: Account, val folders: List<FolderEntity>)
@@ -438,5 +440,6 @@ class HomeViewModel @Inject constructor(
         accountId = accountId,
         accountColor = color,
         senderKey = fromAddress,
+        verificationCode = verificationCode,
     )
 }

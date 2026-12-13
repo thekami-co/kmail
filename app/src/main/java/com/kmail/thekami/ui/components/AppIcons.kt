@@ -101,6 +101,13 @@ object AppIcons {
         }
     }
 
+    val Copy: ImageVector by lazy {
+        hugeIcon("Copy") {
+            line("M8 8V5.5C8 4.67157 8.67157 4 9.5 4H18.5C19.3284 4 20 4.67157 20 5.5V14.5C20 15.3284 19.3284 16 18.5 16H16")
+            line("M4 9.5C4 8.67157 4.67157 8 5.5 8H14.5C15.3284 8 16 8.67157 16 9.5V18.5C16 19.3284 15.3284 20 14.5 20H5.5C4.67157 20 4 19.3284 4 18.5V9.5Z")
+        }
+    }
+
     val Search: ImageVector by lazy {
         hugeIcon("Search") {
             line("M17 17L21 21")

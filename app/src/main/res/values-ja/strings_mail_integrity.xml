@@ -2,4 +2,8 @@
     <string name="mail_content_incomplete">元のメールの一部の内容または添付ファイルを読み込めませんでした。</string>
     <string name="mail_delivery_uncertain">送信を確認できませんでした。再試行する前に送信済みフォルダを確認してください。同じメールが二重に送信されることがあります。</string>
     <string name="mail_copy_code">コードをコピー</string>
+    <string name="mail_copy_code_value">コードをコピー: %1$s</string>
+    <string name="mail_code_copied">コピーしました</string>
+    <string name="mail_verification_code">確認コード</string>
+    <string name="mail_verification_found">このメールで検出</string>
 </resources>

@@ -205,6 +205,17 @@ class HtmlSanitizerTest {
     }
 
     @Test
+    fun wideMailIsShrunkToTheScreenInsteadOfCropped() {
+        val html = clean(
+            "<div style=\"width:600px\">Wide layout</div>" +
+                "<img src=\"https://example.com/a.png\" width=900>",
+        ).html
+        assertTrue(html.contains("max-width:100%!important"))
+        assertTrue(html.contains("overflow-x:hidden"))
+        assertTrue(html.contains("img,video{max-width:100%!important;height:auto!important}"))
+    }
+
+    @Test
     fun sanitizedEmailDeclaresADeviceWidthViewport() {
         val html = clean("<p>Viewport</p>").html
         assertTrue(html.contains("name=\"viewport\""))

@@ -303,6 +303,9 @@ private fun MessageRow(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(top = 2.dp),
             )
+            item.verificationCode?.let { code ->
+                VerificationCodeChip(code, Modifier.padding(top = 4.dp))
+            }
             // A short preview, and the star on the right of it so nothing ever overlaps.
             Row(verticalAlignment = Alignment.Top) {
                 Box(Modifier.weight(1f).padding(top = 2.dp)) {
@@ -348,7 +351,6 @@ private fun MessageRow(
                     }
                 }
             }
-            VerificationCodeChip(item.subject, item.snippet, item.receivedAtMillis)
         }
     }
 }

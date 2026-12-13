@@ -2,4 +2,8 @@
     <string name="mail_content_incomplete">원본 메일의 일부 내용 또는 첨부파일을 불러올 수 없습니다.</string>
     <string name="mail_delivery_uncertain">메일 전송 여부를 확인할 수 없습니다. 다시 시도하기 전에 보낸편지함을 확인하세요. 같은 메일이 두 번 전송될 수 있습니다.</string>
     <string name="mail_copy_code">코드 복사</string>
+    <string name="mail_copy_code_value">코드 복사: %1$s</string>
+    <string name="mail_code_copied">복사됨</string>
+    <string name="mail_verification_code">인증 코드</string>
+    <string name="mail_verification_found">이 이메일에서 찾음</string>
 </resources>

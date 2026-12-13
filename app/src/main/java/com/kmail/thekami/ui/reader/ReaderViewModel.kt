@@ -23,6 +23,7 @@ import com.kmail.thekami.domain.model.RemoteFolder
 import com.kmail.thekami.mail.HtmlSanitizer
 import com.kmail.thekami.mail.MimeParser
 import com.kmail.thekami.mail.ParsedMessage
+import com.kmail.thekami.mail.VerificationCode
 import com.kmail.thekami.ui.theme.AppearanceStore
 import com.kmail.thekami.ui.theme.ThemeMode
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -46,7 +47,8 @@ data class LoadedBody(
     val html: String,
     val blockedRemote: Int,
     val allowRemote: Boolean,
-    val verificationText: String,
+    /** A one-time code found across the full body, or null when the body is unclear. */
+    val verificationCode: String?,
 )
 
 data class ReaderUiState(
@@ -297,12 +299,14 @@ internal class ReaderPage(
 
     private suspend fun renderBody(id: Long, message: ParsedMessage, allowRemote: Boolean) {
         val dark = darkView
-        val (sanitized, verificationText) = withContext(Dispatchers.Default) {
-            HtmlSanitizer.render(message, allowRemote, dark) to (message.textBody?.take(1600) ?: message.previewText())
+        val (sanitized, code) = withContext(Dispatchers.Default) {
+            HtmlSanitizer.render(message, allowRemote, dark) to VerificationCode.find(message)
         }
+        // Keep the inbox chip consistent for a message opened before any background scan.
+        if (code != null) messageDao.setVerificationCode(id, code)
         _state.update {
             it.copy(
-                bodies = it.bodies + (id to LoadedBody(message, sanitized.html, sanitized.blockedRemoteCount, allowRemote, verificationText)),
+                bodies = it.bodies + (id to LoadedBody(message, sanitized.html, sanitized.blockedRemoteCount, allowRemote, code)),
                 loadingBodies = it.loadingBodies - id,
                 failedBodies = it.failedBodies - id,
                 darkView = dark,

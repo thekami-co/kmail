@@ -161,7 +161,7 @@ object HtmlSanitizer {
         )
         // This comes after sender CSS so only the explicitly marked, fixed-width mobile fallbacks
         // win on narrow screens. Ordinary tables and the desktop layout are left untouched.
-        doc.body().appendElement("style").text(mobileLayoutCss())
+        doc.body().appendElement("style").text(mobileLayoutCss() + fitCss())
         return SanitizedHtml(doc.outerHtml(), blocked)
     }
 
@@ -185,6 +185,14 @@ object HtmlSanitizer {
             .find(element.attr("style"))
             ?.groupValues?.getOrNull(1)?.toIntOrNull()
     }
+
+    /** Never crop a wide layout: shrink media and tables to the viewport instead. */
+    private fun fitCss() =
+        "html,body{max-width:100%!important;overflow-x:hidden}" +
+            "div,section,article,main,header,footer,center,table,tbody,thead,tr,td,th,pre,blockquote" +
+            "{max-width:100%!important}" +
+            "img,video{max-width:100%!important;height:auto!important}" +
+            "td,th,div,p{overflow-wrap:anywhere;word-break:break-word}"
 
     private fun mobileLayoutCss() =
         "@media screen and (max-width:600px){" +

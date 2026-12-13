@@ -2,4 +2,8 @@
     <string name="mail_content_incomplete">Some original content or attachments could not be loaded.</string>
     <string name="mail_delivery_uncertain">Delivery could not be confirmed. Check Sent before trying again. Retrying could send a duplicate.</string>
     <string name="mail_copy_code">Copy code</string>
+    <string name="mail_copy_code_value">Copy code: %1$s</string>
+    <string name="mail_code_copied">Copied</string>
+    <string name="mail_verification_code">Verification code</string>
+    <string name="mail_verification_found">Found in this email</string>
 </resources>
