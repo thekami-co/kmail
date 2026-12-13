@@ -104,6 +104,7 @@
     <string name="reader_to_more">প্রাপক: %1$s +%2$d</string>
     <string name="reader_link_title">এই লিঙ্কটি খুলবেন?</string>
     <string name="reader_link_open">খুলুন</string>
+    <string name="reader_link_failed">এই লিংকটি খোলার মতো কোনো অ্যাপ নেই।</string>
     <string name="reader_link_cancel">বাতিল</string>
     <string name="reader_saved">সংরক্ষিত হয়েছে</string>
     <string name="reader_save_failed">ফাইলটি সংরক্ষণ করা যায়নি</string>
@@ -262,6 +263,8 @@
     <string name="home_archived">%1$d টি আর্কাইভ করা হয়েছে</string>
     <string name="home_deleted">%1$d টি মুছে ফেলা হয়েছে</string>
     <string name="home_undo">পূর্বাবস্থায় ফেরান</string>
+    <string name="home_initial_error_title">এই মেইলবক্স রিফ্রেশ করা যায়নি</string>
+    <string name="home_initial_error_text">সংযোগ পরীক্ষা করে আবার চেষ্টা করুন। এই ডিভাইসে সংরক্ষিত মেইল অক্ষত আছে।</string>
     <string name="empty_caught_up_title">আপনি সব দেখে ফেলেছেন</string>
     <string name="empty_caught_up_text">নতুন মেইল এখানে দেখা যাবে।</string>
     <string name="empty_nomatch_title">কোনো মিলে যাওয়া মেসেজ নেই</string>

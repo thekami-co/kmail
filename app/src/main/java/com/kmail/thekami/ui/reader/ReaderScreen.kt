@@ -4,7 +4,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import com.kmail.thekami.ui.components.LinkOpener
 import com.kmail.thekami.ui.components.AppIcons
-import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import android.text.format.DateFormat
@@ -388,10 +387,8 @@ fun ReaderScreen(
                 TextButton(
                     onClick = {
                         pendingLink = null
-                        try {
-                            LinkOpener.open(context, url)
-                        } catch (e: ActivityNotFoundException) {
-                            // no app can open this link
+                        if (!LinkOpener.open(context, url)) {
+                            Toast.makeText(context, R.string.reader_link_failed, Toast.LENGTH_SHORT).show()
                         }
                     },
                 ) { Text(stringResource(R.string.reader_link_open)) }

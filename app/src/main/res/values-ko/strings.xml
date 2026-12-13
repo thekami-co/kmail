@@ -104,6 +104,7 @@
     <string name="reader_to_more">받는사람: %1$s +%2$d</string>
     <string name="reader_link_title">이 링크를 여시겠습니까?</string>
     <string name="reader_link_open">열기</string>
+    <string name="reader_link_failed">이 링크를 열 수 있는 앱이 없습니다.</string>
     <string name="reader_link_cancel">취소</string>
     <string name="reader_saved">저장됨</string>
     <string name="reader_save_failed">파일을 저장할 수 없습니다</string>
@@ -262,6 +263,8 @@
     <string name="home_archived">%1$d개 보관됨</string>
     <string name="home_deleted">%1$d개 삭제됨</string>
     <string name="home_undo">실행 취소</string>
+    <string name="home_initial_error_title">메일함을 새로고침하지 못했습니다</string>
+    <string name="home_initial_error_text">연결을 확인한 후 다시 시도하세요. 이 기기에 저장된 메일은 그대로 유지됩니다.</string>
     <string name="empty_caught_up_title">모두 확인했습니다</string>
     <string name="empty_caught_up_text">새 메일이 여기에 표시됩니다.</string>
     <string name="empty_nomatch_title">일치하는 메시지가 없습니다</string>

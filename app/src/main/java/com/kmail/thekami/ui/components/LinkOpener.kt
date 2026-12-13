@@ -9,15 +9,25 @@ import androidx.browser.customtabs.CustomTabsIntent
 import com.kmail.thekami.data.prefs.LinkMode
 import com.kmail.thekami.data.prefs.LinkPrefs
 
-/** Opens a link the way the user chose in Settings. Never throws. */
+/** Opens a link the way the user chose in Settings. Never throws. Returns false if nothing handled it. */
 object LinkOpener {
-    fun open(context: Context, url: String) {
-        val uri = runCatching { Uri.parse(url.trim()) }.getOrNull() ?: return
-        val scheme = uri.scheme?.lowercase() ?: return
-        if (scheme == "javascript" || scheme == "intent") return
+    private val SCHEME = Regex("^([A-Za-z][A-Za-z0-9+.-]*):")
+    private val BLOCKED_SCHEMES = setOf("javascript", "intent")
+
+    fun open(context: Context, url: String): Boolean {
+        val target = normalizedLink(url) ?: return false
+        val uri = runCatching { Uri.parse(target) }.getOrNull() ?: return false
+        val scheme = uri.scheme?.lowercase() ?: return false
         val web = scheme == "http" || scheme == "https"
-        if (web && LinkPrefs.get(context).mode.value == LinkMode.IN_APP && openInApp(context, uri)) return
-        openExternal(context, uri)
+        if (web && LinkPrefs.get(context).mode.value == LinkMode.IN_APP && openInApp(context, uri)) return true
+        return openExternal(context, uri)
+    }
+
+    /** Returns a trimmed link with an allowed explicit scheme, or null for unsafe/malformed input. */
+    internal fun normalizedLink(url: String): String? {
+        val trimmed = url.trim()
+        val scheme = SCHEME.find(trimmed)?.groupValues?.get(1)?.lowercase() ?: return null
+        return trimmed.takeIf { scheme !in BLOCKED_SCHEMES }
     }
 
     private fun openInApp(context: Context, uri: Uri): Boolean = try {
@@ -34,15 +44,16 @@ object LinkOpener {
         false
     }
 
-    private fun openExternal(context: Context, uri: Uri) {
+    private fun openExternal(context: Context, uri: Uri): Boolean {
         val intent = Intent(Intent.ACTION_VIEW, uri).addCategory(Intent.CATEGORY_BROWSABLE)
         if (context !is Activity) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        try {
+        return try {
             context.startActivity(intent)
+            true
         } catch (e: ActivityNotFoundException) {
-            // no app can open this link
+            false
         } catch (e: SecurityException) {
-            // blocked by the system
+            false
         }
     }
 }

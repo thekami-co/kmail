@@ -46,6 +46,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -103,7 +104,7 @@ import com.kmail.thekami.ui.setup.messageRes
 import kotlinx.coroutines.launch
 
 /** What the list area is showing. Changes between these cross-fade. */
-private enum class ListKind { Loading, Empty, Messages }
+private enum class ListKind { Loading, Empty, Failed, Messages }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
@@ -183,6 +184,7 @@ fun HomeScreen(
     val mailboxName = mailboxName(state)
     val listKind = when {
         state.messages.isEmpty() && state.refreshing -> ListKind.Loading
+        state.messages.isEmpty() && state.error != null -> ListKind.Failed
         state.messages.isEmpty() -> ListKind.Empty
         else -> ListKind.Messages
     }
@@ -283,6 +285,7 @@ fun HomeScreen(
                     Crossfade(targetState = listKind, animationSpec = tween(220), label = "list-kind") { kind ->
                         when (kind) {
                             ListKind.Loading -> SkeletonList()
+                            ListKind.Failed -> FailedMailbox(onRetry = { vm.refresh(manual = true) })
                             ListKind.Empty -> EmptyMailbox(state)
                             ListKind.Messages -> {
                                 val entries = remember(state.messages, state.options.sort) {
@@ -493,6 +496,42 @@ private fun BucketHeader(bucket: DateBucket, modifier: Modifier = Modifier) {
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = modifier.padding(start = 24.dp, top = 20.dp, bottom = 6.dp),
     )
+}
+
+@Composable
+private fun FailedMailbox(onRetry: () -> Unit) {
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(32.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(
+            Modifier.size(96.dp).clip(CircleShape).background(MaterialTheme.colorScheme.errorContainer),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                AppIcons.Sync,
+                contentDescription = null,
+                modifier = Modifier.size(44.dp),
+                tint = MaterialTheme.colorScheme.onErrorContainer,
+            )
+        }
+        Spacer(Modifier.height(24.dp))
+        Text(
+            stringResource(R.string.home_initial_error_title),
+            style = MaterialTheme.typography.titleLarge,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(6.dp))
+        Text(
+            stringResource(R.string.home_initial_error_text),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(20.dp))
+        Button(onClick = onRetry) { Text(stringResource(R.string.connecting_retry)) }
+    }
 }
 
 @Composable

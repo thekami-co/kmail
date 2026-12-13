@@ -104,6 +104,7 @@
     <string name="reader_to_more">An %1$s +%2$d</string>
     <string name="reader_link_title">Diesen Link öffnen?</string>
     <string name="reader_link_open">Öffnen</string>
+    <string name="reader_link_failed">Keine App kann diesen Link öffnen.</string>
     <string name="reader_link_cancel">Abbrechen</string>
     <string name="reader_saved">Gespeichert</string>
     <string name="reader_save_failed">Datei konnte nicht gespeichert werden</string>
@@ -262,6 +263,8 @@
     <string name="home_archived">%1$d archiviert</string>
     <string name="home_deleted">%1$d gelöscht</string>
     <string name="home_undo">Rückgängig</string>
+    <string name="home_initial_error_title">Postfach konnte nicht aktualisiert werden</string>
+    <string name="home_initial_error_text">Prüfen Sie die Verbindung und versuchen Sie es erneut. Bereits gespeicherte E-Mails bleiben erhalten.</string>
     <string name="empty_caught_up_title">Alles erledigt</string>
     <string name="empty_caught_up_text">Neue E-Mails erscheinen hier.</string>
     <string name="empty_nomatch_title">Keine passenden Nachrichten</string>
