@@ -306,7 +306,10 @@ class ComposeViewModel @Inject constructor(
     // ---- editing ----
 
     private fun edit(transform: (ComposeUiState) -> ComposeUiState) {
-        _state.update { transform(it).copy(dirty = true, error = null) }
+        _state.update {
+            if (it.sending || it.savingDraft || it.closeRequested || it.sent) it
+            else transform(it).copy(dirty = true, error = null)
+        }
     }
 
     /** Switching the From address also switches the signature shown under the text. */
@@ -335,6 +338,7 @@ class ComposeViewModel @Inject constructor(
             val source = messageDao.getById(sourceId) ?: return@launch
             val own = current.accounts.firstOrNull { it.id == current.fromId }?.emailAddress.orEmpty()
             val parsed = loadParsed(source) ?: return@launch
+            if (_state.value.let { it.sending || it.savingDraft || it.closeRequested || it.sent }) return@launch
             val draft = if (newMode == "forward") {
                 ReplyBuilder.forward(parsed, forwardHeader(parsed))
             } else {
@@ -535,7 +539,7 @@ class ComposeViewModel @Inject constructor(
 
     private fun deliver(scheduleAt: Long?) {
         val s = _state.value
-        if (s.sending || s.loading) return
+        if (s.sending || s.loading || s.savingDraft || s.closeRequested) return
         val to = Recipients.parse(s.to)
         val cc = Recipients.parse(s.cc)
         val bcc = Recipients.parse(s.bcc)

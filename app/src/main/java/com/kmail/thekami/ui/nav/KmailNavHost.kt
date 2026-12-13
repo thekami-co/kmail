@@ -238,11 +238,6 @@ fun KmailNavHost(
             val shareActivity = LocalContext.current as? android.app.Activity
             // Only a composer that was opened by another app goes back to that app when it closes.
             val fromShare = remember { entry.arguments?.getString("mode") == "share" && shareVm.fromShare() }
-            BackHandler(enabled = fromShare) {
-                shareVm.clearFromShare()
-                navController.popBackStack()
-                shareActivity?.finish()
-            }
             ComposeScreen(onClose = {
                 navController.popBackStack()
                 if (fromShare) {

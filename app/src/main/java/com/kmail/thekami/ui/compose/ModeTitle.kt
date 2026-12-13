@@ -20,13 +20,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.kmail.thekami.R
 import com.kmail.thekami.ui.components.AppIcons
 
 /** The title of the composer. For a reply or forward it is a button that switches between Reply, Reply all and Forward. */
 @Composable
-internal fun ModeTitle(mode: String, onSwitch: (String) -> Unit) {
+internal fun ModeTitle(mode: String, enabled: Boolean, onSwitch: (String) -> Unit) {
     val titleRes = when (mode) {
         "reply" -> R.string.compose_reply
         "replyall" -> R.string.compose_mode_reply_all
@@ -36,21 +37,22 @@ internal fun ModeTitle(mode: String, onSwitch: (String) -> Unit) {
     }
     val switchable = mode == "reply" || mode == "replyall" || mode == "forward"
     if (!switchable) {
-        Text(stringResource(titleRes))
+        Text(stringResource(titleRes), maxLines = 1, overflow = TextOverflow.Ellipsis)
         return
     }
     var open by remember { mutableStateOf(false) }
     val scheme = MaterialTheme.colorScheme
     Box {
         Row(
-            Modifier.clip(RoundedCornerShape(12.dp)).clickable { open = true }.padding(horizontal = 8.dp, vertical = 6.dp),
+            Modifier.clip(RoundedCornerShape(12.dp)).clickable(enabled = enabled) { open = true }
+                .padding(horizontal = 8.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(stringResource(titleRes))
+            Text(stringResource(titleRes), modifier = Modifier.weight(1f, fill = false), maxLines = 1, overflow = TextOverflow.Ellipsis)
             Icon(AppIcons.ChevronDown, contentDescription = null, modifier = Modifier.padding(start = 4.dp).size(20.dp))
         }
         DropdownMenu(
-            expanded = open,
+            expanded = open && enabled,
             onDismissRequest = { open = false },
             shape = RoundedCornerShape(20.dp),
             containerColor = scheme.surfaceContainerHigh,

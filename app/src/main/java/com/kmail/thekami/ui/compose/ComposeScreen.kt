@@ -33,6 +33,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -61,7 +62,6 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -159,14 +159,13 @@ fun ComposeScreen(
     // While the message is on its way nothing can be typed, so nothing typed can be lost.
     val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
     LaunchedEffect(state.sending) { if (state.sending) focusManager.clearFocus() }
-    DisposableEffect(Unit) { onDispose { vm.leave() } }
-    val canSend = !state.sending && !state.loading
+    val canSend = !state.sending && !state.loading && !state.savingDraft
 
     Scaffold(
         modifier = modifier,
         topBar = {
             TopAppBar(
-                title = { ModeTitle(state.mode, vm::switchMode) },
+                title = { ModeTitle(state.mode, canSend, vm::switchMode) },
                 navigationIcon = {
                     IconButton(onClick = leave, enabled = !state.sending) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.settings_navigate_up))
@@ -175,12 +174,9 @@ fun ComposeScreen(
                 actions = {
                     IconButton(
                         onClick = { attachLauncher.launch(arrayOf("*/*")) },
-                        enabled = !state.sending && !state.loading,
+                        enabled = canSend,
                     ) {
                         Icon(AppIcons.Attachment, contentDescription = stringResource(R.string.compose_attach))
-                    }
-                    IconButton(onClick = { showSchedule = true }, enabled = canSend) {
-                        Icon(AppIcons.Schedule, contentDescription = stringResource(R.string.compose_schedule))
                     }
                     IconButton(onClick = vm::send, enabled = canSend) {
                         Icon(
@@ -194,10 +190,15 @@ fun ComposeScreen(
                         )
                     }
                     Box {
-                        IconButton(onClick = { moreMenu = true }, enabled = !state.sending && !state.loading) {
+                        IconButton(onClick = { moreMenu = true }, enabled = canSend) {
                             Icon(AppIcons.More, contentDescription = stringResource(R.string.home_more_options))
                         }
                         DropdownMenu(expanded = moreMenu, onDismissRequest = { moreMenu = false }) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.compose_schedule)) },
+                                leadingIcon = { Icon(AppIcons.Schedule, contentDescription = null) },
+                                onClick = { moreMenu = false; showSchedule = true },
+                            )
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.compose_discard_confirm)) },
                                 onClick = {
@@ -214,6 +215,7 @@ fun ComposeScreen(
         Column(
             Modifier
                 .padding(padding)
+                .consumeWindowInsets(padding)
                 .imePadding()
                 .fillMaxSize()
                 .graphicsLayer { this.alpha = appear }

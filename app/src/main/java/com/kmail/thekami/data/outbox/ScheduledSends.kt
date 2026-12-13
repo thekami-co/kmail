@@ -34,10 +34,14 @@ import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import java.io.File
+import java.io.FileOutputStream
 import java.util.UUID
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -54,26 +58,38 @@ class ScheduledSends @Inject constructor(
     private val prefs = context.getSharedPreferences("kmail_scheduled", Context.MODE_PRIVATE)
     private val dir get() = File(context.filesDir, "scheduled").also { it.mkdirs() }
 
-    fun schedule(accountId: String, from: String, recipients: List<String>, raw: ByteArray, atMillis: Long): String? {
+    suspend fun schedule(
+        accountId: String,
+        from: String,
+        recipients: List<String>,
+        raw: ByteArray,
+        atMillis: Long,
+    ): String? = withContext(Dispatchers.IO + NonCancellable) {
         val id = UUID.randomUUID().toString().replace("-", "")
-        return try {
-            File(dir, "$id.eml").writeBytes(raw)
+        try {
+            FileOutputStream(File(dir, "$id.eml")).use {
+                it.write(raw)
+                it.fd.sync()
+            }
             val json = JSONObject()
                 .put("account", accountId)
                 .put("from", from)
                 .put("to", JSONArray(recipients))
                 .put("at", atMillis)
-            prefs.edit().putString(id, json.toString()).apply()
+            check(prefs.edit().putString(id, json.toString()).commit())
             val request = OneTimeWorkRequestBuilder<ScheduledSendWorker>()
                 .setInitialDelay((atMillis - System.currentTimeMillis()).coerceAtLeast(0L), TimeUnit.MILLISECONDS)
                 .setInputData(workDataOf("id" to id))
                 .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
                 .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 1, TimeUnit.MINUTES)
                 .build()
-            WorkManager.getInstance(context).enqueueUniqueWork("scheduled-$id", ExistingWorkPolicy.REPLACE, request)
+            // Enqueue is asynchronous. Do not let the composer delete the draft before it succeeds.
+            WorkManager.getInstance(context)
+                .enqueueUniqueWork("scheduled-$id", ExistingWorkPolicy.KEEP, request)
+                .result.get()
             id
-        } catch (e: Exception) {
-            remove(id)
+        } catch (_: Exception) {
+            runCatching { remove(id) }
             null
         }
     }
