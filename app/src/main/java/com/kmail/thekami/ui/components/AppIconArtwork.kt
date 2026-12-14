@@ -9,7 +9,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.core.graphics.drawable.toBitmap
 import com.kmail.thekami.data.prefs.AppIcon
 
-/** Render the actual adaptive drawable, including the device's launcher mask. */
+/** Render the actual adaptive drawable so the system applies its central 72dp crop and icon mask. */
 @Composable
 internal fun AppIconArtwork(icon: AppIcon, modifier: Modifier = Modifier) {
     val context = LocalContext.current

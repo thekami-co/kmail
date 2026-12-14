@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Complete scene, centered at 45dp square inside the 66dp safe circle. -->
+    <!-- The central 72dp is the original scene; the outer 18dp on each side mirrors the edges. -->
     <background android:drawable="@drawable/kmail_scene_midnight" />
     <foreground android:drawable="@android:color/transparent" />
     <monochrome android:drawable="@drawable/kmail_envelope_themed" />
