@@ -5,6 +5,7 @@ import android.app.LocaleManager
 import android.os.Build
 import android.os.LocaleList
 import com.kmail.thekami.data.db.KmailDatabase
+import com.kmail.thekami.data.diagnostics.AppDiagnostics
 import com.kmail.thekami.data.drafts.DraftStore
 import com.kmail.thekami.data.repo.BodyStore
 import com.kmail.thekami.sync.SyncScheduler
@@ -22,6 +23,7 @@ class KmailApp : Application() {
     @Inject lateinit var draftStore: DraftStore
 
     override fun onCreate() {
+        AppDiagnostics.start(this)
         super.onCreate()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             val localeManager = getSystemService(LocaleManager::class.java)

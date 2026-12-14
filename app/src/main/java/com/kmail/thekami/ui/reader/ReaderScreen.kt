@@ -117,6 +117,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.zIndex
 import com.kmail.thekami.R
+import com.kmail.thekami.data.diagnostics.AppDiagnostics
 import com.kmail.thekami.domain.mail.MailError
 import com.kmail.thekami.mail.Mailbox
 import com.kmail.thekami.mail.ParsedAttachment
@@ -879,6 +880,7 @@ private fun EmailWebView(
                 isHorizontalScrollBarEnabled = false
                 webViewClient = object : WebViewClient() {
                     override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+                        AppDiagnostics.rendererGone(detail.didCrash())
                         // A dead renderer cannot be reused. Returning false terminates the whole app.
                         // Remove this AndroidView via recomposition, and recreate it only on retry.
                         rendererGone = true

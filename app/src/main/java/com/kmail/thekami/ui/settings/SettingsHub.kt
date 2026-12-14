@@ -63,6 +63,7 @@ fun SettingsHub(
     onSync: () -> Unit,
     onPrivacy: () -> Unit,
     onAbout: () -> Unit,
+    onAdvanced: () -> Unit,
 ) {
     Column(Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
         Spacer(Modifier.height(8.dp))
@@ -104,7 +105,10 @@ fun SettingsHub(
         SupportSection()
         SettingsGroup(
             title = stringResource(R.string.settings_group_about),
-            entries = listOf(SettingsEntry(AppIcons.Info, stringResource(R.string.settings_about), onClick = onAbout)),
+            entries = listOf(
+                SettingsEntry(AppIcons.Info, stringResource(R.string.settings_about), onClick = onAbout),
+                SettingsEntry(AppIcons.Settings, stringResource(R.string.settings_advanced), onClick = onAdvanced),
+            ),
         )
         HubFooter(versionName)
     }

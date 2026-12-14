@@ -1,6 +1,7 @@
 package com.kmail.thekami.mail
 
 import com.kmail.thekami.domain.mail.MailError
+import com.kmail.thekami.data.diagnostics.AppDiagnostics
 import jakarta.mail.AuthenticationFailedException
 import jakarta.mail.MessagingException
 import java.io.IOException
@@ -14,7 +15,7 @@ import javax.net.ssl.SSLException
 internal fun Throwable.toMailError(): MailError {
     val detail = javaClass.simpleName
     val chain = generateSequence(this) { it.cause }.take(8).toList()
-    return when {
+    val error = when {
         chain.any { it is AuthenticationFailedException } -> MailError.Authentication(detail)
         chain.any { it is SSLException } -> MailError.Tls(detail)
         chain.any { it is SocketTimeoutException } -> MailError.Timeout(detail)
@@ -22,4 +23,6 @@ internal fun Throwable.toMailError(): MailError {
         chain.any { it is MessagingException } -> MailError.Protocol(detail)
         else -> MailError.Unknown(detail)
     }
+    AppDiagnostics.mailFailed(error)
+    return error
 }

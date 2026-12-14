@@ -81,7 +81,7 @@ import com.kmail.thekami.ui.theme.AccentPalette
 import com.kmail.thekami.ui.theme.rememberReducedMotion
 import kotlinx.coroutines.launch
 
-private enum class SettingsPage { Hub, Accounts, Signature, Appearance, AppIcon, Language, Sync, Privacy, Inbox, Links, Senders, About }
+private enum class SettingsPage { Hub, Accounts, Signature, Appearance, AppIcon, Language, Sync, Privacy, Inbox, Links, Senders, About, Advanced, Logs }
 
 private sealed interface SettingsDialog {
     data object SetPin : SettingsDialog
@@ -116,6 +116,8 @@ fun SettingsScreen(
     var dialog by remember { mutableStateOf<SettingsDialog?>(null) }
     var dialogError by remember { mutableStateOf<String?>(null) }
     var pageName by rememberSaveable { mutableStateOf(SettingsPage.Hub.name) }
+    val developerPrefs = remember(context) { context.getSharedPreferences("developer_mode", android.content.Context.MODE_PRIVATE) }
+    var developerMode by remember(developerPrefs) { mutableStateOf(developerPrefs.getBoolean("enabled", false)) }
     var detailId by rememberSaveable { mutableStateOf<String?>(null) }
     var searching by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
@@ -130,9 +132,14 @@ fun SettingsScreen(
         if (detailId != null && accounts?.none { it.id == detailId } == true) detailId = null
     }
 
+    LaunchedEffect(page, developerMode) {
+        if (page == SettingsPage.Logs && !developerMode) pageName = SettingsPage.Advanced.name
+    }
+
     fun goBack() {
         when {
             detailId != null -> detailId = null
+            page == SettingsPage.Logs -> pageName = SettingsPage.Advanced.name
             page != SettingsPage.Hub -> pageName = SettingsPage.Hub.name
             else -> onBack()
         }
@@ -169,6 +176,8 @@ fun SettingsScreen(
                 SettingsPage.Links -> R.string.settings_links
                 SettingsPage.Senders -> R.string.settings_images
                 SettingsPage.About -> R.string.settings_about
+                SettingsPage.Advanced -> R.string.settings_advanced
+                SettingsPage.Logs -> R.string.settings_logs
             },
         )
     }
@@ -227,6 +236,10 @@ fun SettingsScreen(
             modifier = Modifier.padding(padding).consumeWindowInsets(padding).fillMaxSize(),
             label = "settings-page",
         ) { key ->
+            if (key == SettingsPage.Logs.name) {
+                if (developerMode) DiagnosticLogsPage()
+                return@AnimatedContent
+            }
             val scroll = if (key == SettingsPage.Hub.name) hubScroll else rememberScrollState()
             Column(Modifier.fillMaxSize().verticalScroll(scroll)) {
                 when (key) {
@@ -400,6 +413,15 @@ fun SettingsScreen(
 
                     SettingsPage.AppIcon.name -> AppIconPage(selectedIcon, iconPicker::select)
 
+                    SettingsPage.Advanced.name -> AdvancedSettingsPage(
+                        developerMode = developerMode,
+                        onDeveloperMode = {
+                            developerPrefs.edit().putBoolean("enabled", it).apply()
+                            developerMode = it
+                        },
+                        onLogs = { pageName = SettingsPage.Logs.name },
+                    )
+
                     SettingsPage.Links.name -> {
                         LinksPage()
                     }
@@ -439,6 +461,7 @@ fun SettingsScreen(
                         onSync = { pageName = SettingsPage.Sync.name },
                         onPrivacy = { pageName = SettingsPage.Privacy.name },
                         onAbout = { pageName = SettingsPage.About.name },
+                        onAdvanced = { pageName = SettingsPage.Advanced.name },
                         onLinks = { pageName = SettingsPage.Links.name },
                         onSenders = { pageName = SettingsPage.Senders.name },
                     )

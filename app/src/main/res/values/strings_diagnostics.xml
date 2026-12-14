@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_advanced">Advanced</string>
+    <string name="settings_developer_mode">Developer mode</string>
+    <string name="developer_mode_hint">Show local diagnostics. Nothing is uploaded.</string>
+    <string name="settings_logs">Logs</string>
+    <string name="logs_all">All</string>
+    <string name="logs_copy">Copy</string>
+    <string name="logs_share">Share file</string>
+    <string name="logs_clear">Clear</string>
+    <string name="logs_clear_title">Clear all logs?</string>
+    <string name="logs_empty">No logs for this filter.</string>
+    <string name="logs_action_failed">Couldn’t access the logs. Try again.</string>
+</resources>

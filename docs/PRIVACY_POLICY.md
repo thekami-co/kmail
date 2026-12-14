@@ -15,7 +15,7 @@ Kmail is an email client made by TheKami. It connects to the email accounts you 
 
 ## What Kmail does not do
 
-- It does not collect analytics, crash reports or advertising identifiers.
+- It does not upload analytics, crash reports, or advertising identifiers. It keeps limited local diagnostics on your device; sharing is manual.
 - It does not show ads.
 - It does not share data with third parties. It includes no third-party tracking code.
 - It does not upload your contacts.

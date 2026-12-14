@@ -1,5 +1,7 @@
 package com.kmail.thekami.data.repo
 
+import com.kmail.thekami.data.diagnostics.AppDiagnostics
+
 import com.kmail.thekami.data.db.FolderDao
 import com.kmail.thekami.data.db.FolderEntity
 import com.kmail.thekami.data.db.MessageDao
@@ -41,7 +43,7 @@ class SyncRepository @Inject constructor(
         accountLocks.getOrPut(accountId) { Mutex() }.withLock {
             val provider = providers.forAccount(accountId) ?: return@withLock null
             val remote = when (val result = provider.listFolders()) {
-                is MailResult.Failure -> return@withLock result.error
+                is MailResult.Failure -> return@withLock result.error.also(AppDiagnostics::syncFailed)
                 is MailResult.Success -> result.value
             }
             val remoteNames = remote.mapTo(HashSet()) { it.remoteName }
@@ -102,7 +104,7 @@ class SyncRepository @Inject constructor(
                 if (afterUid == null) fetchedNewest = true
 
                 var snapshot = when (val r = provider.fetchHeaders(remote, afterUid, PAGE)) {
-                    is MailResult.Failure -> return@withFolderLock r.error
+                    is MailResult.Failure -> return@withFolderLock r.error.also(AppDiagnostics::syncFailed)
                     is MailResult.Success -> r.value
                 }
                 if (known != null && snapshot.uidValidity != known) {
@@ -110,7 +112,7 @@ class SyncRepository @Inject constructor(
                     messageDao.deleteStaleValidity(folder.id, snapshot.uidValidity)
                     fetchedNewest = true
                     snapshot = when (val r = provider.fetchHeaders(remote, null, PAGE)) {
-                        is MailResult.Failure -> return@withFolderLock r.error
+                        is MailResult.Failure -> return@withFolderLock r.error.also(AppDiagnostics::syncFailed)
                         is MailResult.Success -> r.value
                     }
                 }
@@ -141,7 +143,7 @@ class SyncRepository @Inject constructor(
             val provider = providers.forAccount(folder.accountId) ?: return@withFolderLock OlderResult(null, true)
             val remote = RemoteFolder(folder.remoteName, folder.displayName, folder.role)
             when (val r = provider.fetchOlder(remote, validity, oldest, PAGE)) {
-                is MailResult.Failure -> OlderResult(r.error, false)
+                is MailResult.Failure -> OlderResult(r.error.also(AppDiagnostics::syncFailed), false)
                 is MailResult.Success -> {
                     messageDao.insertIgnoringDuplicates(r.value.map { it.toEntity(folder, validity) })
                     OlderResult(null, r.value.size < PAGE)
@@ -162,7 +164,7 @@ class SyncRepository @Inject constructor(
             val cached = messageDao.listLiveAfter(folderId, uidValidity, afterUid, RECONCILE_BATCH)
             if (cached.isEmpty()) return null
             val flags = when (val r = provider.fetchFlags(remote, uidValidity, cached.map { it.uid })) {
-                is MailResult.Failure -> return r.error
+                is MailResult.Failure -> return r.error.also(AppDiagnostics::syncFailed)
                 is MailResult.Success -> r.value
             }
             val byUid = flags.associateBy { it.uid }

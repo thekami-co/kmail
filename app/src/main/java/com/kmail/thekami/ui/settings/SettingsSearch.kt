@@ -127,6 +127,9 @@ private fun settingsIndex(): List<SettingsHit> {
         item(stringResource(R.string.settings_auto_lock), privacy, AppIcons.Lock, "Privacy")
 
         page(about, AppIcons.Info, "About")
+        val advanced = stringResource(R.string.settings_advanced)
+        page(advanced, AppIcons.Settings, "Advanced")
+        item(stringResource(R.string.settings_developer_mode), advanced, AppIcons.Settings, "Advanced")
         item(stringResource(R.string.settings_privacy_policy), about, AppIcons.Info, "About")
         item(stringResource(R.string.legal_how_to_use), about, AppIcons.Info, "About")
     }
