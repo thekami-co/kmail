@@ -3,5 +3,10 @@
     <string name="settings_app_icon">App icon</string>
     <string name="app_icon_green">Green</string>
     <string name="app_icon_yellow">Yellow</string>
+    <string name="app_icon_midnight">Midnight</string>
+    <string name="app_icon_sky">Sky</string>
+    <string name="app_icon_stars">Stars</string>
+    <string name="app_icon_tree">Tree</string>
+    <string name="app_icon_miniq" translatable="false">Miniq</string>
     <string name="app_icon_change_error">Couldn’t change the app icon. Try again.</string>
 </resources>

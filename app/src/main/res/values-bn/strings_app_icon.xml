@@ -4,4 +4,8 @@
     <string name="app_icon_green">সবুজ</string>
     <string name="app_icon_yellow">হলুদ</string>
     <string name="app_icon_change_error">অ্যাপ আইকন বদলানো যায়নি। আবার চেষ্টা করুন।</string>
+    <string name="app_icon_midnight">মধ্যরাত</string>
+    <string name="app_icon_sky">আকাশ</string>
+    <string name="app_icon_stars">তারা</string>
+    <string name="app_icon_tree">গাছ</string>
 </resources>

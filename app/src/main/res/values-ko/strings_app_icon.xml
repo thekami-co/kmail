@@ -4,4 +4,8 @@
     <string name="app_icon_green">초록색</string>
     <string name="app_icon_yellow">노란색</string>
     <string name="app_icon_change_error">앱 아이콘을 변경하지 못했습니다. 다시 시도해 주세요.</string>
+    <string name="app_icon_midnight">한밤중</string>
+    <string name="app_icon_sky">하늘</string>
+    <string name="app_icon_stars">별</string>
+    <string name="app_icon_tree">나무</string>
 </resources>

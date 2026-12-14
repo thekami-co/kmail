@@ -4,4 +4,8 @@
     <string name="app_icon_green">हरा</string>
     <string name="app_icon_yellow">पीला</string>
     <string name="app_icon_change_error">ऐप आइकन नहीं बदला जा सका। फिर से कोशिश करें।</string>
+    <string name="app_icon_midnight">आधी रात</string>
+    <string name="app_icon_sky">आसमान</string>
+    <string name="app_icon_stars">तारे</string>
+    <string name="app_icon_tree">पेड़</string>
 </resources>

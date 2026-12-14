@@ -20,6 +20,11 @@ internal enum class AppIcon(
 ) {
     Green("LauncherGreen", R.mipmap.kmail_icon_green, R.string.app_icon_green),
     Yellow("LauncherYellow", R.mipmap.kmail_icon_yellow, R.string.app_icon_yellow),
+    Midnight("LauncherMidnight", R.mipmap.kmail_icon_midnight, R.string.app_icon_midnight),
+    Sky("LauncherSky", R.mipmap.kmail_icon_sky, R.string.app_icon_sky),
+    Stars("LauncherStars", R.mipmap.kmail_icon_stars, R.string.app_icon_stars),
+    Tree("LauncherTree", R.mipmap.kmail_icon_tree, R.string.app_icon_tree),
+    Miniq("LauncherMiniq", R.mipmap.kmail_icon_miniq, R.string.app_icon_miniq),
 }
 
 /** The launcher component state is persistent; don't keep a second preference that can drift. */

@@ -4,4 +4,8 @@
     <string name="app_icon_green">Grün</string>
     <string name="app_icon_yellow">Gelb</string>
     <string name="app_icon_change_error">Das App-Symbol konnte nicht geändert werden. Versuche es erneut.</string>
+    <string name="app_icon_midnight">Mitternacht</string>
+    <string name="app_icon_sky">Himmel</string>
+    <string name="app_icon_stars">Sterne</string>
+    <string name="app_icon_tree">Baum</string>
 </resources>

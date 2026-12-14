@@ -1,5 +1,6 @@
 package com.kmail.thekami.ui.home
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -7,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -20,18 +22,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kmail.thekami.R
-import com.kmail.thekami.ui.components.SelectedAppIcon
 import com.kmail.thekami.ui.support.GithubUpdates
 import com.kmail.thekami.ui.support.openReleasePage
 
 private val UpdateRed = Color(0xFFE53935)
 
-/** Bottom of the drawer: selected icon and publisher on the left, app version on the right. */
+/** Bottom of the drawer: Thekami logo on the left, app version on the right with a red dot when an update is out. */
 @Composable
 fun DrawerFooter() {
     val context = LocalContext.current
@@ -45,14 +48,13 @@ fun DrawerFooter() {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Row(
-            modifier = Modifier.weight(1f),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            SelectedAppIcon(Modifier.size(32.dp))
-            Text(stringResource(R.string.settings_brand), style = MaterialTheme.typography.labelLarge)
-        }
+        Image(
+            painter = painterResource(R.drawable.thekami_logo),
+            contentDescription = "Thekami",
+            contentScale = ContentScale.Fit,
+            alignment = Alignment.CenterStart,
+            modifier = Modifier.weight(1f).height(28.dp),
+        )
         Column(
             modifier = Modifier
                 .clip(RoundedCornerShape(8.dp))

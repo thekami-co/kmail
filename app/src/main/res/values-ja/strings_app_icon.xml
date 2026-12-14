@@ -4,4 +4,8 @@
     <string name="app_icon_green">緑</string>
     <string name="app_icon_yellow">黄</string>
     <string name="app_icon_change_error">アプリアイコンを変更できませんでした。もう一度お試しください。</string>
+    <string name="app_icon_midnight">真夜中</string>
+    <string name="app_icon_sky">空</string>
+    <string name="app_icon_stars">星</string>
+    <string name="app_icon_tree">木</string>
 </resources>
