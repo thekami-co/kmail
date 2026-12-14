@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_advanced">詳細設定</string>
+    <string name="settings_developer_mode">開発者モード</string>
+    <string name="developer_mode_hint">端末内の診断情報を表示します。データはアップロードされません。</string>
+    <string name="settings_logs">ログ</string>
+    <string name="logs_all">すべて</string>
+    <string name="logs_info">情報</string>
+    <string name="logs_warning">警告</string>
+    <string name="logs_error">エラー</string>
+    <string name="logs_copy">コピー</string>
+    <string name="logs_share">ファイルを共有</string>
+    <string name="logs_clear">削除</string>
+    <string name="logs_clear_title">すべてのログを削除しますか？</string>
+    <string name="logs_empty">このフィルターに一致するログはありません。</string>
+    <string name="logs_action_failed">ログにアクセスできませんでした。もう一度お試しください。</string>
+</resources>

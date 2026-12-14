@@ -85,7 +85,16 @@ internal fun DiagnosticLogsPage() {
         Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
             FilterChip(selected = filter == null, onClick = { filter = null }, label = { Text(stringResource(R.string.logs_all)) })
             LogLevel.entries.forEach { level ->
-                FilterChip(selected = filter == level.name, onClick = { filter = level.name }, label = { Text(level.name) })
+                val label = when (level) {
+                    LogLevel.INFO -> R.string.logs_info
+                    LogLevel.WARN -> R.string.logs_warning
+                    LogLevel.ERROR -> R.string.logs_error
+                }
+                FilterChip(
+                    selected = filter == level.name,
+                    onClick = { filter = level.name },
+                    label = { Text(stringResource(label)) },
+                )
             }
         }
         Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp)) {

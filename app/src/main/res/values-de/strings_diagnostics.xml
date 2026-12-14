@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_advanced">Erweitert</string>
+    <string name="settings_developer_mode">Entwicklermodus</string>
+    <string name="developer_mode_hint">Lokale Diagnosedaten anzeigen. Es wird nichts hochgeladen.</string>
+    <string name="settings_logs">Protokoll</string>
+    <string name="logs_all">Alle</string>
+    <string name="logs_info">Info</string>
+    <string name="logs_warning">Warnung</string>
+    <string name="logs_error">Fehler</string>
+    <string name="logs_copy">Kopieren</string>
+    <string name="logs_share">Datei teilen</string>
+    <string name="logs_clear">Löschen</string>
+    <string name="logs_clear_title">Alle Protokolleinträge löschen?</string>
+    <string name="logs_empty">Keine Einträge für diesen Filter.</string>
+    <string name="logs_action_failed">Kein Zugriff auf das Protokoll. Bitte erneut versuchen.</string>
+</resources>

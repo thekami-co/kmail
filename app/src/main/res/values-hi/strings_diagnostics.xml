@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_advanced">उन्नत सेटिंग</string>
+    <string name="settings_developer_mode">डेवलपर मोड</string>
+    <string name="developer_mode_hint">इस डिवाइस के निदान की जानकारी देखें। कुछ भी अपलोड नहीं होता।</string>
+    <string name="settings_logs">लॉग</string>
+    <string name="logs_all">सभी</string>
+    <string name="logs_info">जानकारी</string>
+    <string name="logs_warning">चेतावनी</string>
+    <string name="logs_error">गड़बड़ी</string>
+    <string name="logs_copy">कॉपी करें</string>
+    <string name="logs_share">फ़ाइल शेयर करें</string>
+    <string name="logs_clear">मिटाएँ</string>
+    <string name="logs_clear_title">सभी लॉग मिटाएँ?</string>
+    <string name="logs_empty">इस फ़िल्टर के लिए कोई लॉग नहीं है।</string>
+    <string name="logs_action_failed">लॉग ऐक्सेस नहीं हो सके। फिर से कोशिश करें।</string>
+</resources>

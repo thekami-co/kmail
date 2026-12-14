@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_advanced">উন্নত সেটিংস</string>
+    <string name="settings_developer_mode">ডেভেলপার মোড</string>
+    <string name="developer_mode_hint">এই ডিভাইসের ডায়াগনস্টিক তথ্য দেখুন। কিছুই আপলোড হয় না।</string>
+    <string name="settings_logs">লগ</string>
+    <string name="logs_all">সব</string>
+    <string name="logs_info">তথ্য</string>
+    <string name="logs_warning">সতর্কতা</string>
+    <string name="logs_error">ত্রুটি</string>
+    <string name="logs_copy">কপি</string>
+    <string name="logs_share">ফাইল শেয়ার</string>
+    <string name="logs_clear">মুছুন</string>
+    <string name="logs_clear_title">সব লগ মুছে ফেলবেন?</string>
+    <string name="logs_empty">এই ফিল্টারে কোনো লগ নেই।</string>
+    <string name="logs_action_failed">লগ অ্যাক্সেস করা যায়নি। আবার চেষ্টা করুন।</string>
+</resources>

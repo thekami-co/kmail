@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_advanced">고급 설정</string>
+    <string name="settings_developer_mode">개발자 모드</string>
+    <string name="developer_mode_hint">이 기기의 진단 정보를 봅니다. 업로드되는 데이터는 없습니다.</string>
+    <string name="settings_logs">로그</string>
+    <string name="logs_all">전체</string>
+    <string name="logs_info">정보</string>
+    <string name="logs_warning">경고</string>
+    <string name="logs_error">오류</string>
+    <string name="logs_copy">복사</string>
+    <string name="logs_share">파일 공유</string>
+    <string name="logs_clear">삭제</string>
+    <string name="logs_clear_title">모든 로그를 삭제할까요?</string>
+    <string name="logs_empty">이 필터에 맞는 로그가 없습니다.</string>
+    <string name="logs_action_failed">로그에 접근할 수 없습니다. 다시 시도해 주세요.</string>
+</resources>
