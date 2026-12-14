@@ -48,6 +48,10 @@ android {
     }
 
     buildTypes {
+        debug {
+            // CI's test APK can be installed alongside the production app without replacing its data.
+            if (providers.gradleProperty("kmailPreview").isPresent) applicationIdSuffix = ".preview"
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
