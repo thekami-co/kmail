@@ -338,4 +338,5 @@
         <item quantity="other">%1$d Nachrichten sind auf dem Server nicht mehr vorhanden.</item>
     </plurals>
     <string name="scan_camera_unavailable">Kamera nicht verfügbar. Gehe zurück, um stattdessen eine Datei zu importieren.</string>
+    <string name="reader_renderer_gone">Die Nachrichtenansicht wurde beendet. Versuche, die Nachricht erneut zu öffnen.</string>
 </resources>

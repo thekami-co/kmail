@@ -11,6 +11,8 @@ import android.text.format.DateFormat
 import android.text.format.DateUtils
 import android.text.format.Formatter
 import android.view.View
+import android.view.ViewGroup
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -843,6 +845,17 @@ private fun EmailWebView(
     modifier: Modifier = Modifier,
 ) {
     val currentOnLink by rememberUpdatedState(onLink)
+    var rendererGone by remember { mutableStateOf(false) }
+    if (rendererGone) {
+        ErrorState(
+            title = stringResource(R.string.reader_error_title),
+            message = stringResource(R.string.reader_renderer_gone),
+            retryLabel = stringResource(R.string.connecting_retry),
+            onRetry = { rendererGone = false },
+            modifier = modifier,
+        )
+        return
+    }
     AndroidView(
         modifier = modifier,
         factory = { context ->
@@ -865,6 +878,13 @@ private fun EmailWebView(
                 isVerticalScrollBarEnabled = false
                 isHorizontalScrollBarEnabled = false
                 webViewClient = object : WebViewClient() {
+                    override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+                        // A dead renderer cannot be reused. Returning false terminates the whole app.
+                        // Remove this AndroidView via recomposition, and recreate it only on retry.
+                        rendererGone = true
+                        return true
+                    }
+
                     override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                         val url = request.url
                         if (url.host == EMAIL_BASE_HOST) return true
@@ -877,6 +897,7 @@ private fun EmailWebView(
             }
         },
         update = { view ->
+            if (rendererGone) return@AndroidView
             view.setBackgroundColor(if (dark) android.graphics.Color.TRANSPARENT else android.graphics.Color.WHITE)
             view.settings.blockNetworkLoads = !allowRemote
             if (view.tag != html) {
@@ -884,7 +905,11 @@ private fun EmailWebView(
                 view.loadDataWithBaseURL(EMAIL_BASE_URL, html, "text/html", "utf-8", null)
             }
         },
-        onRelease = { it.destroy() },
+        onRelease = { view ->
+            // Android requires the WebView to be removed from the hierarchy before destroy().
+            (view.parent as? ViewGroup)?.removeView(view)
+            view.destroy()
+        },
     )
 }
 

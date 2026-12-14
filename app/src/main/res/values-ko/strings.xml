@@ -336,4 +336,5 @@
         <item quantity="other">서버에 더 이상 없는 메시지: %1$d개.</item>
     </plurals>
     <string name="scan_camera_unavailable">카메라를 사용할 수 없습니다. 이전 화면으로 돌아가 파일에서 가져오세요.</string>
+    <string name="reader_renderer_gone">메일 뷰어가 중지되었습니다. 메일을 다시 열어 보세요.</string>
 </resources>

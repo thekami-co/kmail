@@ -282,9 +282,27 @@ fun KmailNavHost(
             Routes.READER,
             arguments = listOf(navArgument("messageId") { type = NavType.LongType }),
             deepLinks = listOf(navDeepLink { uriPattern = "kmail://message/{messageId}" }),
-        ) {
+        ) { entry ->
+            val leaveReader: () -> Unit = {
+                // An outgoing reader can still send an action completion during its exit animation.
+                // Never let it pop the inbox (or another screen) after Back already popped the reader.
+                if (navController.currentBackStackEntry == entry) {
+                    if (navController.previousBackStackEntry != null) {
+                        navController.popBackStack()
+                    } else {
+                        navController.navigate(startRoute) {
+                            popUpTo(entry.destination.id) { inclusive = true }
+                            launchSingleTop = true
+                        }
+                    }
+                }
+            }
+            // Keep NavHost's normal predictive Back when there is already a destination to return to.
+            BackHandler(enabled = currentRoute == Routes.READER && navController.previousBackStackEntry == null) {
+                leaveReader()
+            }
             ReaderScreen(
-                onBack = { navController.popBackStack() },
+                onBack = leaveReader,
                 onCompose = { mode, id -> navController.navigate(Routes.compose(mode, id)) },
             )
         }

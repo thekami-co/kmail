@@ -338,4 +338,5 @@
         <item quantity="other">सर्वर पर अब मौजूद नहीं संदेश: %1$d।</item>
     </plurals>
     <string name="scan_camera_unavailable">कैमरा उपलब्ध नहीं है। फ़ाइल से आयात करने के लिए वापस जाएँ।</string>
+    <string name="reader_renderer_gone">मैसेज व्यूअर बंद हो गया। मैसेज दोबारा खोलने की कोशिश करें।</string>
 </resources>

@@ -336,4 +336,5 @@
         <item quantity="other">サーバーに存在しないメッセージ: %1$d 件。</item>
     </plurals>
     <string name="scan_camera_unavailable">カメラを利用できません。前の画面に戻ってファイルからインポートしてください。</string>
+    <string name="reader_renderer_gone">メッセージビューアが停止しました。もう一度メッセージを開いてください。</string>
 </resources>

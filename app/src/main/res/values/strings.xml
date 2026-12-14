@@ -119,6 +119,7 @@
     <string name="reader_save_failed">Couldn’t save the file</string>
     <string name="reader_missing">This message is no longer available.</string>
     <string name="reader_error_title">Couldn’t open the message</string>
+    <string name="reader_renderer_gone">The message viewer stopped. Try opening the message again.</string>
 
     <string name="home_compose">Compose</string>
     <string name="compose_new">New message</string>
