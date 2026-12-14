@@ -7,11 +7,12 @@ import com.kmail.thekami.ui.components.VerificationCodeCard
 import com.kmail.thekami.ui.components.AppIcons
 import android.content.Intent
 import android.net.Uri
+import android.os.Handler
+import android.os.Looper
 import android.text.format.DateFormat
 import android.text.format.DateUtils
 import android.text.format.Formatter
 import android.view.View
-import android.view.ViewGroup
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
@@ -139,11 +140,40 @@ fun ReaderScreen(
     onBack: () -> Unit,
     onCompose: (String, Long) -> Unit,
     modifier: Modifier = Modifier,
+    visible: Boolean = true,
     vm: ReaderViewModel = hiltViewModel(),
 ) {
     val pages by vm.pages.collectAsStateWithLifecycle()
-    ReaderPager(pages, rememberReducedMotion(), vm::settle, modifier.background(MaterialTheme.colorScheme.surface)) { page ->
-        ReaderPageContent(page, page === pages.current, onBack, onCompose)
+    val surface = modifier.background(MaterialTheme.colorScheme.surface)
+    if (!visible) {
+        ReaderPagePreview(pages.current, surface)
+        return
+    }
+    ReaderPager(pages, rememberReducedMotion(), vm::settle, surface) { page ->
+        if (page === pages.current) ReaderPageContent(page, onBack, onCompose)
+        else ReaderPagePreview(page)
+    }
+}
+
+/** Neighbors and exiting destinations are previews, never owners of a live WebView. */
+@Composable
+private fun ReaderPagePreview(page: ReaderPage, modifier: Modifier = Modifier) {
+    val state by page.state.collectAsStateWithLifecycle()
+    Column(modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 24.dp)) {
+        Text(
+            state.subject.ifBlank { stringResource(R.string.home_no_subject) },
+            style = MaterialTheme.typography.titleLarge,
+        )
+        if (state.previewSnippet.isNotBlank()) {
+            Text(
+                state.previewSnippet,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 5,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(top = 12.dp),
+            )
+        }
     }
 }
 
@@ -151,7 +181,6 @@ fun ReaderScreen(
 @Composable
 private fun ReaderPageContent(
     page: ReaderPage,
-    active: Boolean,
     onBack: () -> Unit,
     onCompose: (String, Long) -> Unit,
 ) {
@@ -183,7 +212,7 @@ private fun ReaderPageContent(
         }
     }
 
-    LaunchedEffect(active, state.finished) { if (active && state.finished) onBack() }
+    LaunchedEffect(state.finished) { if (state.finished) onBack() }
     val openedBody = state.bodies[state.openedId]
     val bodyScroll = rememberScrollState()
     var replyBarVisible by rememberSaveable { mutableStateOf(true) }
@@ -361,7 +390,7 @@ private fun ReaderPageContent(
         }
     }
 
-    if (active && showMove) {
+    if (showMove) {
         AlertDialog(
             onDismissRequest = { showMove = false },
             title = { Text(stringResource(R.string.move_title)) },
@@ -381,7 +410,7 @@ private fun ReaderPageContent(
         )
     }
 
-    pendingLink?.takeIf { active }?.let { url ->
+    pendingLink?.let { url ->
         AlertDialog(
             onDismissRequest = { pendingLink = null },
             title = { Text(stringResource(R.string.reader_link_title)) },
@@ -908,12 +937,12 @@ private fun EmailWebView(
             }
         },
         onRelease = { view ->
-            // Android requires the WebView to be removed from the hierarchy before destroy().
-            (view.parent as? ViewGroup)?.removeView(view)
-            view.destroy()
+            // Let AndroidView finish detaching its child before we destroy the WebView.
+            webViewReleaseHandler.post { view.destroy() }
         },
     )
 }
 
+private val webViewReleaseHandler by lazy { Handler(Looper.getMainLooper()) }
 private const val EMAIL_BASE_HOST = "email.invalid"
 private const val EMAIL_BASE_URL = "https://email.invalid/"

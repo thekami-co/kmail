@@ -10,6 +10,7 @@ import com.kmail.thekami.mail.MimeParser
 import com.kmail.thekami.mail.VerificationCode
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -50,16 +51,24 @@ class BodyPrefetcher @Inject constructor(
                 .take(SCAN_LIMIT)
         }
         for (message in scan) {
-            val raw = fetched[message.uid]?.also { bodies.put(message.id, it) }
-                ?: bodies.get(message.id) ?: continue
-            val parsed = withContext(Dispatchers.Default) {
-                runCatching { MimeParser.parse(raw) }.getOrNull()
+            val downloaded = fetched[message.uid]
+            if (downloaded != null) bodies.put(message.id, downloaded)
+            if (message.verificationScanned && message.snippet.isNotBlank()) continue
+            val raw = downloaded ?: bodies.get(message.id) ?: continue
+            val (preview, code) = withContext(Dispatchers.Default) {
+                try {
+                    val parsed = MimeParser.parse(raw)
+                    val preview = if (message.snippet.isBlank()) parsed.previewText() else ""
+                    val code = if (message.verificationScanned) null else VerificationCode.find(parsed)
+                    preview to code
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    null
+                }
             } ?: continue
-            if (message.snippet.isBlank()) {
-                val preview = parsed.previewText()
-                if (preview.isNotBlank()) messageDao.updateSnippet(message.id, preview)
-            }
-            messageDao.setVerificationCode(message.id, VerificationCode.find(parsed))
+            if (preview.isNotBlank()) messageDao.updateSnippet(message.id, preview)
+            if (!message.verificationScanned) messageDao.setVerificationCode(message.id, code)
         }
     }
 

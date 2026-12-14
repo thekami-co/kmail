@@ -52,6 +52,7 @@ internal object AppDiagnostics {
 
     fun syncFailed(error: MailError) = enqueue(LogLevel.WARN, "Sync failed: ${category(error)}")
     fun mailFailed(error: MailError) = enqueue(LogLevel.WARN, "Mail operation failed: ${category(error)}")
+    fun readerFailed(error: Exception) = enqueue(LogLevel.WARN, "Reader operation failed: ${error.javaClass.name}")
     fun rendererGone(crashed: Boolean) = enqueue(
         if (crashed) LogLevel.ERROR else LogLevel.WARN,
         if (crashed) "WebView renderer crashed" else "WebView renderer was killed",

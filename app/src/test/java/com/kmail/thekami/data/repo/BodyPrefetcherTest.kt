@@ -106,6 +106,19 @@ class BodyPrefetcherTest {
     }
 
     @Test
+    fun fillsMissingPreviewWithoutReScanningAnIndexedCode() = runTest {
+        seed(count = 1)
+        messages.setVerificationCode(1, "731904")
+        store.put(1, raw("Cached body"))
+
+        prefetcher.prefetchInbox("a")
+
+        val message = messages.rows.single()
+        assertEquals("Cached body", message.snippet)
+        assertEquals("731904", message.verificationCode)
+    }
+
+    @Test
     fun aFailedDownloadStoresNothing() = runTest {
         seed()
         provider.batch = MailResult.Failure(MailError.Network("x"))

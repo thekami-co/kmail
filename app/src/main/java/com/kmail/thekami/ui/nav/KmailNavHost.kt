@@ -78,7 +78,8 @@ fun KmailNavHost(
     // Shared from another app, a mailto: link or a picked contact: open the composer for it.
     val shareVm: ShareViewModel = hiltViewModel()
     val pendingShare by shareVm.pending.collectAsStateWithLifecycle()
-    val currentRoute = navController.currentBackStackEntryAsState().value?.destination?.route
+    val currentEntry by navController.currentBackStackEntryAsState()
+    val currentRoute = currentEntry?.destination?.route
     val restartSetup: () -> Unit = {
         if (!navController.popBackStack(Routes.CREDENTIALS, inclusive = false)) {
             navController.navigate(Routes.CREDENTIALS) { popUpTo(navController.graph.id) { inclusive = true } }
@@ -298,12 +299,13 @@ fun KmailNavHost(
                 }
             }
             // Keep NavHost's normal predictive Back when there is already a destination to return to.
-            BackHandler(enabled = currentRoute == Routes.READER && navController.previousBackStackEntry == null) {
+            BackHandler(enabled = currentEntry == entry && navController.previousBackStackEntry == null) {
                 leaveReader()
             }
             ReaderScreen(
                 onBack = leaveReader,
                 onCompose = { mode, id -> navController.navigate(Routes.compose(mode, id)) },
+                visible = currentEntry == entry,
             )
         }
 
