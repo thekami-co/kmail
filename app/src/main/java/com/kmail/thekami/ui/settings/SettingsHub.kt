@@ -49,6 +49,7 @@ fun SettingsHub(
     signatureSummary: String,
     syncSummary: String,
     linksSummary: String,
+    appIconSummary: String,
     lockSummary: String,
     versionName: String,
     onAccounts: () -> Unit,
@@ -57,6 +58,7 @@ fun SettingsHub(
     onLinks: () -> Unit,
     onSenders: () -> Unit,
     onAppearance: () -> Unit,
+    onAppIcon: () -> Unit,
     onLanguage: () -> Unit,
     onSync: () -> Unit,
     onPrivacy: () -> Unit,
@@ -88,6 +90,7 @@ fun SettingsHub(
             title = stringResource(R.string.settings_group_personalize),
             entries = buildList {
                 add(SettingsEntry(AppIcons.Palette, stringResource(R.string.settings_appearance), themeSummary, onClick = onAppearance))
+                add(SettingsEntry(AppIcons.Image, stringResource(R.string.settings_app_icon), appIconSummary, onClick = onAppIcon))
                 add(SettingsEntry(AppIcons.OpenInNew, stringResource(R.string.settings_links), linksSummary, onClick = onLinks))
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                     add(SettingsEntry(AppIcons.Language, stringResource(R.string.settings_language), currentLanguageLabel(), onClick = onLanguage))

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_app_icon">App-Symbol</string>
+    <string name="app_icon_green">Grün</string>
+    <string name="app_icon_yellow">Gelb</string>
+    <string name="app_icon_change_error">Das App-Symbol konnte nicht geändert werden. Versuche es erneut.</string>
+</resources>

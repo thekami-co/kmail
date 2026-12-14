@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_app_icon">ऐप आइकन</string>
+    <string name="app_icon_green">हरा</string>
+    <string name="app_icon_yellow">पीला</string>
+    <string name="app_icon_change_error">ऐप आइकन नहीं बदला जा सका। फिर से कोशिश करें।</string>
+</resources>

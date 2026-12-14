@@ -69,6 +69,7 @@ import com.kmail.thekami.data.prefs.LinkPrefs
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kmail.thekami.R
+import com.kmail.thekami.data.prefs.AppIconPicker
 import com.kmail.thekami.data.security.PinVerify
 import com.kmail.thekami.domain.model.Account
 import com.kmail.thekami.ui.components.AppIcons
@@ -80,7 +81,7 @@ import com.kmail.thekami.ui.theme.AccentPalette
 import com.kmail.thekami.ui.theme.rememberReducedMotion
 import kotlinx.coroutines.launch
 
-private enum class SettingsPage { Hub, Accounts, Signature, Appearance, Language, Sync, Privacy, Inbox, Links, Senders, About }
+private enum class SettingsPage { Hub, Accounts, Signature, Appearance, AppIcon, Language, Sync, Privacy, Inbox, Links, Senders, About }
 
 private sealed interface SettingsDialog {
     data object SetPin : SettingsDialog
@@ -104,6 +105,8 @@ fun SettingsScreen(
     val appearance by vm.appearance.collectAsStateWithLifecycle()
     val sync by vm.sync.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val iconPicker = remember(context) { AppIconPicker.get(context) }
+    val selectedIcon by iconPicker.selected.collectAsStateWithLifecycle()
     val signatureVm: SignatureViewModel = hiltViewModel()
     val signature by signatureVm.state.collectAsStateWithLifecycle()
     val linkPrefs = remember(context) { LinkPrefs.get(context) }
@@ -158,6 +161,7 @@ fun SettingsScreen(
                 SettingsPage.Accounts -> R.string.settings_accounts
                 SettingsPage.Signature -> R.string.settings_signature_title
                 SettingsPage.Appearance -> R.string.settings_appearance
+                SettingsPage.AppIcon -> R.string.settings_app_icon
                 SettingsPage.Language -> R.string.settings_language
                 SettingsPage.Sync -> R.string.settings_sync
                 SettingsPage.Privacy -> R.string.settings_privacy
@@ -394,6 +398,8 @@ fun SettingsScreen(
                         ImageSettingsPage()
                     }
 
+                    SettingsPage.AppIcon.name -> AppIconPage(selectedIcon, iconPicker::select)
+
                     SettingsPage.Links.name -> {
                         LinksPage()
                     }
@@ -421,11 +427,13 @@ fun SettingsScreen(
                         syncSummary = if (sync.backgroundSync) stringResource(R.string.settings_summary_sync_interval, sync.intervalMinutes)
                             else stringResource(R.string.settings_summary_sync_off),
                         linksSummary = stringResource(if (linkMode == LinkMode.IN_APP) R.string.settings_summary_links_in_app else R.string.settings_summary_links_external),
+                        appIconSummary = stringResource(selectedIcon.title),
                         lockSummary = stringResource(if (lock.enabled) R.string.settings_summary_on else R.string.settings_summary_off),
                         versionName = vm.versionName,
                         onAccounts = { pageName = SettingsPage.Accounts.name },
                         onSignature = { pageName = SettingsPage.Signature.name },
                         onAppearance = { pageName = SettingsPage.Appearance.name },
+                        onAppIcon = { pageName = SettingsPage.AppIcon.name },
                         onInbox = { pageName = SettingsPage.Inbox.name },
                         onLanguage = { pageName = SettingsPage.Language.name },
                         onSync = { pageName = SettingsPage.Sync.name },

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_app_icon">অ্যাপ আইকন</string>
+    <string name="app_icon_green">সবুজ</string>
+    <string name="app_icon_yellow">হলুদ</string>
+    <string name="app_icon_change_error">অ্যাপ আইকন বদলানো যায়নি। আবার চেষ্টা করুন।</string>
+</resources>

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Clean paths traced from kmail-green-rmbg; the centered viewport keeps the art in the safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="688" android:viewportHeight="688">
+    <group android:translateX="88" android:translateY="88">
+        <path android:fillColor="#C2FC6A" android:pathData="M104,219 Q104,204 121,196 L256,135 391,196 Q408,204 408,219 V363 Q408,393 377,393 H135 Q104,393 104,363 Z" />
+        <path android:fillColor="#CEF158" android:pathData="M370,186 L391,196 Q408,204 408,219 V363 Q408,392 370,393 Z" />
+        <path android:strokeColor="#141414" android:strokeWidth="10" android:pathData="M104,219 Q104,204 121,196 L256,135 391,196 Q408,204 408,219 V363 Q408,393 377,393 H135 Q104,393 104,363 Z" />
+        <path android:strokeColor="#141414" android:strokeWidth="9" android:strokeLineJoin="round" android:pathData="M114,384 L256,294 398,384 M104,241 L247,314 Q256,319 265,314 L408,241" />
+        <path android:fillColor="#F0F0F0" android:pathData="M146,261 V141 Q146,119 168,119 H344 Q366,119 366,141 V261 L265,314 Q256,319 247,314 Z" />
+        <path android:fillColor="#DADADA" android:pathData="M146,240 L256,295 366,240 V261 L265,314 Q256,319 247,314 L146,261 Z" />
+        <path android:strokeColor="#141414" android:strokeWidth="10" android:strokeLineJoin="round" android:pathData="M146,261 V141 Q146,119 168,119 H344 Q366,119 366,141 V261 L265,314 Q256,319 247,314 Z" />
+        <path android:strokeColor="#FFFFFF" android:strokeWidth="9" android:strokeLineCap="round" android:pathData="M167,139 H169 M185,139 H216" />
+        <path android:strokeColor="#141414" android:strokeWidth="9" android:strokeLineCap="round" android:pathData="M266,257 C234,264 206,243 206,212 C206,184 229,163 256,163 C285,163 306,185 306,212 C306,228 299,237 289,237 C277,237 273,226 275,214 L279,193 M275,209 C271,196 264,191 254,191 C242,191 233,201 233,213 C233,226 242,235 254,235 C266,235 273,225 275,214" />
+    </group>
+</vector>

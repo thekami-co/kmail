@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_app_icon">アプリアイコン</string>
+    <string name="app_icon_green">緑</string>
+    <string name="app_icon_yellow">黄</string>
+    <string name="app_icon_change_error">アプリアイコンを変更できませんでした。もう一度お試しください。</string>
+</resources>

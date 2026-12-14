@@ -113,6 +113,7 @@ private fun settingsIndex(): List<SettingsHit> {
         item(stringResource(R.string.appearance_theme), appearance, AppIcons.Palette, "Appearance")
         item(stringResource(R.string.appearance_amoled), appearance, AppIcons.Palette, "Appearance")
         item(stringResource(R.string.appearance_color), appearance, AppIcons.Palette, "Appearance")
+        page(stringResource(R.string.settings_app_icon), AppIcons.Image, "AppIcon")
 
         page(links, AppIcons.OpenInNew, "Links")
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
