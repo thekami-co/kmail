@@ -28,7 +28,6 @@ import jakarta.mail.UIDFolder
 import jakarta.mail.internet.InternetAddress
 import jakarta.mail.internet.MimeMessage
 import java.io.ByteArrayInputStream
-import java.io.ByteArrayOutputStream
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -221,9 +220,11 @@ class AngusMailProvider(
             checkValidity(uf, uidValidity)
             val message = uf.getMessageByUID(uid) ?: throw Failed(MailError.Protocol("message_not_found"))
             if (message.size > MAX_RAW_BYTES) throw Failed(MailError.Unsupported("message_too_large"))
-            val out = ByteArrayOutputStream()
-            message.writeTo(out)
-            out.toByteArray()
+            try {
+                readBoundedMessage(MAX_RAW_BYTES, message::writeTo)
+            } catch (_: MessageTooLargeException) {
+                throw Failed(MailError.Unsupported("message_too_large"))
+            }
         }
     }
 
@@ -413,9 +414,11 @@ class AngusMailProvider(
                 for (uid in uids) {
                     val message = uf.getMessageByUID(uid) ?: continue
                     if (message.size > maxBytesEach) continue
-                    val bytes = ByteArrayOutputStream()
-                    message.writeTo(bytes)
-                    out[uid] = bytes.toByteArray()
+                    try {
+                        out[uid] = readBoundedMessage(maxBytesEach, message::writeTo)
+                    } catch (_: MessageTooLargeException) {
+                        // Skip this body without losing the other messages in the prefetch batch.
+                    }
                 }
                 out.toMap()
             }
