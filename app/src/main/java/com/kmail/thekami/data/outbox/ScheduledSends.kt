@@ -24,6 +24,7 @@ import androidx.work.workDataOf
 import com.kmail.thekami.MainActivity
 import com.kmail.thekami.R
 import com.kmail.thekami.data.db.FolderDao
+import com.kmail.thekami.domain.mail.MailError
 import com.kmail.thekami.domain.mail.MailResult
 import com.kmail.thekami.domain.mail.ProviderSource
 import com.kmail.thekami.domain.model.FolderRole
@@ -213,6 +214,9 @@ class ScheduledSends @Inject constructor(
 internal val ScheduledSends.Status.canRecover: Boolean
     get() = this == ScheduledSends.Status.FAILED || this == ScheduledSends.Status.UNCERTAIN
 
+internal fun scheduledFailureStatus(error: MailError): ScheduledSends.Status =
+    if (error is MailError.DeliveryUncertain) ScheduledSends.Status.UNCERTAIN else ScheduledSends.Status.FAILED
+
 /** A worker that died after claiming delivery cannot know whether SMTP accepted the message. */
 internal fun claimStatus(
     status: ScheduledSends.Status,
@@ -255,8 +259,9 @@ class ScheduledSendWorker(context: Context, params: WorkerParameters) : Coroutin
                 return Result.failure()
             }
             beganDelivery = true
-            if (provider.send(raw, item.from, item.recipients) is MailResult.Failure) {
-                store.complete(item, ScheduledSends.Status.UNCERTAIN)
+            val result = provider.send(raw, item.from, item.recipients)
+            if (result is MailResult.Failure) {
+                store.complete(item, scheduledFailureStatus(result.error))
                 notifyFailed()
                 return Result.failure()
             }
