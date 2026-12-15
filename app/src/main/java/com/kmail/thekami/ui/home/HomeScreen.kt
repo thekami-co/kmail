@@ -163,8 +163,12 @@ fun HomeScreen(
             last >= listState.layoutInfo.totalItemsCount - 3
         }
     }
-    LaunchedEffect(nearEnd, state.selection, state.messages.size, searching, state.noMoreOlder) {
-        if (nearEnd && !searching && !state.noMoreOlder && state.messages.isNotEmpty()) vm.loadMore()
+    LaunchedEffect(nearEnd, state.selection, state.messages.size, searching, state.noMoreOlder, state.hasMoreCached, state.refreshing) {
+        if (nearEnd && !state.noMoreOlder && state.messages.isNotEmpty() &&
+            (state.hasMoreCached || (!searching && !state.refreshing && state.error == null))
+        ) {
+            vm.loadMore()
+        }
     }
     val fabExpanded by remember { derivedStateOf { listState.firstVisibleItemIndex == 0 } }
 

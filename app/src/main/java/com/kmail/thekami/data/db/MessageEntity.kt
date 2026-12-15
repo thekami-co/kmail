@@ -54,6 +54,8 @@ data class MessageEntity(
     val verificationCode: String? = null,
     /** True once the stored body was examined, so a refresh does not re-parse it forever. */
     @ColumnInfo(defaultValue = "0") val verificationScanned: Boolean = false,
+    @ColumnInfo(defaultValue = "''") val searchHeaders: String = mailboxSearchHeaders(subject, fromAddress, fromName),
+    @ColumnInfo(defaultValue = "''") val searchSnippet: String = normalizeMailboxSearch(snippet),
 ) {
     fun key() = MessageKey(accountId, folderId, uidValidity, uid)
 }

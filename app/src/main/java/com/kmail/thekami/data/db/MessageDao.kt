@@ -74,8 +74,8 @@ interface MessageDao {
     @Query("SELECT * FROM messages WHERE id = :id")
     suspend fun getById(id: Long): MessageEntity?
 
-    @Query("UPDATE messages SET snippet = :snippet WHERE id = :id")
-    suspend fun updateSnippet(id: Long, snippet: String)
+    @Query("UPDATE messages SET snippet = :snippet, searchSnippet = :searchSnippet WHERE id = :id")
+    suspend fun updateSnippet(id: Long, snippet: String, searchSnippet: String = normalizeMailboxSearch(snippet))
 
     /** Null clears a stale code. Also records that the body was examined. */
     @Query("UPDATE messages SET verificationCode = :code, verificationScanned = 1 WHERE id = :id")
@@ -150,8 +150,7 @@ interface MessageDao {
     @Query(
         "SELECT m.* FROM messages m JOIN folders f ON f.id = m.folderId " +
             "WHERE f.role = 'INBOX' AND m.uidValidity = f.uidValidity AND m.removedAtMillis IS NULL " +
-            "AND (instr(lower(m.subject), :q) > 0 OR instr(lower(m.fromAddress), :q) > 0 " +
-            "OR instr(lower(COALESCE(m.fromName, '')), :q) > 0 OR instr(lower(m.snippet), :q) > 0) " +
+            "AND (instr(m.searchHeaders, :q) > 0 OR instr(m.searchSnippet, :q) > 0) " +
             "ORDER BY m.receivedAtMillis DESC, m.uid DESC LIMIT :limit",
     )
     fun searchUnifiedInbox(q: String, limit: Int): Flow<List<MessageEntity>>
@@ -160,8 +159,7 @@ interface MessageDao {
         "SELECT m.* FROM messages m JOIN folders f ON f.id = m.folderId " +
             "WHERE m.isStarred = 1 AND m.uidValidity = f.uidValidity AND m.removedAtMillis IS NULL " +
             "AND f.role NOT IN ('TRASH', 'SPAM') " +
-            "AND (instr(lower(m.subject), :q) > 0 OR instr(lower(m.fromAddress), :q) > 0 " +
-            "OR instr(lower(COALESCE(m.fromName, '')), :q) > 0 OR instr(lower(m.snippet), :q) > 0) " +
+            "AND (instr(m.searchHeaders, :q) > 0 OR instr(m.searchSnippet, :q) > 0) " +
             "ORDER BY m.receivedAtMillis DESC, m.uid DESC LIMIT :limit",
     )
     fun searchStarred(q: String, limit: Int): Flow<List<MessageEntity>>
@@ -169,8 +167,7 @@ interface MessageDao {
     @Query(
         "SELECT m.* FROM messages m JOIN folders f ON f.id = m.folderId " +
             "WHERE f.role = 'INBOX' AND m.isRead = 0 AND m.uidValidity = f.uidValidity AND m.removedAtMillis IS NULL " +
-            "AND (instr(lower(m.subject), :q) > 0 OR instr(lower(m.fromAddress), :q) > 0 " +
-            "OR instr(lower(COALESCE(m.fromName, '')), :q) > 0 OR instr(lower(m.snippet), :q) > 0) " +
+            "AND (instr(m.searchHeaders, :q) > 0 OR instr(m.searchSnippet, :q) > 0) " +
             "ORDER BY m.receivedAtMillis DESC, m.uid DESC LIMIT :limit",
     )
     fun searchUnreadInbox(q: String, limit: Int): Flow<List<MessageEntity>>
@@ -178,8 +175,7 @@ interface MessageDao {
     @Query(
         "SELECT m.* FROM messages m JOIN folders f ON f.id = m.folderId " +
             "WHERE m.folderId = :folderId AND m.uidValidity = f.uidValidity AND m.removedAtMillis IS NULL " +
-            "AND (instr(lower(m.subject), :q) > 0 OR instr(lower(m.fromAddress), :q) > 0 " +
-            "OR instr(lower(COALESCE(m.fromName, '')), :q) > 0 OR instr(lower(m.snippet), :q) > 0) " +
+            "AND (instr(m.searchHeaders, :q) > 0 OR instr(m.searchSnippet, :q) > 0) " +
             "ORDER BY m.receivedAtMillis DESC, m.uid DESC LIMIT :limit",
     )
     fun searchFolder(folderId: Long, q: String, limit: Int): Flow<List<MessageEntity>>

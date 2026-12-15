@@ -7,6 +7,8 @@ import com.kmail.thekami.data.db.FolderDao
 import com.kmail.thekami.data.db.FolderEntity
 import com.kmail.thekami.data.db.MessageDao
 import com.kmail.thekami.data.db.MessageEntity
+import com.kmail.thekami.data.db.normalizeMailboxSearch
+import com.kmail.thekami.data.diagnostics.AppDiagnostics
 import com.kmail.thekami.data.repo.AccountRepository
 import com.kmail.thekami.data.repo.BodyPrefetcher
 import com.kmail.thekami.data.repo.MessageActionResult
@@ -19,6 +21,7 @@ import com.kmail.thekami.domain.model.FolderRole
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -94,6 +97,7 @@ data class HomeUiState(
     val unread: Map<Long, Int> = emptyMap(),
     /** True when every folder that could hold older mail has been read to its start. */
     val noMoreOlder: Boolean = false,
+    val hasMoreCached: Boolean = false,
 )
 
 private data class Extras(
@@ -123,11 +127,14 @@ private data class Data(
 )
 
 private data class MailboxQuery(val selection: MailboxSelection, val search: String)
-private data class MessagePage(val request: MailboxQuery, val rows: List<MessageEntity>)
+private data class MessagePage(val request: MailboxQuery, val limit: Int, val rows: List<MessageEntity>)
 
-private fun mailboxQuery(selection: MailboxSelection, text: String) = MailboxQuery(selection, text.trim().lowercase())
+private fun mailboxQuery(selection: MailboxSelection, text: String) = MailboxQuery(selection, normalizeMailboxSearch(text.trim()))
 
-private const val LIST_LIMIT = 500
+internal const val MAILBOX_PAGE_SIZE = 100
+internal fun mailboxQueryLimit(visibleLimit: Int): Int = visibleLimit + 1
+internal fun hasMoreCachedMail(rowCount: Int, visibleLimit: Int): Boolean = rowCount > visibleLimit
+internal fun nextMailboxLimit(visibleLimit: Int): Int = visibleLimit + MAILBOX_PAGE_SIZE
 private const val UNDO_MS = 6_000L
 
 private fun roleOrder(role: FolderRole) = when (role) {
@@ -157,32 +164,35 @@ class HomeViewModel @Inject constructor(
 
     private val selection = MutableStateFlow<MailboxSelection>(MailboxSelection.Unified)
     private val query = MutableStateFlow("")
-    private val refreshing = MutableStateFlow(false)
-    private val error = MutableStateFlow<MailError?>(null)
+    private val visibleLimit = MutableStateFlow(MAILBOX_PAGE_SIZE)
+    private val accountRefreshing = MutableStateFlow(false)
+    private val mailboxSync = MailboxSyncTracker()
+    private var mailboxJob: Job? = null
     private val extras = MutableStateFlow(
         Extras(options = ListOptions(inboxPrefs.sortOrder.value, inboxPrefs.listFilter.value)),
     )
 
-    private val messages = combine(selection, query, ::mailboxQuery)
+    private val messages = combine(selection, query, visibleLimit) { sel, text, limit -> mailboxQuery(sel, text) to limit }
         .distinctUntilChanged()
-        .flatMapLatest { request ->
+        .flatMapLatest { (request, limit) ->
             val (sel, q) = request
+            val queryLimit = mailboxQueryLimit(limit)
             val rows = if (q.isEmpty()) {
                 when (sel) {
-                    MailboxSelection.Unified -> messageDao.observeUnifiedInbox(LIST_LIMIT)
-                    MailboxSelection.Starred -> messageDao.observeStarred(LIST_LIMIT)
-                    MailboxSelection.Unread -> messageDao.observeUnreadInbox(LIST_LIMIT)
-                    is MailboxSelection.Folder -> messageDao.observeInFolder(sel.id, LIST_LIMIT)
+                    MailboxSelection.Unified -> messageDao.observeUnifiedInbox(queryLimit)
+                    MailboxSelection.Starred -> messageDao.observeStarred(queryLimit)
+                    MailboxSelection.Unread -> messageDao.observeUnreadInbox(queryLimit)
+                    is MailboxSelection.Folder -> messageDao.observeInFolder(sel.id, queryLimit)
                 }
             } else {
                 when (sel) {
-                    MailboxSelection.Unified -> messageDao.searchUnifiedInbox(q, LIST_LIMIT)
-                    MailboxSelection.Starred -> messageDao.searchStarred(q, LIST_LIMIT)
-                    MailboxSelection.Unread -> messageDao.searchUnreadInbox(q, LIST_LIMIT)
-                    is MailboxSelection.Folder -> messageDao.searchFolder(sel.id, q, LIST_LIMIT)
+                    MailboxSelection.Unified -> messageDao.searchUnifiedInbox(q, queryLimit)
+                    MailboxSelection.Starred -> messageDao.searchStarred(q, queryLimit)
+                    MailboxSelection.Unread -> messageDao.searchUnreadInbox(q, queryLimit)
+                    is MailboxSelection.Folder -> messageDao.searchFolder(sel.id, q, queryLimit)
                 }
             }
-            rows.map { MessagePage(request, it) }
+            rows.map { MessagePage(request, limit, it) }
         }
 
     private val data = combine(
@@ -193,8 +203,8 @@ class HomeViewModel @Inject constructor(
     ) { accounts, folders, page, counts ->
         Data(accounts, folders, page, counts.associate { it.folderId to it.count })
     }
-    private val chrome = combine(selection, query, refreshing, error, extras) { s, q, r, e, x ->
-        Chrome(s, q, r, e, x)
+    private val chrome = combine(selection, query, accountRefreshing, mailboxSync.status, extras) { s, q, r, sync, x ->
+        Chrome(s, q, r || sync.running, sync.error, x)
     }
 
     val uiState: StateFlow<HomeUiState> = combine(data, chrome) { d, c ->
@@ -210,8 +220,10 @@ class HomeViewModel @Inject constructor(
         // Room emits asynchronously when a search or mailbox changes. Never show the previous
         // result under the new label or let Select All include rows from that result.
         val currentPage = d.messagePage.takeIf { it.request == mailboxQuery(c.selection, c.query) }
+        val hasMoreCached = currentPage?.let { hasMoreCachedMail(it.rows.size, it.limit) } == true
         val items = ListOptions.apply(
-            currentPage?.rows.orEmpty().filter { it.id !in c.extras.hidden }.map { it.toItem(colors[it.accountId] ?: 0) },
+            currentPage?.let { page -> page.rows.take(page.limit) }.orEmpty()
+                .filter { it.id !in c.extras.hidden }.map { it.toItem(colors[it.accountId] ?: 0) },
             c.extras.options,
         )
         HomeUiState(
@@ -229,7 +241,8 @@ class HomeViewModel @Inject constructor(
             notice = c.extras.notice,
             options = c.extras.options,
             unread = d.unread,
-            noMoreOlder = c.extras.noMoreOlder,
+            noMoreOlder = c.extras.noMoreOlder && !hasMoreCached,
+            hasMoreCached = hasMoreCached,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
 
@@ -246,35 +259,42 @@ class HomeViewModel @Inject constructor(
 
     fun onQuery(value: String) {
         if (query.value != value) clearSelection()
+        if (mailboxQuery(selection.value, value) != mailboxQuery(selection.value, query.value)) {
+            visibleLimit.value = MAILBOX_PAGE_SIZE
+        }
         query.value = value
     }
 
     fun select(sel: MailboxSelection) {
+        if (selection.value == sel) return
+        mailboxSync.clear()
+        mailboxJob?.cancel()
+        visibleLimit.value = MAILBOX_PAGE_SIZE
         selection.value = sel
         extras.update { it.copy(selected = emptySet(), notice = null, noMoreOlder = false) }
         if (sel is MailboxSelection.Folder) {
-            viewModelScope.launch {
-                refreshing.value = true
-                error.value = sync.syncFolder(sel.id)
-                refreshing.value = false
-            }
+            runMailboxSync { sync.syncFolder(sel.id) }
         }
     }
 
     fun refresh(manual: Boolean = false) {
-        if (refreshing.value) {
+        if (accountRefreshing.value) {
             if (manual) viewModelScope.launch {
                 extras.update { it.copy(manual = true) }
-                refreshing.first { !it }
+                accountRefreshing.first { !it }
                 extras.update { it.copy(manual = false) }
             }
             return
         }
         viewModelScope.launch {
             extras.update { it.copy(manual = manual) }
-            refreshing.value = true
-            error.value = null
+            accountRefreshing.value = true
             extras.update { it.copy(accountErrors = emptyList()) }
+            if (!mailboxSync.status.value.running) mailboxSync.clear()
+            if (manual) {
+                exhausted.clear()
+                extras.update { it.copy(noMoreOlder = false) }
+            }
             var accounts = emptyList<Account>()
             try {
                 accounts = accountRepository.observeAccounts().first()
@@ -283,10 +303,11 @@ class HomeViewModel @Inject constructor(
                 }
                 extras.update { it.copy(accountErrors = accountSyncIssues(accounts, errors)) }
                 (selection.value as? MailboxSelection.Folder)?.let {
-                    error.value = sync.syncFolder(it.id)
+                    if (!mailboxSync.status.value.running) runMailboxSync { sync.syncFolder(it.id) }
+                    mailboxJob?.join()
                 }
             } finally {
-                refreshing.value = false
+                accountRefreshing.value = false
                 extras.update { it.copy(manual = false) }
             }
             // Newest messages are downloaded after the list is shown, so they open instantly later.
@@ -296,19 +317,41 @@ class HomeViewModel @Inject constructor(
 
     /** Loads the next older page of the shown folder, or of every inbox in the unified view. */
     fun loadMore() {
-        if (refreshing.value) return
+        val state = uiState.value
+        if (state.loadingMailbox || state.selection != selection.value || state.query != query.value) return
+        if (state.hasMoreCached) {
+            visibleLimit.update(::nextMailboxLimit)
+            return
+        }
+        if (accountRefreshing.value || mailboxSync.status.value.running) return
         val ids = loadMoreTargets().filter { it !in exhausted }
         if (ids.isEmpty()) {
             extras.update { it.copy(noMoreOlder = true) }
             return
         }
-        viewModelScope.launch {
-            refreshing.value = true
+        runMailboxSync { token ->
             val results = ids.map { it to sync.loadOlder(it) }
-            results.filter { it.second.noMore }.forEach { exhausted += it.first }
-            error.value = results.firstNotNullOfOrNull { it.second.error }
-            refreshing.value = false
-            extras.update { it.copy(noMoreOlder = loadMoreTargets().all { target -> target in exhausted }) }
+            if (mailboxSync.isCurrent(token)) {
+                results.filter { it.second.noMore }.forEach { exhausted += it.first }
+                extras.update { it.copy(noMoreOlder = loadMoreTargets().all { target -> target in exhausted }) }
+            }
+            results.firstNotNullOfOrNull { it.second.error }
+        }
+    }
+
+    private fun runMailboxSync(work: suspend (Long) -> MailError?) {
+        val token = mailboxSync.begin()
+        mailboxJob = viewModelScope.launch {
+            var failure: MailError? = null
+            try {
+                failure = work(token)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                failure = MailError.Unknown().also(AppDiagnostics::syncFailed)
+            } finally {
+                mailboxSync.finish(token, failure)
+            }
         }
     }
 

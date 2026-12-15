@@ -133,9 +133,9 @@ internal class FakeMessageDao : MessageDao {
         }.sortedBy { it.uid }.take(limit)
     override suspend fun newUnreadInbox(afterId: Long): List<MessageEntity> =
         rows.filter { it.id > afterId && !it.isRead && it.removedAtMillis == null }
-    override suspend fun updateSnippet(id: Long, snippet: String) {
+    override suspend fun updateSnippet(id: Long, snippet: String, searchSnippet: String) {
         val i = rows.indexOfFirst { it.id == id }
-        if (i >= 0) rows[i] = rows[i].copy(snippet = snippet)
+        if (i >= 0) rows[i] = rows[i].copy(snippet = snippet, searchSnippet = searchSnippet)
     }
     override suspend fun setVerificationCode(id: Long, code: String?) {
         val i = rows.indexOfFirst { it.id == id }

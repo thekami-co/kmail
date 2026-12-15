@@ -50,3 +50,37 @@ val MIGRATION_6_7 = object : Migration(6, 7) {
         db.execSQL("ALTER TABLE messages ADD COLUMN verificationScanned INTEGER NOT NULL DEFAULT 0")
     }
 }
+
+/** Backfill the Unicode search keys for cached mail, including when upgrading offline. */
+val MIGRATION_7_8 = object : Migration(7, 8) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE messages ADD COLUMN searchHeaders TEXT NOT NULL DEFAULT ''")
+        db.execSQL("ALTER TABLE messages ADD COLUMN searchSnippet TEXT NOT NULL DEFAULT ''")
+        var afterId = Long.MIN_VALUE
+        db.compileStatement("UPDATE messages SET searchHeaders = ?, searchSnippet = ? WHERE id = ?").use { update ->
+            while (true) {
+                val batch = db.query(
+                    "SELECT id, subject, fromAddress, fromName, snippet FROM messages WHERE id > ? ORDER BY id LIMIT 250",
+                    arrayOf(afterId),
+                ).use { cursor ->
+                    buildList {
+                        while (cursor.moveToNext()) {
+                            val senderName = if (cursor.isNull(3)) null else cursor.getString(3)
+                            val headers = mailboxSearchHeaders(cursor.getString(1), cursor.getString(2), senderName)
+                            val snippet = normalizeMailboxSearch(cursor.getString(4))
+                            add(Triple(cursor.getLong(0), headers, snippet))
+                        }
+                    }
+                }
+                if (batch.isEmpty()) break
+                for ((id, headers, snippet) in batch) {
+                    update.bindString(1, headers)
+                    update.bindString(2, snippet)
+                    update.bindLong(3, id)
+                    update.executeUpdateDelete()
+                }
+                afterId = batch.last().first
+            }
+        }
+    }
+}
