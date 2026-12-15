@@ -302,8 +302,8 @@ class HomeViewModel @Inject constructor(
                     accounts.map { async { sync.syncAccount(it.id) } }.awaitAll()
                 }
                 extras.update { it.copy(accountErrors = accountSyncIssues(accounts, errors)) }
-                (selection.value as? MailboxSelection.Folder)?.let {
-                    if (!mailboxSync.status.value.running) runMailboxSync { sync.syncFolder(it.id) }
+                (selection.value as? MailboxSelection.Folder)?.let { folder ->
+                    if (!mailboxSync.status.value.running) runMailboxSync { sync.syncFolder(folder.id) }
                     mailboxJob?.join()
                 }
             } finally {
