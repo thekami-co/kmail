@@ -27,6 +27,19 @@ data class ThreadItem(
     val isRead: Boolean,
 )
 
+/** Small, in-memory preview from the inbox row that opened the reader. */
+data class ReaderPreview(val messageId: Long, val subject: String, val snippet: String)
+
+internal fun MessageEntity.toThreadItem(ownEmail: String = "") = ThreadItem(
+    id = id,
+    senderName = fromName?.takeIf(String::isNotBlank) ?: fromAddress,
+    senderAddress = fromAddress,
+    isOwn = ownEmail.isNotBlank() && fromAddress.equals(ownEmail, ignoreCase = true),
+    receivedAtMillis = receivedAtMillis,
+    snippet = snippet,
+    isRead = isRead,
+)
+
 object ThreadBuilder {
     private const val MAX = 40
     const val LOOKBACK_MILLIS = 90L * 24 * 60 * 60 * 1000
@@ -77,17 +90,7 @@ object ThreadBuilder {
             val others = bounded.filter { it.id != opened.id }.takeLast(MAX - 1)
             bounded = (others + opened).sortedBy { it.receivedAtMillis }
         }
-        return bounded.map {
-            ThreadItem(
-                id = it.id,
-                senderName = it.fromName?.takeIf { n -> n.isNotBlank() } ?: it.fromAddress,
-                senderAddress = it.fromAddress,
-                isOwn = ownEmail.isNotBlank() && it.fromAddress.equals(ownEmail, ignoreCase = true),
-                receivedAtMillis = it.receivedAtMillis,
-                snippet = it.snippet,
-                isRead = it.isRead,
-            )
-        }
+        return bounded.map { it.toThreadItem(ownEmail) }
     }
 
     private fun messageIds(value: String): Set<String> = MESSAGE_ID.findAll(value)

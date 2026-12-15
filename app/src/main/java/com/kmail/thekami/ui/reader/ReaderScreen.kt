@@ -82,7 +82,9 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -102,7 +104,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
@@ -141,32 +145,32 @@ fun ReaderScreen(
     onCompose: (String, Long) -> Unit,
     modifier: Modifier = Modifier,
     visible: Boolean = true,
+    initialPreview: ReaderPreview? = null,
     vm: ReaderViewModel = hiltViewModel(),
 ) {
     val pages by vm.pages.collectAsStateWithLifecycle()
     val surface = modifier.background(MaterialTheme.colorScheme.surface)
-    if (!visible) {
-        ReaderPagePreview(pages.current, surface)
-        return
-    }
     ReaderPager(pages, rememberReducedMotion(), vm::settle, surface) { page ->
-        if (page === pages.current) ReaderPageContent(page, onBack, onCompose)
-        else ReaderPagePreview(page)
+        if (page === pages.current) {
+            val preview = initialPreview?.takeIf { it.messageId == page.messageId }
+            ReaderPageContent(page, visible, preview, onBack, onCompose)
+        } else {
+            val state by page.state.collectAsStateWithLifecycle()
+            ReaderPagePreview(state.subject, state.previewSnippet)
+        }
     }
 }
 
-/** Neighbors and exiting destinations are previews, never owners of a live WebView. */
 @Composable
-private fun ReaderPagePreview(page: ReaderPage, modifier: Modifier = Modifier) {
-    val state by page.state.collectAsStateWithLifecycle()
-    Column(modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 24.dp)) {
+private fun ReaderPagePreview(subject: String, snippet: String) {
+    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 24.dp)) {
         Text(
-            state.subject.ifBlank { stringResource(R.string.home_no_subject) },
+            subject.ifBlank { stringResource(R.string.home_no_subject) },
             style = MaterialTheme.typography.titleLarge,
         )
-        if (state.previewSnippet.isNotBlank()) {
+        if (snippet.isNotBlank()) {
             Text(
-                state.previewSnippet,
+                snippet,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 5,
@@ -181,10 +185,16 @@ private fun ReaderPagePreview(page: ReaderPage, modifier: Modifier = Modifier) {
 @Composable
 private fun ReaderPageContent(
     page: ReaderPage,
+    visible: Boolean,
+    initialPreview: ReaderPreview?,
     onBack: () -> Unit,
     onCompose: (String, Long) -> Unit,
 ) {
-    val state by page.state.collectAsStateWithLifecycle()
+    val liveState by page.state.collectAsStateWithLifecycle()
+    var lastVisibleState by remember { mutableStateOf(liveState) }
+    if (visible) SideEffect { lastVisibleState = liveState }
+    // Keep the last layout during the exit animation without keeping its WebViews alive.
+    val state = if (visible) liveState else lastVisibleState
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var menuOpen by remember { mutableStateOf(false) }
@@ -212,7 +222,7 @@ private fun ReaderPageContent(
         }
     }
 
-    LaunchedEffect(state.finished) { if (state.finished) onBack() }
+    LaunchedEffect(visible, state.finished) { if (visible && state.finished) onBack() }
     val openedBody = state.bodies[state.openedId]
     val bodyScroll = rememberScrollState()
     var replyBarVisible by rememberSaveable { mutableStateOf(true) }
@@ -299,7 +309,12 @@ private fun ReaderPageContent(
                     retryLabel = stringResource(R.string.connecting_retry),
                     onRetry = page::load,
                 )
-                state.thread.isEmpty() -> ReaderSkeleton()
+                state.thread.isEmpty() -> when {
+                    state.subject.isNotBlank() || state.previewSnippet.isNotBlank() ->
+                        ReaderPagePreview(state.subject, state.previewSnippet)
+                    initialPreview != null -> ReaderPagePreview(initialPreview.subject, initialPreview.snippet)
+                    else -> ReaderSkeleton()
+                }
                 else -> Column(
                     Modifier.fillMaxSize().verticalScroll(bodyScroll).padding(bottom = 112.dp),
                 ) {
@@ -356,6 +371,7 @@ private fun ReaderPageContent(
                                 item = item,
                                 expanded = item.id in state.expanded,
                                 body = state.bodies[item.id],
+                                showWebView = visible,
                                 loading = item.id in state.loadingBodies,
                                 failed = state.failedBodies[item.id],
                                 dark = state.darkView,
@@ -390,7 +406,7 @@ private fun ReaderPageContent(
         }
     }
 
-    if (showMove) {
+    if (visible && showMove) {
         AlertDialog(
             onDismissRequest = { showMove = false },
             title = { Text(stringResource(R.string.move_title)) },
@@ -410,7 +426,7 @@ private fun ReaderPageContent(
         )
     }
 
-    pendingLink?.let { url ->
+    pendingLink?.takeIf { visible }?.let { url ->
         AlertDialog(
             onDismissRequest = { pendingLink = null },
             title = { Text(stringResource(R.string.reader_link_title)) },
@@ -522,6 +538,7 @@ private fun ThreadEntry(
     item: ThreadItem,
     expanded: Boolean,
     body: LoadedBody?,
+    showWebView: Boolean,
     loading: Boolean,
     failed: MailError?,
     dark: Boolean,
@@ -535,6 +552,7 @@ private fun ThreadEntry(
 ) {
     var showDetails by rememberSaveable(item.id) { mutableStateOf(false) }
     var moreOpen by remember { mutableStateOf(false) }
+    var bodyHeightPx by remember { mutableIntStateOf(0) }
     val name = if (item.isOwn) stringResource(R.string.reader_me_cap) else item.senderName.ifBlank { stringResource(R.string.home_unknown_sender) }
     val readState = stringResource(if (item.isRead) R.string.home_read else R.string.home_unread)
     val message = body?.message
@@ -706,13 +724,20 @@ private fun ThreadEntry(
                     }
                 }
                 when {
-                    body != null -> EmailWebView(
+                    body != null && showWebView -> EmailWebView(
                         html = body.html,
                         allowRemote = body.allowRemote,
                         dark = dark,
                         onLink = onLink,
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 80.dp).padding(bottom = 6.dp),
+                        modifier = Modifier.fillMaxWidth()
+                            .onSizeChanged { bodyHeightPx = it.height }
+                            .heightIn(min = 80.dp).padding(bottom = 6.dp),
                     )
+                    body != null -> {
+                        // Retain the scroll extent while the native view is being detached.
+                        val height = with(LocalDensity.current) { bodyHeightPx.toDp() }.coerceAtLeast(80.dp)
+                        Spacer(Modifier.fillMaxWidth().height(height))
+                    }
                     failed != null -> Column(Modifier.padding(16.dp)) {
                         Text(stringResource(R.string.reader_body_failed), color = MaterialTheme.colorScheme.error)
                         TextButton(onClick = onRetry) { Text(stringResource(R.string.connecting_retry)) }

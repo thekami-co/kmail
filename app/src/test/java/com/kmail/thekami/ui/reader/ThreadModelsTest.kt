@@ -34,6 +34,20 @@ class ThreadModelsTest {
     )
 
     @Test
+    fun openedHeaderShowsTheSnippetWhileTheBodyAndConversationAreLoading() {
+        val opened = msg(2, "Re: Plan", "bob@x.com", 200).copy(snippet = "Cached preview", isStarred = true)
+        val state = ReaderUiState(loadingBodies = setOf(opened.id)).withOpenedHeader(opened, openedRead = true)
+
+        assertEquals(opened.id, state.openedId)
+        assertEquals("Re: Plan", state.subject)
+        assertEquals("Cached preview", state.thread.single().snippet)
+        assertEquals(setOf(opened.id), state.expanded)
+        assertTrue(state.loadingBodies.contains(opened.id))
+        assertTrue(state.thread.single().isRead)
+        assertTrue(state.starred)
+    }
+
+    @Test
     fun threadHoldsOnlyTheSameSubjectOldestFirstAndMarksOwnMessages() {
         val opened = msg(2, "Re: Plan", "bob@x.com", 200, "<m2@x>", "<m1@x>", "<m1@x>")
         val candidates = listOf(

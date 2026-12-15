@@ -21,6 +21,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -44,6 +46,7 @@ import com.kmail.thekami.ui.contacts.ContactsScreen
 import com.kmail.thekami.ui.contacts.ContactProfileScreen
 import com.kmail.thekami.ui.compose.ComposeScreen
 import com.kmail.thekami.ui.reader.ReaderScreen
+import com.kmail.thekami.ui.reader.ReaderPreview
 import androidx.navigation.NavType
 import androidx.navigation.navArgument
 import androidx.navigation.navDeepLink
@@ -78,6 +81,8 @@ fun KmailNavHost(
     // Shared from another app, a mailto: link or a picked contact: open the composer for it.
     val shareVm: ShareViewModel = hiltViewModel()
     val pendingShare by shareVm.pending.collectAsStateWithLifecycle()
+    // The inbox already has this text; don't store mail content in route arguments or saved state.
+    var pendingReaderPreview by remember { mutableStateOf<ReaderPreview?>(null) }
     val currentEntry by navController.currentBackStackEntryAsState()
     val currentRoute = currentEntry?.destination?.route
     val restartSetup: () -> Unit = {
@@ -284,6 +289,12 @@ fun KmailNavHost(
             arguments = listOf(navArgument("messageId") { type = NavType.LongType }),
             deepLinks = listOf(navDeepLink { uriPattern = "kmail://message/{messageId}" }),
         ) { entry ->
+            val preview = remember(entry) {
+                pendingReaderPreview?.takeIf { it.messageId == entry.arguments?.getLong("messageId") }
+            }
+            LaunchedEffect(entry) {
+                if (pendingReaderPreview === preview) pendingReaderPreview = null
+            }
             val leaveReader: () -> Unit = {
                 // An outgoing reader can still send an action completion during its exit animation.
                 // Never let it pop the inbox (or another screen) after Back already popped the reader.
@@ -306,6 +317,7 @@ fun KmailNavHost(
                 onBack = leaveReader,
                 onCompose = { mode, id -> navController.navigate(Routes.compose(mode, id)) },
                 visible = currentEntry == entry,
+                initialPreview = preview,
             )
         }
 
@@ -389,7 +401,10 @@ fun KmailNavHost(
                 }
             }
             HomeScreen(
-                onOpenMessage = { navController.navigate(Routes.reader(it)) },
+                onOpenMessage = { item ->
+                    pendingReaderPreview = ReaderPreview(item.id, item.subject, item.snippet)
+                    navController.navigate(Routes.reader(item.id))
+                },
                 onCompose = { navController.navigate(Routes.compose("new", -1L)) },
                 onOpenSettings = { navController.navigate(Routes.SETTINGS) },
                 onOpenDrafts = { navController.navigate(Routes.DRAFTS) },

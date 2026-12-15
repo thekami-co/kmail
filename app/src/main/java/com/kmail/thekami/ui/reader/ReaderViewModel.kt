@@ -124,8 +124,9 @@ class ReaderViewModel @Inject constructor(
         setPages(window.advance(direction))
         next.activate()
         // A page visited earlier already has its neighbors' IDs.
-        next.state.value.takeIf { it.openedId == next.messageId }?.let {
-            onNeighborsLoaded(next.messageId, it.olderId, it.newerId)
+        if (next.threadLoaded) {
+            val state = next.state.value
+            onNeighborsLoaded(next.messageId, state.olderId, state.newerId)
         }
     }
 
@@ -166,7 +167,10 @@ internal class ReaderPage(
     private var previewJob: Job? = null
     private var bodyScope: CoroutineScope? = null
     private var bodyJob: Job? = null
+    private var threadJob: Job? = null
     private var openedRead = false
+    var threadLoaded = false
+        private set
 
     /** Starts dark when the app is dark, so the email does not flash white first. */
     private var darkView = isDarkNow()
@@ -193,7 +197,21 @@ internal class ReaderPage(
         }
     }
 
-    private suspend fun loadHeader(entity: MessageEntity, folder: FolderEntity) {
+    private fun showOpenedHeader(entity: MessageEntity) {
+        _state.update { it.withOpenedHeader(entity, openedRead) }
+    }
+
+    private fun loadThread(scope: CoroutineScope, entity: MessageEntity, folder: FolderEntity? = null) {
+        if (threadLoaded || threadJob?.isActive == true) return
+        threadJob = scope.launch {
+            readerWork(onFailure = AppDiagnostics::readerFailed) {
+                val openedFolder = folder ?: folderDao.getById(entity.folderId) ?: return@readerWork
+                buildThread(entity, openedFolder)
+            }
+        }
+    }
+
+    private suspend fun buildThread(entity: MessageEntity, folder: FolderEntity) {
         val own = accountRepository.getAccount(entity.accountId)?.emailAddress.orEmpty()
         val candidates = messageDao.threadCandidates(
             entity.accountId,
@@ -204,23 +222,21 @@ internal class ReaderPage(
         val newerId = messageDao.newerThan(folder.id, entity.uidValidity, entity.receivedAtMillis, entity.uid)
         val folders = folderDao.listByAccount(entity.accountId)
         val thread = withContext(Dispatchers.Default) { ThreadBuilder.build(entity, candidates, own) }
-        _state.update {
-            it.copy(
-                subject = entity.subject,
-                previewSnippet = entity.snippet,
+        _state.update { current ->
+            val readById = current.thread.associateBy { it.id }
+            current.copy(
                 thread = thread.map { item ->
-                    if (openedRead && item.id == messageId) item.copy(isRead = true) else item
+                    val read = readById[item.id]?.isRead ?: item.isRead
+                    item.copy(isRead = read || (openedRead && item.id == messageId))
                 },
-                openedId = entity.id,
                 openedFolder = folder,
-                expanded = setOf(entity.id),
-                starred = entity.isStarred,
                 ownEmail = own,
                 folders = folders,
                 olderId = olderId,
                 newerId = newerId,
             )
         }
+        threadLoaded = true
         onNeighborsLoaded(entity.id, olderId, newerId)
     }
 
@@ -237,6 +253,7 @@ internal class ReaderPage(
         bodyScope?.cancel()
         bodyScope = null
         bodyJob = null
+        threadJob = null
         _state.update {
             it.copy(bodies = emptyMap(), loadingBodies = emptySet(), failedBodies = emptyMap(), expanded = setOf(messageId))
         }
@@ -246,17 +263,27 @@ internal class ReaderPage(
 
     private fun loadOpenedBody() {
         if (bodyJob?.isActive == true) return
-        bodyJob = bodyScope?.launch {
+        val scope = bodyScope ?: return
+        bodyJob = scope.launch {
             _state.update { it.copy(error = null, loadingBodies = it.loadingBodies + messageId) }
             val result = readerWork(onFailure = AppDiagnostics::readerFailed) {
                 val entity = messageDao.getById(messageId)?.takeIf { it.removedAtMillis == null }
-                val folder = entity?.let { folderDao.getById(it.folderId) }
-                if (entity == null || folder == null) {
+                if (entity == null) {
                     _state.update { it.copy(missing = true, loadingBodies = it.loadingBodies - messageId) }
                     return@readerWork BodyLoad.Ok
                 }
-                if (_state.value.openedId != messageId) loadHeader(entity, folder)
-                loadBody(entity, folder)
+                if (_state.value.openedId != messageId) showOpenedHeader(entity)
+                val cached = readCachedBody(messageId)
+                if (cached != null) {
+                    // A cached message can render before any conversation or folder lookup finishes.
+                    loadThread(scope, entity)
+                    presentBody(entity, cached)
+                    return@readerWork BodyLoad.Ok
+                }
+                val folder = folderDao.getById(entity.folderId)
+                    ?: return@readerWork BodyLoad.Failed(MailError.Unknown("missing"))
+                loadThread(scope, entity, folder)
+                fetchBody(entity, folder)
             } ?: BodyLoad.Failed(MailError.Unknown())
             if (result is BodyLoad.Failed) {
                 _state.update { it.copy(error = result.error, loadingBodies = it.loadingBodies - messageId) }
@@ -274,6 +301,11 @@ internal class ReaderPage(
             presentBody(entity, cached)
             return BodyLoad.Ok
         }
+        return fetchBody(entity, folder)
+    }
+
+    private suspend fun fetchBody(entity: MessageEntity, folder: FolderEntity): BodyLoad {
+        val id = entity.id
         val provider = providers.forAccount(entity.accountId) ?: return BodyLoad.Failed(MailError.Unknown("missing"))
         val remote = RemoteFolder(folder.remoteName, folder.displayName, folder.role)
         val raw = when (val r = provider.fetchRawMessage(remote, entity.uidValidity, entity.uid)) {
@@ -437,6 +469,16 @@ internal class ReaderPage(
         _state.update { it.copy(finished = true) }
     }
 }
+
+/** Enough to show the message without waiting for its conversation to be assembled. */
+internal fun ReaderUiState.withOpenedHeader(entity: MessageEntity, openedRead: Boolean): ReaderUiState = copy(
+    subject = entity.subject,
+    previewSnippet = entity.snippet,
+    thread = listOf(entity.toThreadItem().copy(isRead = openedRead || entity.isRead)),
+    openedId = entity.id,
+    expanded = setOf(entity.id),
+    starred = entity.isStarred,
+)
 
 /** Back or a page change cancels reader work; cancellation isn't a mail failure. */
 internal suspend fun <T> readerWork(onFailure: (Exception) -> Unit, block: suspend () -> T): T? = try {

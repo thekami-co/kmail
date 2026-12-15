@@ -118,7 +118,7 @@ private enum class ListKind { Loading, Empty, Failed, Messages }
 @Composable
 fun HomeScreen(
     onAddAccount: () -> Unit,
-    onOpenMessage: (Long) -> Unit,
+    onOpenMessage: (MessageItem) -> Unit,
     onCompose: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenDrafts: () -> Unit,
@@ -148,7 +148,9 @@ fun HomeScreen(
     val selecting = state.selectedIds.isNotEmpty()
     // Scrolling the list down hides the top row, scrolling up brings it back.
     val barMaxPx = with(LocalDensity.current) { 64.dp.toPx() }
-    val barState = remember(barMaxPx) { CollapsingBarState(barMaxPx) }
+    val barState = rememberSaveable(barMaxPx, saver = CollapsingBarState.saver(barMaxPx)) {
+        CollapsingBarState(barMaxPx)
+    }
     barState.enabled = !searching && !selecting
     LaunchedEffect(searching, selecting) { if (searching || selecting) barState.show() }
     BackHandler(enabled = selecting) { vm.clearSelection() }
@@ -361,7 +363,7 @@ fun HomeScreen(
                                                     selected = item.id in state.selectedIds,
                                                     selecting = selecting,
                                                     showAccountDot = state.sidebar.size > 1,
-                                                    onClick = { if (selecting) vm.toggleSelect(item.id) else onOpenMessage(item.id) },
+                                                    onClick = { if (selecting) vm.toggleSelect(item.id) else onOpenMessage(item) },
                                                     onLongClick = { haptics.performHapticFeedback(HapticFeedbackType.LongPress); vm.toggleSelect(item.id) },
                                                     onToggleStar = { haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove); vm.toggleStar(item.id, !item.isStarred) },
                                                     onArchive = { vm.archiveOne(item.id) },

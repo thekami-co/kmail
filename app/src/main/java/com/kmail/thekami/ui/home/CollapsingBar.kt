@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -23,8 +24,8 @@ import kotlin.math.roundToInt
  * 0 is fully shown, -maxPx is fully hidden.
  */
 @Stable
-class CollapsingBarState(private val maxPx: Float) {
-    var offset by mutableFloatStateOf(0f)
+class CollapsingBarState(private val maxPx: Float, initialHiddenFraction: Float = 0f) {
+    var offset by mutableFloatStateOf(-maxPx * initialHiddenFraction.coerceIn(0f, 1f))
         private set
 
     /** Off while searching or selecting, so the bar never hides then. */
@@ -52,6 +53,13 @@ class CollapsingBarState(private val maxPx: Float) {
             }
             return Velocity.Zero
         }
+    }
+
+    companion object {
+        fun saver(maxPx: Float): Saver<CollapsingBarState, Float> = Saver(
+            save = { it.hiddenFraction },
+            restore = { CollapsingBarState(maxPx, it) },
+        )
     }
 }
 
