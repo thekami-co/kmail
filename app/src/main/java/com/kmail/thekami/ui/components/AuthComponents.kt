@@ -74,6 +74,7 @@ internal fun AuthLayout(
     ) {
         // Read the size here. Nested lambdas have a different implicit receiver.
         val wide = maxWidth >= 720.dp && maxWidth > maxHeight
+        val formPadding = if (maxWidth < 360.dp) 16.dp else 24.dp
         if (wide) {
             Column(Modifier.fillMaxSize().padding(horizontal = 40.dp)) {
                 TopBar(onBack, actions)
@@ -100,7 +101,7 @@ internal fun AuthLayout(
             Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
                 Column(
                     modifier = Modifier.widthIn(max = 480.dp).fillMaxSize()
-                        .padding(horizontal = if (maxWidth < 360.dp) 16.dp else 24.dp),
+                        .padding(horizontal = formPadding),
                 ) {
                     TopBar(onBack, actions)
                     ScrollingForm(Modifier.weight(1f).fillMaxWidth(), centered) {
