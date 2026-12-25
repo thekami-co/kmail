@@ -146,6 +146,30 @@ interface MessageDao {
     )
     fun observeUnreadCounts(): Flow<List<FolderUnread>>
 
+    // Apply options before LIMIT so a sparse filter or oldest-first order can reach the
+    // entire cache. Keep the indexed, simple newest-first queries for the default path.
+    @Query(
+        """
+        SELECT m.* FROM messages m JOIN folders f ON f.id = m.folderId
+        WHERE m.uidValidity = f.uidValidity AND m.removedAtMillis IS NULL
+          AND ((:folderId IS NOT NULL AND m.folderId = :folderId)
+            OR (:folderId IS NULL AND :starredMailbox = 1 AND m.isStarred = 1 AND f.role NOT IN ('TRASH', 'SPAM'))
+            OR (:folderId IS NULL AND :starredMailbox = 0 AND f.role = 'INBOX' AND (:unreadMailbox = 0 OR m.isRead = 0)))
+          AND (:q = '' OR instr(m.searchHeaders, :q) > 0 OR instr(m.searchSnippet, :q) > 0)
+          AND (:filter != 'UNREAD' OR m.isRead = 0)
+          AND (:filter != 'STARRED' OR m.isStarred = 1)
+          AND (:filter != 'ATTACHMENTS' OR m.hasAttachments = 1)
+        ORDER BY CASE :sort WHEN 'UNREAD_FIRST' THEN m.isRead WHEN 'READ_FIRST' THEN 1 - m.isRead ELSE 0 END,
+                 CASE WHEN :sort = 'OLDEST' THEN m.receivedAtMillis END ASC,
+                 m.receivedAtMillis DESC, m.uid DESC, m.id DESC
+        LIMIT :limit
+        """,
+    )
+    fun observeFilteredMailbox(
+        folderId: Long?, starredMailbox: Boolean, unreadMailbox: Boolean,
+        q: String, filter: String, sort: String, limit: Int,
+    ): Flow<List<MessageEntity>>
+
     // Search runs in Room over every cached row, not only the newest list page.
     @Query(
         "SELECT m.* FROM messages m JOIN folders f ON f.id = m.folderId " +

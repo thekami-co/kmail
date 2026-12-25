@@ -108,6 +108,10 @@ internal class FakeMessageDao : MessageDao {
     override fun observeUnifiedInbox(limit: Int) = flowOf(emptyList<MessageEntity>())
     override fun observeStarred(limit: Int) = flowOf(emptyList<MessageEntity>())
     override fun observeUnreadInbox(limit: Int) = flowOf(emptyList<MessageEntity>())
+    override fun observeFilteredMailbox(
+        folderId: Long?, starredMailbox: Boolean, unreadMailbox: Boolean,
+        q: String, filter: String, sort: String, limit: Int,
+    ) = flowOf(emptyList<MessageEntity>())
     override fun observeUnreadCounts() = flowOf(emptyList<FolderUnread>())
     override fun searchUnifiedInbox(q: String, limit: Int) = flowOf(emptyList<MessageEntity>())
     override fun searchStarred(q: String, limit: Int) = flowOf(emptyList<MessageEntity>())

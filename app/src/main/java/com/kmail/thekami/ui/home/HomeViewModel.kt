@@ -23,6 +23,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -38,6 +39,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -126,10 +128,11 @@ private data class Data(
     val unread: Map<Long, Int>,
 )
 
-private data class MailboxQuery(val selection: MailboxSelection, val search: String)
+private data class MailboxQuery(val selection: MailboxSelection, val search: String, val options: ListOptions)
 private data class MessagePage(val request: MailboxQuery, val limit: Int, val rows: List<MessageEntity>)
 
-private fun mailboxQuery(selection: MailboxSelection, text: String) = MailboxQuery(selection, normalizeMailboxSearch(text.trim()))
+private fun mailboxQuery(selection: MailboxSelection, text: String, options: ListOptions) =
+    MailboxQuery(selection, normalizeMailboxSearch(text.trim()), options)
 
 internal const val MAILBOX_PAGE_SIZE = 100
 internal fun mailboxQueryLimit(visibleLimit: Int): Int = visibleLimit + 1
@@ -164,6 +167,9 @@ class HomeViewModel @Inject constructor(
 
     private val selection = MutableStateFlow<MailboxSelection>(MailboxSelection.Unified)
     private val query = MutableStateFlow("")
+    val searchText: StateFlow<String> = query
+    private val pendingStars = MutableStateFlow<Map<Long, Boolean>>(emptyMap())
+    val starChanges: StateFlow<Map<Long, Boolean>> = pendingStars
     private val visibleLimit = MutableStateFlow(MAILBOX_PAGE_SIZE)
     private val accountRefreshing = MutableStateFlow(false)
     private val mailboxSync = MailboxSyncTracker()
@@ -172,12 +178,20 @@ class HomeViewModel @Inject constructor(
         Extras(options = ListOptions(inboxPrefs.sortOrder.value, inboxPrefs.listFilter.value)),
     )
 
-    private val messages = combine(selection, query, visibleLimit) { sel, text, limit -> mailboxQuery(sel, text) to limit }
+    private val options = extras.map { it.options }.distinctUntilChanged()
+    private val messages = combine(selection, query, visibleLimit, options) { sel, text, limit, opts ->
+        mailboxQuery(sel, text, opts) to limit
+    }
         .distinctUntilChanged()
         .flatMapLatest { (request, limit) ->
             val (sel, q) = request
             val queryLimit = mailboxQueryLimit(limit)
-            val rows = if (q.isEmpty()) {
+            val rows = if (request.options != ListOptions()) {
+                messageDao.observeFilteredMailbox(
+                    (sel as? MailboxSelection.Folder)?.id, sel == MailboxSelection.Starred,
+                    sel == MailboxSelection.Unread, q, request.options.filter.name, request.options.sort.name, queryLimit,
+                )
+            } else if (q.isEmpty()) {
                 when (sel) {
                     MailboxSelection.Unified -> messageDao.observeUnifiedInbox(queryLimit)
                     MailboxSelection.Starred -> messageDao.observeStarred(queryLimit)
@@ -219,13 +233,13 @@ class HomeViewModel @Inject constructor(
         }
         // Room emits asynchronously when a search or mailbox changes. Never show the previous
         // result under the new label or let Select All include rows from that result.
-        val currentPage = d.messagePage.takeIf { it.request == mailboxQuery(c.selection, c.query) }
+        val currentPage = d.messagePage.takeIf { it.request == mailboxQuery(c.selection, c.query, c.extras.options) }
         val hasMoreCached = currentPage?.let { hasMoreCachedMail(it.rows.size, it.limit) } == true
-        val items = ListOptions.apply(
-            currentPage?.let { page -> page.rows.take(page.limit) }.orEmpty()
-                .filter { it.id !in c.extras.hidden }.map { it.toItem(colors[it.accountId] ?: 0) },
-            c.extras.options,
-        )
+        val items = currentPage?.let { page ->
+            page.rows.asSequence().take(page.limit)
+                .filterNot { it.id in c.extras.hidden }
+                .map { it.toItem(colors[it.accountId] ?: 0) }.toList()
+        }.orEmpty()
         HomeUiState(
             selection = c.selection,
             sidebar = sidebar,
@@ -237,14 +251,15 @@ class HomeViewModel @Inject constructor(
             error = c.error,
             accountErrors = c.extras.accountErrors,
             // Messages that disappeared (moved, deleted) cannot stay selected.
-            selectedIds = c.extras.selected intersect items.map { it.id }.toSet(),
+            selectedIds = if (c.extras.selected.isEmpty()) emptySet() else
+                items.mapNotNullTo(mutableSetOf()) { it.id.takeIf(c.extras.selected::contains) },
             notice = c.extras.notice,
             options = c.extras.options,
             unread = d.unread,
             noMoreOlder = c.extras.noMoreOlder && !hasMoreCached,
             hasMoreCached = hasMoreCached,
         )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
+    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
 
     private val _undo = MutableSharedFlow<UndoEvent>(extraBufferCapacity = 8)
     val undoEvents: SharedFlow<UndoEvent> = _undo.asSharedFlow()
@@ -259,7 +274,7 @@ class HomeViewModel @Inject constructor(
 
     fun onQuery(value: String) {
         if (query.value != value) clearSelection()
-        if (mailboxQuery(selection.value, value) != mailboxQuery(selection.value, query.value)) {
+        if (normalizeMailboxSearch(value.trim()) != normalizeMailboxSearch(query.value.trim())) {
             visibleLimit.value = MAILBOX_PAGE_SIZE
         }
         query.value = value
@@ -318,7 +333,9 @@ class HomeViewModel @Inject constructor(
     /** Loads the next older page of the shown folder, or of every inbox in the unified view. */
     fun loadMore() {
         val state = uiState.value
-        if (state.loadingMailbox || state.selection != selection.value || state.query != query.value) return
+        if (state.loadingMailbox || state.selection != selection.value || state.query != query.value ||
+            state.options != extras.value.options
+        ) return
         if (state.hasMoreCached) {
             visibleLimit.update(::nextMailboxLimit)
             return
@@ -372,8 +389,8 @@ class HomeViewModel @Inject constructor(
 
     fun selectAll() {
         val shown = uiState.value
-        if (shown.loadingMailbox || mailboxQuery(shown.selection, shown.query) != mailboxQuery(selection.value, query.value) ||
-            shown.options.filter != extras.value.options.filter
+        if (shown.loadingMailbox || mailboxQuery(shown.selection, shown.query, shown.options) !=
+            mailboxQuery(selection.value, query.value, extras.value.options)
         ) return
         extras.update { it.copy(selected = shown.messages.map { m -> m.id }.toSet()) }
     }
@@ -381,11 +398,15 @@ class HomeViewModel @Inject constructor(
     fun dismissNotice() = extras.update { it.copy(notice = null) }
 
     fun setSort(sort: SortOrder) {
+        if (extras.value.options.sort != sort) visibleLimit.value = MAILBOX_PAGE_SIZE
         inboxPrefs.setSortOrder(sort)
-        extras.update { it.copy(options = it.options.copy(sort = sort)) }
+        extras.update {
+            it.copy(options = it.options.copy(sort = sort), selected = if (it.options.sort == sort) it.selected else emptySet())
+        }
     }
 
     fun setFilter(filter: ListFilter) {
+        if (extras.value.options.filter != filter) visibleLimit.value = MAILBOX_PAGE_SIZE
         inboxPrefs.setListFilter(filter)
         extras.update {
             it.copy(
@@ -418,9 +439,15 @@ class HomeViewModel @Inject constructor(
     }
 
     fun toggleStar(id: Long, starred: Boolean) {
+        if (id in pendingStars.value) return
+        pendingStars.update { it + (id to starred) }
         viewModelScope.launch {
-            val result = actions.setStarred(listOf(id), starred)
-            if (result != MessageActionResult.Ok) extras.update { it.copy(notice = result) }
+            try {
+                val result = actions.setStarred(listOf(id), starred)
+                if (result != MessageActionResult.Ok) extras.update { it.copy(notice = result) }
+            } finally {
+                pendingStars.update { it - id }
+            }
         }
     }
 
