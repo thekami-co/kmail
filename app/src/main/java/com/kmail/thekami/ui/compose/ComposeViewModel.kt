@@ -151,8 +151,8 @@ class ComposeViewModel @Inject constructor(
 
     private var inReplyTo: String? = null
     private var references: List<String> = emptyList()
-    /** Set once the message was sent or discarded, so autosave can never bring the draft back. */
     private val saveLock = Mutex()
+    /** Set once the message was sent or discarded, so autosave can never bring the draft back. */
     private var finished = false
     private var leaveRequested = false
 
@@ -178,6 +178,12 @@ class ComposeViewModel @Inject constructor(
     }
 
     // ---- prefill ----
+
+    fun retryOriginal() {
+        if (!_state.value.originalUnavailable || _state.value.loading || leaveRequested) return
+        _state.update { it.copy(loading = true) }
+        viewModelScope.launch { prepare() }
+    }
 
     private suspend fun prepare() {
         val accounts = accountRepository.observeAccounts().first()
@@ -274,6 +280,7 @@ class ComposeViewModel @Inject constructor(
             }
         }
 
+        if (leaveRequested) return
         _state.value = ComposeUiState(
             mode = mode,
             accounts = accounts,
@@ -591,8 +598,11 @@ class ComposeViewModel @Inject constructor(
     fun discard() {
         if (_state.value.sending || _state.value.savingDraft || _state.value.addingAttachments || finished) return
         finished = true
-        draftStore.deleteDetached(draftId)
-        _state.update { it.copy(dirty = false, closeRequested = true) }
+        _state.update { it.copy(dirty = false, savingDraft = true) }
+        viewModelScope.launch {
+            saveLock.withLock { draftStore.deleteDetached(draftId) }
+            _state.update { it.copy(savingDraft = false, closeRequested = true) }
+        }
     }
 
     // ---- send ----

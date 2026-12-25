@@ -150,10 +150,6 @@ fun ComposeScreen(
             onClose()
         }
     }
-    // Switching to reply all or forward changes the text, so the editor takes it over again.
-    LaunchedEffect(state.mode) {
-        if (!state.loading) body = TextFieldValue(state.body, TextRange.Zero)
-    }
     LaunchedEffect(state.closeRequested) {
         if (state.closeRequested) {
             if (state.draftUnavailable) Toast.makeText(context, R.string.draft_unavailable, Toast.LENGTH_LONG).show()
@@ -242,6 +238,16 @@ fun ComposeScreen(
             Box(Modifier.padding(padding).fillMaxSize(), contentAlignment = Alignment.Center) { KmailSpinner() }
             return@Scaffold
         }
+        if (state.originalUnavailable) {
+            com.kmail.thekami.ui.components.ErrorState(
+                title = stringResource(R.string.reader_body_failed),
+                message = stringResource(R.string.mail_content_incomplete),
+                retryLabel = stringResource(R.string.connecting_retry),
+                onRetry = vm::retryOriginal,
+                modifier = Modifier.padding(padding),
+            )
+            return@Scaffold
+        }
         Column(
             Modifier
                 .padding(padding)
@@ -264,9 +270,6 @@ fun ComposeScreen(
                 )
                 .verticalScroll(editorScroll),
         ) {
-            if (state.originalUnavailable) {
-                MailNotice(stringResource(R.string.reader_body_failed), Modifier.padding(16.dp))
-            }
             if (state.fromId == null) {
                 MailNotice(stringResource(R.string.compose_error_no_account), Modifier.padding(16.dp))
             }
@@ -410,7 +413,7 @@ fun ComposeScreen(
                     body = it
                     vm.onBody(it.text)
                 },
-                enabled = !state.loading,
+                enabled = !state.loading && !state.sending && !state.savingDraft,
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp),
                 textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
                 cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
@@ -526,9 +529,22 @@ private fun SignaturePreview(html: String) {
 @Composable
 private fun AttachmentChip(attachment: ComposeAttachment, enabled: Boolean, onRemove: () -> Unit) {
     val context = LocalContext.current
+    var details by remember(attachment) { mutableStateOf(false) }
+    if (details) {
+        AlertDialog(
+            onDismissRequest = { details = false },
+            title = { Text(stringResource(R.string.home_attachment)) },
+            text = {
+                Text("${attachment.name}\n${attachment.mimeType}\n${Formatter.formatShortFileSize(context, attachment.bytes.size.toLong())}",
+                    Modifier.verticalScroll(rememberScrollState()))
+            },
+            confirmButton = { TextButton(onClick = { details = false }) { Text(stringResource(R.string.credentials_help_close)) } },
+        )
+    }
     InputChip(
         selected = false,
-        onClick = {},
+        enabled = enabled,
+        onClick = { details = true },
         label = {
             Text(
                 "${attachment.name} · ${Formatter.formatShortFileSize(context, attachment.bytes.size.toLong())}",
@@ -544,7 +560,7 @@ private fun AttachmentChip(attachment: ComposeAttachment, enabled: Boolean, onRe
             Icon(
                 AppIcons.Close,
                 contentDescription = stringResource(R.string.compose_remove_attachment, attachment.name),
-                modifier = Modifier.size(18.dp).clip(CircleShape).clickable(enabled = enabled, onClick = onRemove),
+                modifier = Modifier.size(40.dp).clip(CircleShape).clickable(enabled = enabled, onClick = onRemove).padding(10.dp),
             )
         },
     )
