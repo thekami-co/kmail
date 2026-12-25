@@ -1,6 +1,9 @@
 package com.kmail.thekami.ui.compose
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import com.kmail.thekami.ui.theme.rememberReducedMotion
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -41,6 +44,7 @@ import com.kmail.thekami.R
 @Composable
 internal fun QuoteBlock(quote: String, onRemove: () -> Unit) {
     if (quote.isBlank()) return
+    val reduced = rememberReducedMotion()
     var open by rememberSaveable { mutableStateOf(false) }
     val scheme = MaterialTheme.colorScheme
     val parts = remember(quote) { ComposeBody.quoteParts(quote) }
@@ -62,8 +66,8 @@ internal fun QuoteBlock(quote: String, onRemove: () -> Unit) {
         }
         AnimatedVisibility(
             visible = open,
-            enter = expandVertically(tween(240)) + fadeIn(tween(240)),
-            exit = shrinkVertically(tween(200)) + fadeOut(tween(160)),
+            enter = if (reduced) EnterTransition.None else expandVertically(tween(240)) + fadeIn(tween(240)),
+            exit = if (reduced) ExitTransition.None else shrinkVertically(tween(200)) + fadeOut(tween(160)),
         ) {
             Column(Modifier.padding(top = 12.dp)) {
                 Text(parts.first, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)

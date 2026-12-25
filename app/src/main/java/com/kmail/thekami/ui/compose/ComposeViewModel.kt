@@ -94,6 +94,8 @@ data class ComposeUiState(
     val incompleteOriginal: Boolean = false,
     val deliveryUncertain: Boolean = false,
     val loading: Boolean = true,
+    val addingAttachments: Boolean = false,
+    val draftUnavailable: Boolean = false,
     val sending: Boolean = false,
     val savingDraft: Boolean = false,
     val dirty: Boolean = false,
@@ -101,7 +103,9 @@ data class ComposeUiState(
     val sent: Boolean = false,
     val closeRequested: Boolean = false,
     val suggestions: List<Suggestion> = emptyList(),
-)
+) {
+    val canSend: Boolean get() = !loading && !addingAttachments && !sending && !savingDraft && !sent && !closeRequested
+}
 
 private const val MAX_ATTACHMENT_BYTES = 15L * 1024 * 1024
 private const val AUTOSAVE_MS = 1_500L
@@ -163,6 +167,12 @@ class ComposeViewModel @Inject constructor(
         val accounts = accountRepository.observeAccounts().first()
 
         val saved = openedDraftId?.let { draftStore.load(it) }
+        // A temporarily unreadable draft must never be overwritten by an empty composer.
+        if (openedDraftId != null && saved == null) {
+            finished = true
+            _state.update { it.copy(closeRequested = true, draftUnavailable = true) }
+            return
+        }
         if (saved != null) {
             inReplyTo = saved.inReplyTo
             references = saved.references
@@ -225,11 +235,7 @@ class ComposeViewModel @Inject constructor(
             val own = accounts.firstOrNull { it.id == fromId }?.emailAddress.orEmpty()
             val parsed = loadParsed(source)
             if (parsed != null) {
-                val draft = if (mode == "forward") {
-                    ReplyBuilder.forward(parsed, forwardHeader(parsed))
-                } else {
-                    ReplyBuilder.reply(parsed, own, mode == "replyall", quoteHeader(parsed))
-                }
+                val draft = buildReply(parsed, own, mode)
                 // A trailing comma makes each address a chip right away.
                 to = draft.to.joinToString("") { "$it, " }
                 cc = draft.cc.joinToString("") { "$it, " }
@@ -286,6 +292,12 @@ class ComposeViewModel @Inject constructor(
         }
     }
 
+    private suspend fun buildReply(parsed: ParsedMessage, own: String, mode: String) =
+        withContext(Dispatchers.Default) {
+            if (mode == "forward") ReplyBuilder.forward(parsed, forwardHeader(parsed))
+            else ReplyBuilder.reply(parsed, own, mode == "replyall", quoteHeader(parsed))
+        }
+
     private fun formatDate(millis: Long?) = millis?.let {
         DateUtils.formatDateTime(
             context, it,
@@ -336,20 +348,24 @@ class ComposeViewModel @Inject constructor(
     fun onBody(value: String) = edit { it.copy(body = value) }
     fun removeQuote() = edit { it.copy(quote = "") }
 
+    private var switchJob: Job? = null
+
     /** Switches a reply to reply all or forward, and back, and keeps what was typed. */
     fun switchMode(newMode: String) {
+        switchJob?.cancel()
         val current = _state.value
         if (newMode == current.mode || sourceId < 0) return
-        viewModelScope.launch {
+        switchJob = viewModelScope.launch {
             val source = messageDao.getById(sourceId) ?: return@launch
             val own = current.accounts.firstOrNull { it.id == current.fromId }?.emailAddress.orEmpty()
             val parsed = loadParsed(source) ?: return@launch
-            if (_state.value.let { it.sending || it.savingDraft || it.closeRequested || it.sent }) return@launch
-            val draft = if (newMode == "forward") {
-                ReplyBuilder.forward(parsed, forwardHeader(parsed))
-            } else {
-                ReplyBuilder.reply(parsed, own, newMode == "replyall", quoteHeader(parsed))
-            }
+            val draft = buildReply(parsed, own, newMode)
+            // An async fetch must never overwrite newly edited recipients or the subject.
+            val latest = _state.value
+            if (latest.sending || latest.savingDraft || latest.closeRequested || latest.sent ||
+                latest.fromId != current.fromId || latest.to != current.to || latest.cc != current.cc ||
+                latest.subject != current.subject
+            ) return@launch
             inReplyTo = draft.inReplyTo
             references = draft.references
             edit {
@@ -381,27 +397,33 @@ class ComposeViewModel @Inject constructor(
     }
 
     fun addAttachments(uris: List<Uri>) {
-        if (_state.value.sending || _state.value.loading) return
+        if (!_state.value.canSend || uris.isEmpty()) return
+        switchJob?.cancel()
+        _state.update { it.copy(addingAttachments = true) }
         viewModelScope.launch {
-            val added = mutableListOf<ComposeAttachment>()
-            val failures = mutableListOf<AttachmentRead.Failed>()
-            var total = _state.value.attachments.sumOf { it.bytes.size.toLong() }
-            for (uri in uris) {
-                when (val result = withContext(Dispatchers.IO) { readUri(uri, MAX_ATTACHMENT_BYTES - total) }) {
-                    is AttachmentRead.Failed -> failures += result
-                    is AttachmentRead.Loaded -> {
-                        total += result.attachment.bytes.size
-                        added += result.attachment
-                    }
-                }
-            }
-            if (added.isNotEmpty() && !_state.value.sending && !_state.value.loading) {
-                edit { it.copy(attachments = it.attachments + added) }
-                if (failures.isNotEmpty()) _state.update { it.copy(error = failures.toOmissionError()) }
-            } else if (failures.isNotEmpty()) {
-                _state.update { it.copy(error = failures.toOmissionError()) }
+            try {
+                importAttachments(uris)
+            } finally {
+                _state.update { it.copy(addingAttachments = false) }
             }
         }
+    }
+
+    private suspend fun importAttachments(uris: List<Uri>) {
+        val added = mutableListOf<ComposeAttachment>()
+        val failures = mutableListOf<AttachmentRead.Failed>()
+        var total = _state.value.attachments.sumOf { it.bytes.size.toLong() }
+        for (uri in uris) {
+            when (val result = withContext(Dispatchers.IO) { readUri(uri, MAX_ATTACHMENT_BYTES - total) }) {
+                is AttachmentRead.Failed -> failures += result
+                is AttachmentRead.Loaded -> {
+                    total += result.attachment.bytes.size
+                    added += result.attachment
+                }
+            }
+        }
+        if (added.isNotEmpty()) edit { it.copy(attachments = it.attachments + added) }
+        if (failures.isNotEmpty()) _state.update { it.copy(error = failures.toOmissionError()) }
     }
 
     private fun readUri(uri: Uri, limit: Long): AttachmentRead {
@@ -532,7 +554,7 @@ class ComposeViewModel @Inject constructor(
     }
 
     fun discard() {
-        if (_state.value.sending || _state.value.savingDraft) return
+        if (!_state.value.canSend || finished) return
         finished = true
         draftStore.deleteDetached(draftId)
         _state.update { it.copy(dirty = false, closeRequested = true) }
@@ -549,7 +571,7 @@ class ComposeViewModel @Inject constructor(
 
     private fun deliver(scheduleAt: Long?, confirmed: Boolean = false) {
         val s = _state.value
-        if (s.sending || s.loading || s.savingDraft || s.closeRequested) return
+        if (!s.canSend || finished) return
         if (s.deliveryUncertain && !confirmed) return
         val to = Recipients.parse(s.to)
         val cc = Recipients.parse(s.cc)

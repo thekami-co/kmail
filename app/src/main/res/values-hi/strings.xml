@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="draft_unavailable">ड्राफ़्ट नहीं खुल सका। बाद में फिर कोशिश करें।</string>
     <string name="app_tagline">एक मेल क्लाइंट</string>
     <string name="settings_signature_title">सिग्नेचर</string>
     <string name="settings_cancel">रद्द करें</string>

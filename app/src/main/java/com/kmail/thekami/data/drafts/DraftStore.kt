@@ -8,7 +8,6 @@ import com.kmail.thekami.data.security.SecretUnavailableException
 import com.kmail.thekami.domain.model.Draft
 import com.kmail.thekami.domain.model.DraftSummary
 import dagger.hilt.android.qualifiers.ApplicationContext
-import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
@@ -44,9 +43,12 @@ class DraftStore @Inject constructor(
 
     /** False if the draft could not be written, for example when the Keystore key is unavailable. */
     suspend fun save(draft: Draft): Boolean = withContext(Dispatchers.IO) {
-        val ok = write(draft)
-        if (ok) refresh()
-        ok
+        synchronized(lock) {
+            if (!write(draft)) return@synchronized false
+            _summaries.value = (_summaries.value.filterNot { it.id == draft.id } + draft.summary())
+                .sortedByDescending { it.updatedAtMillis }
+            true
+        }
     }
 
     /** Survives the screen that started it, so leaving the composer never loses the last edit. */
@@ -58,8 +60,11 @@ class DraftStore @Inject constructor(
 
     fun deleteDetached(id: String) {
         scope.launch {
-            synchronized(lock) { if (isValidId(id)) file(id).delete() }
-            refresh()
+            synchronized(lock) {
+                if (isValidId(id) && (file(id).delete() || !file(id).exists())) {
+                    _summaries.value = _summaries.value.filterNot { it.id == id }
+                }
+            }
         }
     }
 
@@ -77,20 +82,18 @@ class DraftStore @Inject constructor(
 
     private fun file(id: String) = File(dir, "$id.draft")
 
-    private fun write(draft: Draft): Boolean = synchronized(lock) {
+    private fun write(draft: Draft): Boolean {
         if (!isValidId(draft.id)) return false
         val target = file(draft.id)
         val atomic = AtomicFile(target)
         var stream: FileOutputStream? = null
-        try {
+        return try {
             if ((!dir.exists() && !dir.mkdirs()) || !dir.isDirectory) return false
             val blob = cipher.encrypt(DraftCodec.encode(draft), draft.id.toByteArray())
-            val out = ByteArrayOutputStream()
-            out.write(blob.iv.size)
-            out.write(blob.iv)
-            out.write(blob.ciphertext)
             stream = atomic.startWrite()
-            stream.write(out.toByteArray())
+            stream.write(blob.iv.size)
+            stream.write(blob.iv)
+            stream.write(blob.ciphertext)
             atomic.finishWrite(stream)
             stream = null
             true
@@ -121,20 +124,20 @@ class DraftStore @Inject constructor(
         }
     }
 
-    private fun refresh() {
+    private fun Draft.summary() = DraftSummary(
+        id = id,
+        to = to.trim(),
+        subject = subject.trim(),
+        preview = body.lineSequence().firstOrNull { it.isNotBlank() && !it.startsWith("-- ") }.orEmpty().take(100),
+        updatedAtMillis = updatedAtMillis,
+    )
+
+    private fun refresh() = synchronized(lock) {
         val ids = dir.listFiles { f -> f.name.endsWith(".draft") }
             ?.map { it.name.removeSuffix(".draft") }.orEmpty()
-        _summaries.value = ids.mapNotNull { read(it) }
+        // Project each draft before sorting so attachment arrays aren't retained for the whole mailbox.
+        _summaries.value = ids.mapNotNull { read(it)?.summary() }
             .sortedByDescending { it.updatedAtMillis }
-            .map { d ->
-                DraftSummary(
-                    id = d.id,
-                    to = d.to.trim(),
-                    subject = d.subject.trim(),
-                    preview = d.body.lines().firstOrNull { it.isNotBlank() && !it.startsWith("-- ") }.orEmpty().take(100),
-                    updatedAtMillis = d.updatedAtMillis,
-                )
-            }
     }
 
     companion object {

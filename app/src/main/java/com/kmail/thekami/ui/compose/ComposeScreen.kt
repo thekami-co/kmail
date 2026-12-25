@@ -12,6 +12,9 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import com.kmail.thekami.ui.theme.rememberReducedMotion
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -118,9 +121,10 @@ fun ComposeScreen(
         }
     }
     // The page eases in once the draft is ready.
+    val reduced = rememberReducedMotion()
     val appear by animateFloatAsState(
         targetValue = if (state.loading) 0f else 1f,
-        animationSpec = tween(240),
+        animationSpec = tween(if (reduced) 0 else 200),
         label = "compose-appear",
     )
 
@@ -150,7 +154,12 @@ fun ComposeScreen(
     LaunchedEffect(state.mode) {
         if (!state.loading) body = TextFieldValue(state.body, TextRange.Zero)
     }
-    LaunchedEffect(state.closeRequested) { if (state.closeRequested) onClose() }
+    LaunchedEffect(state.closeRequested) {
+        if (state.closeRequested) {
+            if (state.draftUnavailable) Toast.makeText(context, R.string.draft_unavailable, Toast.LENGTH_LONG).show()
+            onClose()
+        }
+    }
 
     val attachLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         if (uris.isNotEmpty()) vm.addAttachments(uris)
@@ -162,7 +171,7 @@ fun ComposeScreen(
     // While the message is on its way nothing can be typed, so nothing typed can be lost.
     val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
     LaunchedEffect(state.sending) { if (state.sending) focusManager.clearFocus() }
-    val canSend = !state.sending && !state.loading && !state.savingDraft
+    val canSend = state.canSend
 
     Scaffold(
         modifier = modifier,
@@ -220,6 +229,9 @@ fun ComposeScreen(
             )
         },
     ) { padding ->
+        if (state.loading || state.addingAttachments || state.sending || state.savingDraft) {
+            LinearProgressIndicator(Modifier.padding(padding).fillMaxWidth())
+        }
         Column(
             Modifier
                 .padding(padding)
@@ -345,8 +357,8 @@ fun ComposeScreen(
             }
             AnimatedVisibility(
                 visible = state.showCcBcc,
-                enter = expandVertically(tween(240)) + fadeIn(tween(240)),
-                exit = shrinkVertically(tween(200)) + fadeOut(tween(160)),
+                enter = if (reduced) EnterTransition.None else expandVertically(tween(240)) + fadeIn(tween(240)),
+                exit = if (reduced) ExitTransition.None else shrinkVertically(tween(200)) + fadeOut(tween(160)),
             ) {
                 Column {
                     RecipientRow(R.string.compose_cc, state.cc, vm::onCc, onFocus = { focusField(RecipientKind.CC) })
@@ -374,8 +386,8 @@ fun ComposeScreen(
             // Attachments, as chips
             AnimatedVisibility(
                 visible = state.attachments.isNotEmpty(),
-                enter = expandVertically(tween(240)) + fadeIn(tween(240)),
-                exit = shrinkVertically(tween(200)) + fadeOut(tween(160)),
+                enter = if (reduced) EnterTransition.None else expandVertically(tween(240)) + fadeIn(tween(240)),
+                exit = if (reduced) ExitTransition.None else shrinkVertically(tween(200)) + fadeOut(tween(160)),
             ) {
                 Column {
                     Row(
@@ -418,7 +430,7 @@ fun ComposeScreen(
             )
 
             // The signature of the From address. It is added when the message is sent.
-            Crossfade(targetState = state.signatureHtml, animationSpec = tween(220), label = "signature") { html ->
+            Crossfade(targetState = state.signatureHtml, animationSpec = tween(if (reduced) 0 else 220), label = "signature") { html ->
                 SignaturePreview(html)
             }
             QuoteBlock(state.quote, vm::removeQuote)
@@ -535,7 +547,7 @@ private fun FieldDivider(active: Boolean = false) {
     val scheme = MaterialTheme.colorScheme
     val color by animateColorAsState(
         targetValue = if (active) scheme.primary else scheme.outlineVariant.copy(alpha = 0.6f),
-        animationSpec = tween(180),
+        animationSpec = tween(if (rememberReducedMotion()) 0 else 180),
         label = "divider",
     )
     HorizontalDivider(color = color)

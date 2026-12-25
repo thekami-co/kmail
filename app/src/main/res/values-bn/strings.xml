@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="draft_unavailable">ড্রাফটটি খোলা যায়নি। পরে আবার চেষ্টা করুন।</string>
     <string name="app_tagline">একটি মেইল ক্লায়েন্ট</string>
     <string name="settings_signature_title">সিগনেচার</string>
     <string name="settings_cancel">বাতিল</string>

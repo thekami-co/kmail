@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="draft_unavailable">Der Entwurf konnte nicht geöffnet werden. Versuche es später erneut.</string>
     <string name="app_tagline">Ein E-Mail-Client</string>
     <string name="settings_signature_title">Signatur</string>
     <string name="settings_cancel">Abbrechen</string>

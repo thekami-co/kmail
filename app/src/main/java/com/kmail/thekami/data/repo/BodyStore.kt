@@ -5,7 +5,6 @@ import com.kmail.thekami.data.security.EncryptedBlob
 import com.kmail.thekami.data.security.SecretCipher
 import com.kmail.thekami.data.security.SecretUnavailableException
 import dagger.hilt.android.qualifiers.ApplicationContext
-import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
 import javax.crypto.AEADBadTagException
@@ -54,15 +53,19 @@ class BodyStore(
         try {
             dir.mkdirs()
             val blob = cipher.encrypt(raw, aad(id))
-            val out = ByteArrayOutputStream()
-            out.write(blob.iv.size)
-            out.write(blob.iv)
-            out.write(blob.ciphertext)
             val tmp = File(dir, "$id.tmp")
-            tmp.writeBytes(out.toByteArray())
-            val ok = tmp.renameTo(fileFor(id))
+            try {
+                tmp.outputStream().use { out ->
+                    out.write(blob.iv.size)
+                    out.write(blob.iv)
+                    out.write(blob.ciphertext)
+                }
+                if (!tmp.renameTo(fileFor(id))) return false
+            } finally {
+                if (tmp.exists()) tmp.delete()
+            }
             trim()
-            ok
+            true
         } catch (e: SecretUnavailableException) {
             false
         } catch (e: IOException) {

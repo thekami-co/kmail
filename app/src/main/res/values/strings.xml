@@ -57,6 +57,7 @@
     <string name="error_protocol">The server answered in an unexpected way. Check the port and security type.</string>
     <string name="error_indeterminate">The move may have only partly completed. Check both folders and refresh before trying again.</string>
     <string name="error_unknown">Something went wrong.</string>
+    <string name="draft_unavailable">Could not open this draft. Try again later.</string>
     <string name="error_invalid_input">Some settings are not valid. Go back and check them.</string>
     <string name="error_already_exists">This account is already added.</string>
     <string name="error_storage">Couldn’t store your password securely on this device.</string>
