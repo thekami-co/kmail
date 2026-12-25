@@ -116,6 +116,7 @@ class SettingsViewModel @Inject constructor(
         val result = store.verify(pin)
         if (result is PinVerify.Ok) {
             store.clear()
+            manager.onLockDisabled()
             _lock.value = readLock()
         }
         return result

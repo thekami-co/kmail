@@ -12,6 +12,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.navigation.compose.rememberNavController
+import android.view.WindowManager
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -39,6 +42,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (lockStore.isEnabled) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         // A message handed over by another app is written once, not again after a rotation.
         if (savedInstanceState == null) incomingShare.offerFrom(intent)
         enableEdgeToEdge()
@@ -61,10 +65,20 @@ class MainActivity : AppCompatActivity() {
             KmailTheme(appearance.mode, appearance.amoled, appearance.palette) {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     val locked by lockManager.locked.collectAsStateWithLifecycle()
+                    val protectedWindow by lockManager.protectedWindow.collectAsStateWithLifecycle()
+                    DisposableEffect(protectedWindow) {
+                        if (protectedWindow) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                        else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                        onDispose { }
+                    }
+                    val navController = rememberNavController()
+                    val contentState = rememberSaveableStateHolder()
                     Box(Modifier.fillMaxSize()) {
-                        KmailNavHost()
-                        if (!locked) { RatePromptHost(); UpdateHost() }
-                        if (locked) {
+                        if (!locked) {
+                            contentState.SaveableStateProvider("mail") { KmailNavHost(navController) }
+                            RatePromptHost()
+                            UpdateHost()
+                        } else {
                             LockScreen(
                                 biometricAvailable = lockStore.biometricEnabled && Biometric.isAvailable(this@MainActivity),
                                 recovery = if (lockStore.hasRecovery) {

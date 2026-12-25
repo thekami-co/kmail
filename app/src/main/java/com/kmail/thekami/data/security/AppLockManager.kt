@@ -14,6 +14,8 @@ class AppLockManager @Inject constructor(
 ) {
     private val _locked = MutableStateFlow(config.isEnabled)
     val locked: StateFlow<Boolean> = _locked.asStateFlow()
+    private val _protected = MutableStateFlow(config.isEnabled)
+    val protectedWindow = _protected.asStateFlow()
     private var backgroundedAt: Long? = null
 
     fun onBackground(now: Long = SystemClock.elapsedRealtime()) {
@@ -34,6 +36,13 @@ class AppLockManager @Inject constructor(
 
     /** Called right after the user turned App Lock on inside the app. */
     fun onLockEnabled() {
+        _protected.value = true
+        _locked.value = false
+    }
+
+    fun onLockDisabled() {
+        backgroundedAt = null
+        _protected.value = false
         _locked.value = false
     }
 }

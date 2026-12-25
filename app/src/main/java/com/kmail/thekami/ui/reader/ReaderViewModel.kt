@@ -11,6 +11,7 @@ import com.kmail.thekami.data.db.MessageDao
 import com.kmail.thekami.data.db.MessageEntity
 import com.kmail.thekami.data.diagnostics.AppDiagnostics
 import com.kmail.thekami.data.prefs.ImagePrefs
+import com.kmail.thekami.data.prefs.ImageMode
 import com.kmail.thekami.data.repo.ReaderMoves
 import com.kmail.thekami.data.repo.AccountRepository
 import com.kmail.thekami.data.repo.BodyStore
@@ -164,6 +165,8 @@ internal class ReaderPage(
     private val onNeighborsLoaded: (Long, Long?, Long?) -> Unit,
 ) {
     private val pageScope = CoroutineScope(readerScope.coroutineContext + SupervisorJob(readerScope.coroutineContext[Job]))
+    val imageMode = imagePrefs.mode
+    var pendingAttachment: com.kmail.thekami.mail.ParsedAttachment? = null
     private var previewJob: Job? = null
     private var bodyScope: CoroutineScope? = null
     private var bodyJob: Job? = null
@@ -348,11 +351,17 @@ internal class ReaderPage(
 
     private suspend fun renderBody(id: Long, message: ParsedMessage, allowRemote: Boolean, storedCode: String? = null) {
         val dark = darkView
-        val sanitized = withContext(Dispatchers.Default) { HtmlSanitizer.render(message, allowRemote, dark) }
+        val allowed = allowRemote && imageMode.value != ImageMode.NEVER
+        val sanitized = withContext(Dispatchers.Default) { HtmlSanitizer.render(message, allowed, dark) }
+        if (darkView != dark || (allowed && imageMode.value == ImageMode.NEVER)) {
+            renderBody(id, message, allowed, storedCode)
+            return
+        }
         _state.update {
+            if (id != messageId && id !in it.expanded) return@update it.copy(loadingBodies = it.loadingBodies - id)
             val code = it.bodies[id]?.verificationCode ?: storedCode
             it.copy(
-                bodies = it.bodies + (id to LoadedBody(message, sanitized.html, sanitized.blockedRemoteCount, allowRemote, code)),
+                bodies = it.bodies + (id to LoadedBody(message, sanitized.html, sanitized.blockedRemoteCount, allowed, code)),
                 loadingBodies = it.loadingBodies - id,
                 failedBodies = it.failedBodies - id,
                 darkView = dark,
@@ -364,7 +373,7 @@ internal class ReaderPage(
     fun toggle(id: Long) {
         val s = _state.value
         if (id in s.expanded) {
-            _state.update { it.copy(expanded = it.expanded - id) }
+            _state.update { it.copy(expanded = it.expanded - id, bodies = if (id == messageId) it.bodies else it.bodies - id) }
             return
         }
         _state.update { it.copy(expanded = it.expanded + id) }
@@ -415,6 +424,7 @@ internal class ReaderPage(
     }
 
     fun setAllowRemote(id: Long, allow: Boolean) {
+        if (allow && imageMode.value == ImageMode.NEVER) return
         val message = state.value.bodies[id]?.message ?: return
         if (allow) message.from?.address?.let { imagePrefs.trust(it) }
         bodyScope?.launch { readerWork(onFailure = AppDiagnostics::readerFailed) { renderBody(id, message, allow) } }

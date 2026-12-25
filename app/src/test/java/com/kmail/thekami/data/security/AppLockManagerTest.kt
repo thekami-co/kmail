@@ -60,5 +60,9 @@ class AppLockManagerTest {
         config.isEnabled = true
         m.onLockEnabled()
         assertFalse(m.locked.value)
+        assertTrue(m.protectedWindow.value)
+        config.isEnabled = false
+        m.onLockDisabled()
+        assertFalse(m.protectedWindow.value)
     }
 }

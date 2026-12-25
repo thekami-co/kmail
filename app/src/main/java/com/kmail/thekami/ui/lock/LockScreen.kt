@@ -72,7 +72,7 @@ fun LockScreen(
     LaunchedEffect(biometricAvailable) { if (biometricAvailable) onBiometric() }
 
     val submit = {
-        if (!busy && pin.length >= 4) {
+        if (!busy && result !is PinVerify.Locked && pin.length >= 4) {
             scope.launch {
                 busy = true
                 val r = onVerify(pin)
@@ -82,6 +82,15 @@ fun LockScreen(
             }
         }
         Unit
+    }
+    LaunchedEffect(result is PinVerify.Locked) {
+        val wait = (result as? PinVerify.Locked)?.seconds ?: return@LaunchedEffect
+        val until = android.os.SystemClock.elapsedRealtime() + wait * 1000L
+        while (result is PinVerify.Locked) {
+            kotlinx.coroutines.delay(1000)
+            val left = (until - android.os.SystemClock.elapsedRealtime() + 999L) / 1000L
+            result = if (left > 0) PinVerify.Locked(left) else null
+        }
     }
     val error = when (val r = result) {
         PinVerify.Wrong -> stringResource(R.string.lock_wrong)
@@ -149,7 +158,7 @@ fun LockScreen(
                 AuthPrimaryButton(
                     text = stringResource(R.string.lock_unlock),
                     onClick = { submit() },
-                    enabled = pin.length >= 4 && !busy,
+                    enabled = pin.length >= 4 && !busy && result !is PinVerify.Locked,
                 )
                 if (biometricAvailable) {
                     TextButton(onClick = onBiometric) {

@@ -197,15 +197,18 @@ private fun ReaderPageContent(
     var menuOpen by remember { mutableStateOf(false) }
     var showMove by remember { mutableStateOf(false) }
     var pendingLink by remember { mutableStateOf<String?>(null) }
-    var pendingAttachment by remember { mutableStateOf<ParsedAttachment?>(null) }
+    val imageMode by page.imageMode.collectAsStateWithLifecycle()
     // The top bar slides away while reading down and comes back when scrolling up.
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
 
     val saveLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/octet-stream"),
     ) { uri ->
-        val attachment = pendingAttachment
-        pendingAttachment = null
+        val attachment = page.pendingAttachment
+        page.pendingAttachment = null
+        if (uri != null && attachment == null) {
+            Toast.makeText(context, R.string.reader_save_failed, Toast.LENGTH_SHORT).show()
+        }
         if (uri != null && attachment != null) {
             scope.launch {
                 val ok = withContext(Dispatchers.IO) {
@@ -364,6 +367,7 @@ private fun ReaderPageContent(
                                 expanded = item.id in state.expanded,
                                 body = state.bodies[item.id],
                                 showWebView = visible,
+                                blockRemote = imageMode == com.kmail.thekami.data.prefs.ImageMode.NEVER,
                                 loading = item.id in state.loadingBodies,
                                 failed = state.failedBodies[item.id],
                                 dark = state.darkView,
@@ -372,7 +376,7 @@ private fun ReaderPageContent(
                                 onCompose = { mode -> onCompose(mode, item.id) },
                                 onShowPictures = { page.setAllowRemote(item.id, true) },
                                 onSave = { attachment ->
-                                    pendingAttachment = attachment
+                                    page.pendingAttachment = attachment
                                     saveLauncher.launch(attachment.fileName)
                                 },
                                 onLink = { pendingLink = it },
@@ -532,6 +536,7 @@ private fun ThreadEntry(
     expanded: Boolean,
     body: LoadedBody?,
     showWebView: Boolean,
+    blockRemote: Boolean,
     loading: Boolean,
     failed: MailError?,
     dark: Boolean,
@@ -687,7 +692,7 @@ private fun ThreadEntry(
                         Text(stringResource(R.string.reader_unsubscribe))
                     }
                 }
-                if (body != null && body.blockedRemote > 0 && !body.allowRemote) {
+                if (!blockRemote && body != null && body.blockedRemote > 0 && !body.allowRemote) {
                     Row(
                         Modifier.fillMaxWidth().clickable(onClick = onShowPictures).padding(horizontal = 16.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -715,7 +720,7 @@ private fun ThreadEntry(
                 when {
                     body != null && showWebView -> EmailWebView(
                         html = body.html,
-                        allowRemote = body.allowRemote,
+                        allowRemote = body.allowRemote && !blockRemote,
                         dark = dark,
                         onLink = onLink,
                         modifier = Modifier.fillMaxWidth()
