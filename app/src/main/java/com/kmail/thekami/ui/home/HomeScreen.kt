@@ -2,6 +2,9 @@ package com.kmail.thekami.ui.home
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.togetherWith
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Animatable
@@ -13,7 +16,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.VisibilityThreshold
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -91,7 +93,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
@@ -127,7 +128,13 @@ fun HomeScreen(
     vm: HomeViewModel = hiltViewModel(),
 ) {
     val state by vm.uiState.collectAsStateWithLifecycle()
+    val searchText by vm.searchText.collectAsStateWithLifecycle()
+    val pendingStars by vm.starChanges.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val prefs = remember(context) { InboxPrefs.get(context) }
+    val showPhotos by prefs.showPhotos.collectAsStateWithLifecycle()
+    val rightAction by prefs.swipeRight.collectAsStateWithLifecycle()
+    val leftAction by prefs.swipeLeft.collectAsStateWithLifecycle()
     val haptics = LocalHapticFeedback.current
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
@@ -139,11 +146,11 @@ fun HomeScreen(
     // The list drops in from just under the search pill when searching starts.
     val fall = remember { Animatable(1f) }
     val fallPx = with(LocalDensity.current) { 48.dp.toPx() }
-    LaunchedEffect(searching) {
-        if (searching) {
+    LaunchedEffect(searching, reducedMotion) {
+        if (searching && !reducedMotion) {
             fall.snapTo(0f)
-            fall.animateTo(1f, tween(360, easing = CubicBezierEasing(0.2f, 0f, 0f, 1f)))
-        }
+            fall.animateTo(1f, tween(280, easing = CubicBezierEasing(0.2f, 0f, 0f, 1f)))
+        } else fall.snapTo(1f)
     }
     val selecting = state.selectedIds.isNotEmpty()
     // Scrolling the list down hides the top row, scrolling up brings it back.
@@ -152,6 +159,7 @@ fun HomeScreen(
         CollapsingBarState(barMaxPx)
     }
     barState.enabled = !searching && !selecting
+    barState.reducedMotion = reducedMotion
     LaunchedEffect(searching, selecting) { if (searching || selecting) barState.show() }
     BackHandler(enabled = selecting) { vm.clearSelection() }
     BackHandler(enabled = searching && !selecting) { searching = false; vm.onQuery("") }
@@ -159,6 +167,12 @@ fun HomeScreen(
         MoveDialog(state, onPick = { vm.moveSelected(it); showMove = false }, onDismiss = { showMove = false })
     }
 
+    val listKey = Triple(state.selection, state.options, state.query)
+    var previousList by remember { mutableStateOf(listKey) }
+    LaunchedEffect(listKey) {
+        if (listKey != previousList) listState.requestScrollToItem(0)
+        previousList = listKey
+    }
     val nearEnd by remember {
         derivedStateOf {
             val last = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
@@ -228,8 +242,8 @@ fun HomeScreen(
             floatingActionButton = {
                 AnimatedVisibility(
                     visible = !selecting && !searching,
-                    enter = scaleIn(spring(stiffness = Spring.StiffnessMediumLow)) + fadeIn(),
-                    exit = scaleOut(tween(150)) + fadeOut(tween(150)),
+                    enter = if (reducedMotion) EnterTransition.None else scaleIn(spring(stiffness = Spring.StiffnessMediumLow)) + fadeIn(),
+                    exit = if (reducedMotion) ExitTransition.None else scaleOut(tween(150)) + fadeOut(tween(150)),
                 ) {
                     ExtendedFloatingActionButton(
                         onClick = onCompose,
@@ -240,7 +254,7 @@ fun HomeScreen(
                 }
             },
             topBar = {
-                Crossfade(targetState = selecting, animationSpec = tween(180), label = "top-bar") { isSelecting ->
+                Crossfade(targetState = selecting, animationSpec = tween(if (reducedMotion) 0 else 180), label = "top-bar") { isSelecting ->
                     if (isSelecting) {
                         SelectionBar(
                             count = state.selectedIds.size,
@@ -259,6 +273,7 @@ fun HomeScreen(
                             CollapsingBar(barState) {
                             HomeTopBar(
                                 state = state,
+                                searchText = searchText,
                                 searching = searching,
                                 placeholder = stringResource(R.string.home_search_in, mailboxName),
                                 onQuery = vm::onQuery,
@@ -277,11 +292,6 @@ fun HomeScreen(
             },
         ) { padding ->
             val pullState = rememberPullToRefreshState()
-            val syncAlpha by animateFloatAsState(
-                targetValue = if (state.refreshing && !state.manualRefresh) 1f else 0f,
-                animationSpec = tween(250),
-                label = "sync-alpha",
-            )
             Column(Modifier.padding(padding).consumeWindowInsets(padding).imePadding().fillMaxSize()) {
                 state.accountErrors.forEach { issue ->
                     Banner(
@@ -327,7 +337,7 @@ fun HomeScreen(
                         alpha = 0.35f + 0.65f * fall.value
                     },
                 ) {
-                    Crossfade(targetState = listKind, animationSpec = tween(220), label = "list-kind") { kind ->
+                    Crossfade(targetState = listKind, animationSpec = tween(if (reducedMotion || searching) 0 else 180), label = "list-kind") { kind ->
                         when (kind) {
                             ListKind.Loading -> SkeletonList()
                             ListKind.Failed -> FailedMailbox(onRetry = { vm.refresh(manual = true) })
@@ -344,6 +354,7 @@ fun HomeScreen(
                                     items(
                                         entries,
                                         key = { if (it is ListEntry.Header) "h-${it.bucket.name}" else (it as ListEntry.Row).item.id },
+                                        contentType = { it is ListEntry.Header },
                                     ) { entry ->
                                         val motion = if (reducedMotion) Modifier else Modifier.animateItem(
                                             fadeInSpec = tween(240),
@@ -356,13 +367,15 @@ fun HomeScreen(
                                         when (entry) {
                                             is ListEntry.Header -> BucketHeader(entry.bucket, motion)
                                             is ListEntry.Row -> {
-                                                val item = entry.item
+                                                val item = pendingStars[entry.item.id]?.let { entry.item.copy(isStarred = it) } ?: entry.item
                                                 SwipeableMessageRow(
                                                     modifier = motion,
                                                     item = item,
                                                     selected = item.id in state.selectedIds,
                                                     selecting = selecting,
-                                                    showAccountDot = state.sidebar.size > 1,
+                                                    showPhotos = showPhotos,
+                                                    rightAction = rightAction,
+                                                    leftAction = leftAction,
                                                     onClick = { if (selecting) vm.toggleSelect(item.id) else onOpenMessage(item) },
                                                     onLongClick = { haptics.performHapticFeedback(HapticFeedbackType.LongPress); vm.toggleSelect(item.id) },
                                                     onToggleStar = { haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove); vm.toggleStar(item.id, !item.isStarred) },
@@ -377,6 +390,9 @@ fun HomeScreen(
                                 }
                             }
                         }
+                    }
+                    if (state.refreshing && !state.manualRefresh && state.messages.isNotEmpty()) {
+                        LinearProgressIndicator(Modifier.fillMaxWidth().height(2.dp))
                     }
                 }
             }
@@ -490,6 +506,7 @@ private fun FilterChips(
     onSort: (SortOrder) -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
+    val reduced = rememberReducedMotion()
     Row(
         Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 2.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -505,7 +522,14 @@ private fun FilterChips(
                 onClick = { onFilter(if (selected) ListFilter.ALL else filter) },
                 label = { Text(stringResource(label), style = MaterialTheme.typography.labelLarge) },
                 leadingIcon = {
-                    AnimatedContent(targetState = selected, label = "chip-icon") { isSelected ->
+                    AnimatedContent(
+                        targetState = selected,
+                        transitionSpec = {
+                            if (reduced) EnterTransition.None togetherWith ExitTransition.None
+                            else fadeIn(tween(140)) togetherWith fadeOut(tween(100))
+                        },
+                        label = "chip-icon",
+                    ) { isSelected ->
                         Icon(
                             if (isSelected) AppIcons.Check else icon,
                             contentDescription = null,
@@ -584,7 +608,8 @@ private fun FailedMailbox(onRetry: () -> Unit) {
 private fun EmptyMailbox(state: HomeUiState, onLoadOlder: () -> Unit) {
     val filtering = state.query.isNotBlank() || state.options.filter != ListFilter.ALL
     val unread = state.selection is MailboxSelection.Unread && !filtering
-    var shown by remember { mutableStateOf(false) }
+    val reduced = rememberReducedMotion()
+    var shown by remember { mutableStateOf(reduced) }
     LaunchedEffect(Unit) { shown = true }
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(32.dp),
@@ -593,7 +618,7 @@ private fun EmptyMailbox(state: HomeUiState, onLoadOlder: () -> Unit) {
     ) {
         AnimatedVisibility(
             visible = shown,
-            enter = fadeIn(tween(420)) + slideInVertically(tween(420)) { it / 10 },
+            enter = if (reduced) EnterTransition.None else fadeIn(tween(240)) + slideInVertically(tween(240)) { it / 12 },
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(
@@ -632,7 +657,8 @@ private fun EmptyMailbox(state: HomeUiState, onLoadOlder: () -> Unit) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
                 )
-                if (unread) {
+                if (unread || (state.options.filter != ListFilter.ALL && state.query.isBlank() &&
+                        state.selection != MailboxSelection.Starred && !state.noMoreOlder)) {
                     Spacer(Modifier.height(20.dp))
                     Button(onClick = onLoadOlder, enabled = !state.refreshing && !state.noMoreOlder) {
                         Text(stringResource(R.string.home_load_older))

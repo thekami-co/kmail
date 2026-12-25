@@ -15,7 +15,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.pulltorefresh.PullToRefreshState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
@@ -48,7 +47,7 @@ private fun BoxScope.PullBadge(state: PullToRefreshState, refreshing: Boolean) {
     val badgePx = with(density) { badge.toPx() }
     val dropPx = with(density) { 64.dp.toPx() }
     val ringPx = with(density) { 3.dp.toPx() }
-    val spin by rememberInfiniteTransition(label = "pull-spin").animateFloat(
+    val spin = if (!refreshing || reduced) null else rememberInfiniteTransition(label = "pull-spin").animateFloat(
         initialValue = 0f,
         targetValue = 360f,
         animationSpec = infiniteRepeatable(tween(900, easing = LinearEasing), RepeatMode.Restart),
@@ -76,7 +75,7 @@ private fun BoxScope.PullBadge(state: PullToRefreshState, refreshing: Boolean) {
             val pull = state.distanceFraction.coerceIn(0f, 1f)
             val sweep = if (refreshing) 270f else 270f * pull
             val start = when {
-                refreshing && !reduced -> spin - 90f
+                spin != null -> spin.value - 90f
                 refreshing -> -90f
                 else -> -90f + 120f * pull
             }

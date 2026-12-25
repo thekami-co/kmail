@@ -10,7 +10,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -25,7 +24,7 @@ import com.kmail.thekami.ui.theme.rememberReducedMotion
 fun KmailSpinner(modifier: Modifier = Modifier, size: Dp = 36.dp) {
     val reduced = rememberReducedMotion()
     val scheme = MaterialTheme.colorScheme
-    val spin by rememberInfiniteTransition(label = "spinner").animateFloat(
+    val spin = if (reduced) null else rememberInfiniteTransition(label = "spinner").animateFloat(
         initialValue = 0f,
         targetValue = 360f,
         animationSpec = infiniteRepeatable(tween(1000, easing = LinearEasing), RepeatMode.Restart),
@@ -46,7 +45,7 @@ fun KmailSpinner(modifier: Modifier = Modifier, size: Dp = 36.dp) {
         )
         drawArc(
             color = scheme.primary,
-            startAngle = if (reduced) -90f else spin - 90f,
+            startAngle = (spin?.value ?: 0f) - 90f,
             sweepAngle = 110f,
             useCenter = false,
             topLeft = topLeft,

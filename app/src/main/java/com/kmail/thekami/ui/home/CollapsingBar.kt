@@ -30,16 +30,20 @@ class CollapsingBarState(private val maxPx: Float, initialHiddenFraction: Float 
 
     /** Off while searching or selecting, so the bar never hides then. */
     var enabled: Boolean = true
+    var reducedMotion: Boolean = false
+    private var scrollGeneration = 0L
 
     val hiddenFraction: Float get() = if (maxPx == 0f) 0f else -offset / maxPx
 
     fun show() {
+        scrollGeneration++
         offset = 0f
     }
 
     val connection = object : NestedScrollConnection {
         override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-            if (!enabled) return Offset.Zero
+            if (!enabled || available.y == 0f) return Offset.Zero
+            scrollGeneration++
             val next = (offset + available.y).coerceIn(-maxPx, 0f)
             val used = next - offset
             offset = next
@@ -47,9 +51,14 @@ class CollapsingBarState(private val maxPx: Float, initialHiddenFraction: Float 
         }
 
         override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
-            if (offset != 0f && offset != -maxPx) {
+            if (enabled && offset != 0f && offset != -maxPx) {
                 val target = if (offset < -maxPx / 2f) -maxPx else 0f
-                animate(offset, target, animationSpec = tween(180)) { value, _ -> offset = value }
+                val generation = ++scrollGeneration
+                if (reducedMotion) offset = target else {
+                    animate(offset, target, animationSpec = tween(180)) { value, _ ->
+                        if (enabled && generation == scrollGeneration) offset = value
+                    }
+                }
             }
             return Velocity.Zero
         }

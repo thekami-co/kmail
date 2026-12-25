@@ -4,6 +4,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import com.kmail.thekami.ui.theme.rememberReducedMotion
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.tween
@@ -72,6 +75,7 @@ private val Smooth = CubicBezierEasing(0.2f, 0f, 0f, 1f)
 @Composable
 fun HomeTopBar(
     state: HomeUiState,
+    searchText: String,
     searching: Boolean,
     placeholder: String,
     onQuery: (String) -> Unit,
@@ -82,13 +86,17 @@ fun HomeTopBar(
     onAddAccount: () -> Unit,
     onOpenSettings: () -> Unit,
 ) {
+    val reduced = rememberReducedMotion()
     AnimatedContent(
         targetState = searching,
-        transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(120)) },
+        transitionSpec = {
+            if (reduced) EnterTransition.None togetherWith ExitTransition.None
+            else fadeIn(tween(180)) togetherWith fadeOut(tween(120))
+        },
         label = "home-top-bar",
     ) { isSearching ->
         if (isSearching) {
-            SearchRow(state.query, placeholder, onQuery, onSearchClose)
+            SearchRow(searchText, placeholder, onQuery, onSearchClose)
         } else {
             TitleRow(state, onMenu, onSearchOpen, onSelect, onAddAccount, onOpenSettings)
         }
@@ -216,14 +224,15 @@ private fun SearchRow(query: String, placeholder: String, onQuery: (String) -> U
     val focus = remember { FocusRequester() }
     val focusManager = LocalFocusManager.current
     val appear = remember { MutableTransitionState(false).apply { targetState = true } }
-    LaunchedEffect(Unit) {
-        delay(180)
+    val reduced = rememberReducedMotion()
+    LaunchedEffect(reduced) {
+        if (!reduced) delay(180)
         runCatching { focus.requestFocus() }
     }
     Box(Modifier.fillMaxWidth().height(64.dp), contentAlignment = Alignment.Center) {
         AnimatedVisibility(
             visibleState = appear,
-            enter = expandHorizontally(animationSpec = tween(320, easing = Smooth), expandFrom = Alignment.End) +
+            enter = if (reduced) EnterTransition.None else expandHorizontally(animationSpec = tween(280, easing = Smooth), expandFrom = Alignment.End) +
                 fadeIn(tween(220)),
         ) {
             Surface(

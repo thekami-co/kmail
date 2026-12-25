@@ -82,7 +82,7 @@ internal fun AuthLayout(
                     horizontalArrangement = Arrangement.spacedBy(64.dp),
                 ) {
                     Column(
-                        modifier = Modifier.weight(1f).fillMaxHeight(),
+                        modifier = Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()),
                         verticalArrangement = Arrangement.Center,
                     ) {
                         AuthHeader(overline, title, subtitle)
@@ -99,7 +99,8 @@ internal fun AuthLayout(
         } else {
             Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
                 Column(
-                    modifier = Modifier.widthIn(max = 480.dp).fillMaxSize().padding(horizontal = 24.dp),
+                    modifier = Modifier.widthIn(max = 480.dp).fillMaxSize()
+                        .padding(horizontal = if (maxWidth < 360.dp) 16.dp else 24.dp),
                 ) {
                     TopBar(onBack, actions)
                     ScrollingForm(Modifier.weight(1f).fillMaxWidth(), centered) {

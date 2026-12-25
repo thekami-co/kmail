@@ -2,6 +2,8 @@ package com.kmail.thekami.ui.settings
 
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.AnimatedContentTransitionScope.SlideDirection
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
@@ -23,7 +25,8 @@ private fun level(key: String): Int = when (key) {
  * Going deeper slides the new page in from the reading-direction side, going back slides it the
  * other way. Same time and curve both ways, and no blank moment in between.
  */
-fun AnimatedContentTransitionScope<String>.settingsTransition(): ContentTransform {
+fun AnimatedContentTransitionScope<String>.settingsTransition(reducedMotion: Boolean): ContentTransform {
+    if (reducedMotion) return EnterTransition.None togetherWith ExitTransition.None
     val direction = if (level(targetState) > level(initialState)) SlideDirection.Start else SlideDirection.End
     return (
         slideIntoContainer(direction, tween(DURATION, easing = Smooth)) { it / 10 } +

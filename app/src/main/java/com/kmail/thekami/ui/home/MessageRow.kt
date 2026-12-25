@@ -5,13 +5,8 @@ import android.text.format.DateUtils
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
@@ -59,8 +54,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
+import com.kmail.thekami.ui.components.skeletonFill
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -75,7 +69,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kmail.thekami.R
 import com.kmail.thekami.ui.components.AppIcons
 import com.kmail.thekami.ui.components.VerificationCodeChip
@@ -104,13 +97,14 @@ private fun formatTime(millis: Long): String {
  * keeps the row in the list (star, or nothing changed) the card slides back.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
-@Suppress("UNUSED_PARAMETER")
 @Composable
 fun SwipeableMessageRow(
     item: MessageItem,
     selected: Boolean,
     selecting: Boolean,
-    showAccountDot: Boolean,
+    showPhotos: Boolean,
+    rightAction: SwipeAction,
+    leftAction: SwipeAction,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     onToggleStar: () -> Unit,
@@ -120,10 +114,6 @@ fun SwipeableMessageRow(
     onToggleRead: () -> Unit = {},
     reducedMotion: Boolean = false,
 ) {
-    val context = LocalContext.current
-    val prefs = remember { InboxPrefs.get(context) }
-    val rightAction by prefs.swipeRight.collectAsStateWithLifecycle()
-    val leftAction by prefs.swipeLeft.collectAsStateWithLifecycle()
     val haptics = LocalHapticFeedback.current
     // A restored list must not replay a swipe that had already issued its action.
     val state = remember(item.id) { SwipeToDismissBoxState(SwipeToDismissBoxValue.Settled) { it * SwipeThreshold } }
@@ -217,7 +207,7 @@ fun SwipeableMessageRow(
             }
         },
     ) {
-        MessageRow(item, selected, onClick, onLongClick, onToggleStar, reducedMotion)
+        MessageRow(item, selected, onClick, onLongClick, onToggleStar, reducedMotion, showPhotos)
     }
 }
 
@@ -230,6 +220,7 @@ private fun MessageRow(
     onLongClick: () -> Unit,
     onToggleStar: () -> Unit,
     reducedMotion: Boolean,
+    showPhotos: Boolean,
 ) {
     val unread = !item.isRead
     val scheme = MaterialTheme.colorScheme
@@ -243,8 +234,6 @@ private fun MessageRow(
         animationSpec = if (reducedMotion) snap() else tween(180),
         label = "row-background",
     )
-    // The star changes the moment it is tapped. The list catches up when the update lands.
-    var starred by remember(item.id, item.isStarred) { mutableStateOf(item.isStarred) }
 
     Row(
         modifier = Modifier
@@ -255,7 +244,7 @@ private fun MessageRow(
             .padding(start = 12.dp, end = 8.dp, top = 12.dp, bottom = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        SenderAvatar(item, selected)
+        SenderAvatar(item, selected, showPhotos, reducedMotion)
         Column(Modifier.weight(1f)) {
             // Who it is from, and when.
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -322,16 +311,13 @@ private fun MessageRow(
                 Box(
                     modifier = Modifier
                         .offset(x = 8.dp)
-                        .size(width = 32.dp, height = 24.dp)
+                        .size(44.dp)
                         .clip(RoundedCornerShape(12.dp))
-                        .clickable(role = Role.Button) {
-                            starred = !starred
-                            onToggleStar()
-                        },
+                        .clickable(role = Role.Button, onClick = onToggleStar),
                     contentAlignment = Alignment.Center,
                 ) {
                     AnimatedContent(
-                        targetState = starred,
+                        targetState = item.isStarred,
                         modifier = Modifier.size(24.dp),
                         contentAlignment = Alignment.Center,
                         transitionSpec = {
@@ -346,7 +332,7 @@ private fun MessageRow(
                             imageVector = if (isStarred) AppIcons.Star else AppIcons.StarOutline,
                             contentDescription = stringResource(R.string.home_toggle_star),
                             tint = if (isStarred) StarAmber else scheme.outline,
-                            modifier = Modifier.size(16.dp),
+                            modifier = Modifier.size(20.dp),
                         )
                     }
                 }
@@ -360,13 +346,11 @@ private fun MessageRow(
  * Selecting turns it into a check mark.
  */
 @Composable
-private fun SenderAvatar(item: MessageItem, selected: Boolean) {
+private fun SenderAvatar(item: MessageItem, selected: Boolean, showPhotos: Boolean, reducedMotion: Boolean) {
     val context = LocalContext.current
-    val prefs = remember { InboxPrefs.get(context) }
-    val showPhotos by prefs.showPhotos.collectAsStateWithLifecycle()
     val email = item.senderKey.takeIf { it.contains('@') }
     val photo by produceState<ImageBitmap?>(
-        initialValue = if (showPhotos && email != null) SenderPhotos.cached(email) else null,
+        initialValue = remember(email, showPhotos) { if (showPhotos && email != null) SenderPhotos.cached(email) else null },
         email,
         showPhotos,
     ) {
@@ -377,7 +361,7 @@ private fun SenderAvatar(item: MessageItem, selected: Boolean) {
     val scheme = MaterialTheme.colorScheme
     val background by animateColorAsState(
         targetValue = if (selected) scheme.primary else scheme.primaryContainer,
-        animationSpec = tween(180),
+        animationSpec = if (reducedMotion) snap() else tween(180),
         label = "avatar-background",
     )
     Box(
@@ -387,7 +371,8 @@ private fun SenderAvatar(item: MessageItem, selected: Boolean) {
         AnimatedContent(
             targetState = selected,
             transitionSpec = {
-                (fadeIn(tween(160)) + scaleIn(tween(160), initialScale = 0.6f)) togetherWith
+                if (reducedMotion) androidx.compose.animation.EnterTransition.None togetherWith androidx.compose.animation.ExitTransition.None
+                else (fadeIn(tween(160)) + scaleIn(tween(160), initialScale = 0.6f)) togetherWith
                     (fadeOut(tween(100)) + scaleOut(tween(100), targetScale = 0.6f))
             },
             label = "avatar-content",
@@ -395,7 +380,7 @@ private fun SenderAvatar(item: MessageItem, selected: Boolean) {
             if (isSelected) {
                 Icon(AppIcons.Check, contentDescription = null, tint = scheme.onPrimary)
             } else {
-                Crossfade(targetState = photo, animationSpec = tween(220), label = "avatar-photo") { picture ->
+                Crossfade(targetState = photo, animationSpec = tween(if (reducedMotion) 0 else 220), label = "avatar-photo") { picture ->
                     if (picture != null) {
                         Image(
                             bitmap = picture,
@@ -417,41 +402,26 @@ private fun SenderAvatar(item: MessageItem, selected: Boolean) {
 /** Placeholder rows with a soft moving highlight, shown while the first sync runs. */
 @Composable
 fun SkeletonList(count: Int = 9) {
-    val transition = rememberInfiniteTransition(label = "skeleton")
-    val shift by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(1300, easing = LinearEasing), RepeatMode.Restart),
-        label = "shift",
-    )
-    val ink = MaterialTheme.colorScheme.onSurface
-    val base = ink.copy(alpha = 0.06f)
-    val glow = ink.copy(alpha = 0.13f)
-    val x = -500f + shift * 2400f
-    val brush = Brush.linearGradient(
-        colors = listOf(base, glow, base),
-        start = Offset(x, 0f),
-        end = Offset(x + 500f, 0f),
-    )
+    val fill = skeletonFill()
     Column(Modifier.fillMaxSize().padding(horizontal = 8.dp)) {
         repeat(count) { index ->
             Row(
                 Modifier.fillMaxWidth().padding(start = 12.dp, end = 16.dp, top = 12.dp, bottom = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                Box(Modifier.size(44.dp).clip(CircleShape).background(brush))
+                Box(Modifier.size(44.dp).clip(CircleShape).then(fill))
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                     Box(
                         Modifier.height(12.dp).fillMaxWidth(if (index % 2 == 0) 0.35f else 0.45f)
-                            .clip(RoundedCornerShape(6.dp)).background(brush),
+                            .clip(RoundedCornerShape(6.dp)).then(fill),
                     )
                     Box(
                         Modifier.height(15.dp).fillMaxWidth(0.8f)
-                            .clip(RoundedCornerShape(7.dp)).background(brush),
+                            .clip(RoundedCornerShape(7.dp)).then(fill),
                     )
                     Box(
                         Modifier.height(12.dp).fillMaxWidth(if (index % 3 == 0) 0.6f else 0.72f)
-                            .clip(RoundedCornerShape(6.dp)).background(brush),
+                            .clip(RoundedCornerShape(6.dp)).then(fill),
                     )
                 }
             }

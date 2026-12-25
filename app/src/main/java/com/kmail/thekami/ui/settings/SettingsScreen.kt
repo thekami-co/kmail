@@ -232,7 +232,7 @@ fun SettingsScreen(
             )
         } else AnimatedContent(
             targetState = if (detailId != null) "detail" else pageName,
-            transitionSpec = { settingsTransition() },
+            transitionSpec = { settingsTransition(searchReducedMotion) },
             modifier = Modifier.padding(padding).consumeWindowInsets(padding).fillMaxSize(),
             label = "settings-page",
         ) { key ->

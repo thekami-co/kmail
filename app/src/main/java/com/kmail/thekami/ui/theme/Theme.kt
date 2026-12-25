@@ -6,6 +6,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.luminance
 
@@ -32,12 +33,14 @@ fun KmailTheme(
     } else paletteColors(dark, if (palette == AccentPalette.DYNAMIC) AccentPalette.BLUE else palette)
     val colors = if (dark && amoled) base.toAmoled() else base
 
-    MaterialTheme(
-        colorScheme = colors,
-        typography = KmailTypography,
-        shapes = KmailShapes,
-        content = content,
-    )
+    CompositionLocalProvider(LocalReducedMotion provides systemReducedMotion()) {
+        MaterialTheme(
+            colorScheme = colors,
+            typography = KmailTypography,
+            shapes = KmailShapes,
+            content = content,
+        )
+    }
 }
 
 private fun androidx.compose.material3.ColorScheme.withNeutralSurfaces() = copy(

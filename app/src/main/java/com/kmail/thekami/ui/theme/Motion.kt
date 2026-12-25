@@ -6,6 +6,7 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -13,9 +14,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 
-/** True while the system animation scale is switched off, so the app skips its own motion too. */
+internal val LocalReducedMotion = compositionLocalOf { false }
+
 @Composable
-fun rememberReducedMotion(): Boolean {
+fun rememberReducedMotion(): Boolean = LocalReducedMotion.current
+
+/** One observer per app theme, shared by every animated component. */
+@Composable
+internal fun systemReducedMotion(): Boolean {
     val context = LocalContext.current
     var reduced by remember { mutableStateOf(animationsOff(context)) }
     DisposableEffect(context) {

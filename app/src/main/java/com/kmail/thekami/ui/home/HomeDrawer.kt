@@ -1,6 +1,10 @@
 package com.kmail.thekami.ui.home
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.fadeIn
+import com.kmail.thekami.ui.theme.rememberReducedMotion
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -128,7 +132,7 @@ private fun DrawerItem(
     val scheme = MaterialTheme.colorScheme
     val container by animateColorAsState(
         targetValue = if (selected) scheme.secondaryContainer else Color.Transparent,
-        animationSpec = tween(150),
+        animationSpec = tween(if (rememberReducedMotion()) 0 else 150),
         label = "drawer-item",
     )
     Row(
@@ -240,7 +244,11 @@ fun HomeDrawer(
                     )
                 }
 
-                AnimatedVisibility(visible = switching) {
+                AnimatedVisibility(
+                    visible = switching,
+                    enter = if (rememberReducedMotion()) EnterTransition.None else fadeIn(tween(160)),
+                    exit = ExitTransition.None,
+                ) {
                     Column(Modifier.padding(top = 4.dp)) {
                         // The account in use is not offered again. Under All inboxes every account is offered.
                         state.sidebar.filter { it.account.id != selectedAccountId }.forEach { entry ->
@@ -333,7 +341,11 @@ fun HomeDrawer(
 
             // Folders of the active account.
             if (active != null) {
-                AnimatedVisibility(visible = !switching) {
+                AnimatedVisibility(
+                    visible = !switching,
+                    enter = if (rememberReducedMotion()) EnterTransition.None else fadeIn(tween(160)),
+                    exit = ExitTransition.None,
+                ) {
                     Column {
                         DrawerDivider()
                         active.folders.sortedBy { rolePriority(it.role) }.forEach { folder ->

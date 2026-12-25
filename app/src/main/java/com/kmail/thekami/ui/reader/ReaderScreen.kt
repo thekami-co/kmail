@@ -22,15 +22,12 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
@@ -98,8 +95,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
+import com.kmail.thekami.ui.components.skeletonFill
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -455,11 +451,12 @@ private fun Hairline() {
 
 @Composable
 private fun StarButton(starred: Boolean, onClick: () -> Unit) {
+    val reduced = rememberReducedMotion()
     IconButton(onClick = onClick) {
         AnimatedContent(
             targetState = starred,
             transitionSpec = {
-                (
+                if (reduced) EnterTransition.None togetherWith ExitTransition.None else (
                     scaleIn(
                         animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
                         initialScale = 0.3f,
@@ -504,7 +501,7 @@ private fun ReaderAvatar(email: String, name: String, size: Dp) {
     val showPhotos by prefs.showPhotos.collectAsStateWithLifecycle()
     val address = email.takeIf { it.contains('@') }
     val photo by produceState<ImageBitmap?>(
-        initialValue = if (showPhotos && address != null) SenderPhotos.cached(address) else null,
+        initialValue = remember(showPhotos, address) { if (showPhotos && address != null) SenderPhotos.cached(address) else null },
         address,
         showPhotos,
     ) {
@@ -515,7 +512,7 @@ private fun ReaderAvatar(email: String, name: String, size: Dp) {
         Modifier.size(size).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer),
         contentAlignment = Alignment.Center,
     ) {
-        Crossfade(targetState = photo, animationSpec = tween(220), label = "reader-avatar") { picture ->
+        Crossfade(targetState = photo, animationSpec = tween(if (rememberReducedMotion()) 0 else 220), label = "reader-avatar") { picture ->
             if (picture != null) {
                 Image(
                     bitmap = picture,
@@ -556,9 +553,10 @@ private fun ThreadEntry(
     val name = if (item.isOwn) stringResource(R.string.reader_me_cap) else item.senderName.ifBlank { stringResource(R.string.home_unknown_sender) }
     val readState = stringResource(if (item.isRead) R.string.home_read else R.string.home_unread)
     val message = body?.message
+    val reduced = rememberReducedMotion()
     val chevron by animateFloatAsState(
         targetValue = if (showDetails) 180f else 0f,
-        animationSpec = tween(220, easing = FastOutSlowInEasing),
+        animationSpec = tween(if (reduced) 0 else 220, easing = FastOutSlowInEasing),
         label = "details-chevron",
     )
 
@@ -658,15 +656,15 @@ private fun ThreadEntry(
 
         AnimatedVisibility(
             visible = expanded,
-            enter = expandVertically(tween(300, easing = FastOutSlowInEasing)) + fadeIn(tween(240)),
-            exit = shrinkVertically(tween(240, easing = FastOutSlowInEasing)) + fadeOut(tween(140)),
+            enter = if (reduced) EnterTransition.None else expandVertically(tween(280, easing = FastOutSlowInEasing)) + fadeIn(tween(200)),
+            exit = if (reduced) ExitTransition.None else shrinkVertically(tween(220, easing = FastOutSlowInEasing)) + fadeOut(tween(140)),
         ) {
             Column(Modifier.fillMaxWidth()) {
                 if (message != null) {
                     AnimatedVisibility(
                         visible = showDetails,
-                        enter = expandVertically(tween(220)) + fadeIn(tween(200)),
-                        exit = shrinkVertically(tween(180)) + fadeOut(tween(120)),
+                        enter = if (reduced) EnterTransition.None else expandVertically(tween(220)) + fadeIn(tween(200)),
+                        exit = if (reduced) ExitTransition.None else shrinkVertically(tween(180)) + fadeOut(tween(120)),
                     ) {
                         Column(
                             Modifier.padding(start = 68.dp, end = 16.dp, bottom = 10.dp),
@@ -837,31 +835,12 @@ private fun ReplyBar(
     }
 }
 
-/** A soft moving highlight, the same as the inbox placeholders. */
-@Composable
-private fun skeletonBrush(): Brush {
-    val transition = rememberInfiniteTransition(label = "reader-skeleton")
-    val shift by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(1300, easing = LinearEasing), RepeatMode.Restart),
-        label = "shift",
-    )
-    val ink = MaterialTheme.colorScheme.onSurface
-    val x = -500f + shift * 2400f
-    return Brush.linearGradient(
-        colors = listOf(ink.copy(alpha = 0.06f), ink.copy(alpha = 0.13f), ink.copy(alpha = 0.06f)),
-        start = Offset(x, 0f),
-        end = Offset(x + 500f, 0f),
-    )
-}
-
 @Composable
 private fun BodySkeleton() {
-    val brush = skeletonBrush()
+    val fill = skeletonFill()
     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         repeat(4) { i ->
-            Box(Modifier.height(12.dp).fillMaxWidth(if (i == 3) 0.5f else 1f).clip(RoundedCornerShape(6.dp)).background(brush))
+            Box(Modifier.height(12.dp).fillMaxWidth(if (i == 3) 0.5f else 1f).clip(RoundedCornerShape(6.dp)).then(fill))
         }
     }
 }
@@ -869,19 +848,19 @@ private fun BodySkeleton() {
 /** Shown while the thread is being found: the same shape as the real page. */
 @Composable
 private fun ReaderSkeleton() {
-    val brush = skeletonBrush()
+    val fill = skeletonFill()
     Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
-        Box(Modifier.height(26.dp).fillMaxWidth(0.7f).clip(RoundedCornerShape(8.dp)).background(brush))
+        Box(Modifier.height(26.dp).fillMaxWidth(0.7f).clip(RoundedCornerShape(8.dp)).then(fill))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(40.dp).clip(CircleShape).background(brush))
+            Box(Modifier.size(40.dp).clip(CircleShape).then(fill))
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Box(Modifier.height(12.dp).width(140.dp).clip(RoundedCornerShape(6.dp)).background(brush))
-                Box(Modifier.height(10.dp).width(90.dp).clip(RoundedCornerShape(5.dp)).background(brush))
+                Box(Modifier.height(12.dp).width(140.dp).clip(RoundedCornerShape(6.dp)).then(fill))
+                Box(Modifier.height(10.dp).width(90.dp).clip(RoundedCornerShape(5.dp)).then(fill))
             }
         }
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             repeat(5) { i ->
-                Box(Modifier.height(12.dp).fillMaxWidth(if (i == 4) 0.55f else 1f).clip(RoundedCornerShape(6.dp)).background(brush))
+                Box(Modifier.height(12.dp).fillMaxWidth(if (i == 4) 0.55f else 1f).clip(RoundedCornerShape(6.dp)).then(fill))
             }
         }
     }
