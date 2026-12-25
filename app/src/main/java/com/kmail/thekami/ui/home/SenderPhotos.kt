@@ -7,7 +7,8 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.ContactsContract
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
+import com.kmail.thekami.ui.components.decodeAvatar
+import com.kmail.thekami.ui.components.readAvatar
 import android.util.LruCache
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -15,8 +16,6 @@ import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
-import java.util.Collections
-import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
@@ -34,11 +33,12 @@ object SenderPhotos {
     private val memory = object : LruCache<String, Bitmap>(((Runtime.getRuntime().maxMemory() / 1024) / 16).toInt()) {
         override fun sizeOf(key: String, value: Bitmap): Int = value.byteCount / 1024
     }
-    private val missing: MutableSet<String> = Collections.newSetFromMap(ConcurrentHashMap())
+    private val missing = LruCache<String, Long>(1024)
+    private const val CONTACT_BYTES = 2 * 1024 * 1024
     private val gate = Semaphore(4)
 
     private sealed interface Fetched {
-        class Bytes(val data: ByteArray) : Fetched
+        class Bytes(val data: ByteArray, val decoded: Bitmap? = null) : Fetched
         data object NoPhoto : Fetched
         data object Failed : Fetched
     }
@@ -49,14 +49,16 @@ object SenderPhotos {
     suspend fun load(context: Context, email: String): ImageBitmap? = withContext(Dispatchers.IO) {
         val key = keyOf(email)
         memory.get(key)?.let { return@withContext it.asImageBitmap() }
-        if (key in missing) return@withContext null
+        if ((missing.get(key) ?: 0L) > System.currentTimeMillis()) return@withContext null
 
         val dir = File(context.applicationContext.cacheDir, "sender-photos-v2").apply { mkdirs() }
         val photoFile = File(dir, "$key.img")
         val noneFile = File(dir, "$key.none")
 
         if (photoFile.exists()) {
-            val bitmap = decode(photoFile.readBytes())
+            val bitmap = runCatching {
+                photoFile.inputStream().use { it.readAvatar(CONTACT_BYTES) }?.let { decodeAvatar(it) }
+            }.getOrNull()
             if (bitmap != null) {
                 memory.put(key, bitmap)
                 return@withContext bitmap.asImageBitmap()
@@ -64,22 +66,22 @@ object SenderPhotos {
             photoFile.delete()
         }
         contactPhoto(context, email)?.let { data ->
-            decode(data)?.let { bitmap ->
+            decodeAvatar(data)?.let { bitmap ->
                 runCatching { photoFile.writeBytes(data) }
                 memory.put(key, bitmap)
                 return@withContext bitmap.asImageBitmap()
             }
         }
         if (noneFile.exists() && System.currentTimeMillis() - noneFile.lastModified() < MISS_TTL_MS) {
-            missing += key
+            missing.put(key, noneFile.lastModified() + MISS_TTL_MS)
             return@withContext null
         }
 
         when (val result = gate.withPermit { fetch(key, email) }) {
             is Fetched.Bytes -> {
-                val bitmap = decode(result.data)
+                val bitmap = result.decoded ?: decodeAvatar(result.data)
                 if (bitmap == null) {
-                    missing += key
+                    missing.put(key, System.currentTimeMillis() + 60_000L)
                     null
                 } else {
                     runCatching { photoFile.writeBytes(result.data) }
@@ -89,12 +91,12 @@ object SenderPhotos {
             }
             Fetched.NoPhoto -> {
                 runCatching { noneFile.writeText("") }
-                missing += key
+                missing.put(key, System.currentTimeMillis() + MISS_TTL_MS)
                 null
             }
             Fetched.Failed -> {
-                // Offline or a server hiccup: skip until the app restarts, but do not remember it on disk.
-                missing += key
+                // A transient network failure shouldn't hide this sender for the entire session.
+                missing.put(key, System.currentTimeMillis() + 60_000L)
                 null
             }
         }
@@ -107,8 +109,8 @@ object SenderPhotos {
         try {
             when (connection.responseCode) {
                 200 -> {
-                    val data = connection.inputStream.use { it.readBytes() }
-                    if (data.size in 1..MAX_BYTES) Fetched.Bytes(data) else Fetched.Failed
+                    val data = connection.inputStream.use { it.readAvatar(MAX_BYTES) }
+                    if (data != null) Fetched.Bytes(data) else Fetched.Failed
                 }
                 404 -> fetchDomain(email)
                 else -> Fetched.Failed
@@ -119,8 +121,6 @@ object SenderPhotos {
     } catch (_: Exception) {
         Fetched.Failed
     }
-
-    private fun decode(bytes: ByteArray): Bitmap? = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
 
     /** The photo saved for this address in the phone's contacts, if the contacts permission is granted. */
     private fun contactPhoto(context: Context, email: String): ByteArray? {
@@ -140,8 +140,8 @@ object SenderPhotos {
             )?.use { cursor ->
                 if (!cursor.moveToFirst()) return@use null
                 val uri = ContentUris.withAppendedId(ContactsContract.Contacts.CONTENT_URI, cursor.getLong(0))
-                ContactsContract.Contacts.openContactPhotoInputStream(app.contentResolver, uri, true)
-                    ?.use { it.readBytes() }
+                ContactsContract.Contacts.openContactPhotoInputStream(app.contentResolver, uri, false)
+                    ?.use { it.readAvatar(CONTACT_BYTES) }
             }
         }.getOrNull()
     }
@@ -173,9 +173,9 @@ object SenderPhotos {
             try {
                 when (connection.responseCode) {
                     200 -> {
-                        val data = connection.inputStream.use { it.readBytes() }
-                        val bitmap = if (data.size in 1..MAX_BYTES) decode(data) else null
-                        if (bitmap != null && bitmap.width >= 32) Fetched.Bytes(data) else Fetched.NoPhoto
+                        val data = connection.inputStream.use { it.readAvatar(MAX_BYTES) } ?: return Fetched.Failed
+                        val bitmap = decodeAvatar(data)
+                        if (bitmap != null && bitmap.width >= 32) Fetched.Bytes(data, bitmap) else Fetched.NoPhoto
                     }
                     404 -> Fetched.NoPhoto
                     else -> Fetched.Failed

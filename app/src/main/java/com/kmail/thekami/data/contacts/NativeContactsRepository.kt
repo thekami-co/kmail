@@ -48,7 +48,7 @@ class NativeContactsRepository @Inject constructor(
 
     suspend fun getContact(id: Long): NativeContact? = withContext(Dispatchers.IO) {
         if (!hasPermission()) return@withContext null
-        runCatching { readContacts().firstOrNull { it.id == id && it.emails.isNotEmpty() } }.getOrNull()
+        runCatching { readContacts(id).firstOrNull { it.id == id && it.emails.isNotEmpty() } }.getOrNull()
     }
 
     private fun hasPermission(): Boolean = ContextCompat.checkSelfPermission(
@@ -56,7 +56,7 @@ class NativeContactsRepository @Inject constructor(
         Manifest.permission.READ_CONTACTS,
     ) == PackageManager.PERMISSION_GRANTED
 
-    private fun readContacts(): List<NativeContact> {
+    private fun readContacts(contactId: Long? = null): List<NativeContact> {
         val contacts = LinkedHashMap<Long, MutableContact>()
         val projection = arrayOf(
             ContactsContract.Data.CONTACT_ID,
@@ -77,8 +77,9 @@ class NativeContactsRepository @Inject constructor(
             ContactsContract.CommonDataKinds.Event.CONTENT_ITEM_TYPE,
             ContactsContract.CommonDataKinds.Note.CONTENT_ITEM_TYPE,
         )
-        val selection = "${ContactsContract.Data.MIMETYPE} IN (${mimeTypes.joinToString { "?" }})"
-        val args = mimeTypes.toTypedArray()
+        val selection = "${ContactsContract.Data.MIMETYPE} IN (${mimeTypes.joinToString { "?" }})" +
+            if (contactId == null) "" else " AND ${ContactsContract.Data.CONTACT_ID} = ?"
+        val args = (mimeTypes + listOfNotNull(contactId?.toString())).toTypedArray()
         context.contentResolver.query(
             ContactsContract.Data.CONTENT_URI,
             projection,

@@ -7,7 +7,8 @@ import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.graphics.BitmapFactory
+import com.kmail.thekami.ui.components.decodeAvatar
+import com.kmail.thekami.ui.components.readAvatar
 import android.net.Uri
 import android.provider.ContactsContract
 import android.provider.Settings
@@ -175,7 +176,8 @@ private fun ContactAvatar(contact: NativeContact, size: Dp) {
         value = contact.photoUri?.let { uri ->
             kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                 runCatching {
-                    context.contentResolver.openInputStream(Uri.parse(uri))?.use { BitmapFactory.decodeStream(it) }?.asImageBitmap()
+                    context.contentResolver.openInputStream(Uri.parse(uri))?.use { it.readAvatar(2 * 1024 * 1024) }
+                        ?.let { decodeAvatar(it, if (size > 48.dp) 512 else 256) }?.asImageBitmap()
                 }.getOrNull()
             }
         }
@@ -190,11 +192,13 @@ private fun ContactAvatar(contact: NativeContact, size: Dp) {
     }
 }
 
+private data class ContactHeader(val title: String, val firstId: Long)
+
 private fun withHeaders(list: List<NativeContact>): List<Any> = buildList {
     var last = ""
     list.forEach { contact ->
         val first = contact.displayName.trim().take(1).uppercase().let { if (it.firstOrNull()?.isLetter() == true) it else "#" }
-        if (first != last) { add(first); last = first }
+        if (first != last) { add(ContactHeader(first, contact.id)); last = first }
         add(contact)
     }
 }
@@ -313,11 +317,15 @@ fun ContactsScreen(
                 state.loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
                 rows.isEmpty() -> Text(stringResource(R.string.contacts_empty), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(32.dp))
                 else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
-                    items(rows, key = { if (it is NativeContact) "contact-${it.id}" else "header-$it" }) { row ->
+                    items(
+                        rows,
+                        key = { if (it is NativeContact) "contact-${it.id}" else "header-${(it as ContactHeader).firstId}" },
+                        contentType = { it is NativeContact },
+                    ) { row ->
                         if (row is NativeContact) {
                             ContactRow(row) { onOpenContact(row.id) }
                         } else {
-                            Text(row.toString(), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(start = 24.dp, top = 16.dp, bottom = 4.dp))
+                            Text((row as ContactHeader).title, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(start = 24.dp, top = 16.dp, bottom = 4.dp))
                         }
                     }
                 }
