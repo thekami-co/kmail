@@ -294,7 +294,7 @@ fun HomeScreen(
         ) { padding ->
             val pullState = rememberPullToRefreshState()
             Column(Modifier.padding(padding).consumeWindowInsets(padding).imePadding().fillMaxSize()) {
-                if (listKind == ListKind.Messages && !state.refreshing &&
+                if (listKind == ListKind.Messages && state.notice == null && !state.refreshing &&
                     (state.error != null || state.accountErrors.isNotEmpty())
                 ) {
                     SyncNotice(state) { vm.refresh(manual = true) }
@@ -343,7 +343,16 @@ fun HomeScreen(
                             )
                             ListKind.Empty -> EmptyMailbox(state, onLoadOlder = vm::loadMore)
                             ListKind.Messages -> {
-                                val entries = remember(state.messages, state.options.sort) {
+                                var day by remember { mutableStateOf(java.time.LocalDate.now()) }
+                                LaunchedEffect(Unit) {
+                                    while (true) {
+                                        val now = java.time.ZonedDateTime.now()
+                                        day = now.toLocalDate()
+                                        val midnight = day.plusDays(1).atStartOfDay(now.zone)
+                                        kotlinx.coroutines.delay(java.time.Duration.between(now, midnight).toMillis().coerceAtLeast(1L))
+                                    }
+                                }
+                                val entries = remember(state.messages, state.options.sort, day) {
                                     buildEntries(state.messages, state.options.sort, System.currentTimeMillis())
                                 }
                                 LazyColumn(
@@ -371,6 +380,8 @@ fun HomeScreen(
                                                 SwipeableMessageRow(
                                                     modifier = motion,
                                                     item = item,
+                                                    accountLabel = if (state.sidebar.size > 1 && state.selection !is MailboxSelection.Folder)
+                                                        state.sidebar.firstOrNull { it.account.id == item.accountId }?.account?.emailAddress else null,
                                                     selected = item.id in state.selectedIds,
                                                     selecting = selecting,
                                                     showPhotos = showPhotos,

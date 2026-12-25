@@ -100,6 +100,7 @@ private fun formatTime(millis: Long): String {
 @Composable
 fun SwipeableMessageRow(
     item: MessageItem,
+    accountLabel: String?,
     selected: Boolean,
     selecting: Boolean,
     showPhotos: Boolean,
@@ -207,7 +208,7 @@ fun SwipeableMessageRow(
             }
         },
     ) {
-        MessageRow(item, selected, onClick, onLongClick, onToggleStar, reducedMotion, showPhotos)
+        MessageRow(item, selected, onClick, onLongClick, onToggleStar, reducedMotion, showPhotos, accountLabel)
     }
 }
 
@@ -221,6 +222,7 @@ private fun MessageRow(
     onToggleStar: () -> Unit,
     reducedMotion: Boolean,
     showPhotos: Boolean,
+    accountLabel: String?,
 ) {
     val unread = !item.isRead
     val scheme = MaterialTheme.colorScheme
@@ -246,6 +248,13 @@ private fun MessageRow(
     ) {
         SenderAvatar(item, selected, showPhotos, reducedMotion)
         Column(Modifier.weight(1f)) {
+            if (accountLabel != null) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Box(Modifier.size(7.dp).background(Color(item.accountColor), CircleShape))
+                    Text(accountLabel, style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
             // Who it is from, and when.
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (unread) {
@@ -311,7 +320,7 @@ private fun MessageRow(
                 Box(
                     modifier = Modifier
                         .offset(x = 8.dp)
-                        .size(44.dp)
+                        .size(48.dp)
                         .clip(RoundedCornerShape(12.dp))
                         .clickable(role = Role.Button, onClick = onToggleStar),
                     contentAlignment = Alignment.Center,

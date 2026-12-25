@@ -80,6 +80,15 @@ class MessageActionsRepositoryTest {
         fromAddress = "x@y.com", snippet = "", receivedAtMillis = uid,
     )
 
+    @Test fun largeSelectionMovesEachUidOnceInBoundedGroups() = runTest {
+        val inbox = folder("INBOX", FolderRole.INBOX)
+        folder("Archive", FolderRole.ARCHIVE)
+        val ids = messages.insertIgnoringDuplicates((1L..1001L).map { msg(inbox, it) })
+        assertEquals(MessageActionResult.Ok, repo.moveToRole(ids + ids.first(), FolderRole.ARCHIVE))
+        assertTrue(provider.moveCalls.all { it.first.size <= 400 })
+        assertEquals((1L..1001L).toList(), provider.moveCalls.flatMap { it.first }.sorted())
+    }
+
     private suspend fun seed(): Triple<Long, Long, Long> {
         val inbox = folder("INBOX", FolderRole.INBOX)
         val archive = folder("Archive", FolderRole.ARCHIVE)

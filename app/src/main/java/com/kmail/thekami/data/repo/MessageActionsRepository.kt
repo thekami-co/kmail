@@ -176,12 +176,17 @@ class MessageActionsRepository @Inject constructor(
         return current.takeIf { it.isNotEmpty() }?.let { Batch(folder, batch.uidValidity, it) }
     }
 
-    private suspend fun batches(ids: List<Long>): List<Batch> =
-        messageDao.getByIds(ids).groupBy { it.folderId to it.uidValidity }.mapNotNull { (key, list) ->
-            folderDao.getById(key.first)?.takeIf { it.uidValidity == key.second }?.let { folder ->
-                list.filter { it.removedAtMillis == null }.takeIf { it.isNotEmpty() }?.let { Batch(folder, key.second, it) }
+    // Bound both SQLite IN lists (including the timestamp bind on UPDATE) and IMAP UID sets.
+    private suspend fun batches(ids: List<Long>): List<Batch> = buildList {
+        for (chunk in ids.distinct().chunked(400)) {
+            val groups = messageDao.getByIds(chunk).groupBy { it.folderId to it.uidValidity }
+            for ((key, list) in groups) {
+                val folder = folderDao.getById(key.first)?.takeIf { it.uidValidity == key.second } ?: continue
+                val live = list.filter { it.removedAtMillis == null }
+                if (live.isNotEmpty()) add(Batch(folder, key.second, live))
             }
         }
+    }
 
     private fun remote(f: FolderEntity) = RemoteFolder(f.remoteName, f.displayName, f.role)
 

@@ -41,6 +41,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -156,7 +158,8 @@ class HomeViewModel @Inject constructor(
     @ApplicationContext context: Context,
     private val accountRepository: AccountRepository,
     folderDao: FolderDao,
-    messageDao: MessageDao,
+    private val messageDao: MessageDao,
+    database: com.kmail.thekami.data.db.KmailDatabase,
     private val sync: SyncRepository,
     private val actions: MessageActionsRepository,
     private val prefetcher: BodyPrefetcher,
@@ -179,35 +182,49 @@ class HomeViewModel @Inject constructor(
     )
 
     private val options = extras.map { it.options }.distinctUntilChanged()
-    private val messages = combine(selection, query, visibleLimit, options) { sel, text, limit, opts ->
-        mailboxQuery(sel, text, opts) to limit
-    }
+    private val messages = combine(selection, query, options) { sel, text, opts -> mailboxQuery(sel, text, opts) }
         .distinctUntilChanged()
-        .flatMapLatest { (request, limit) ->
-            val (sel, q) = request
-            val queryLimit = mailboxQueryLimit(limit)
-            val rows = if (request.options != ListOptions()) {
-                messageDao.observeFilteredMailbox(
-                    (sel as? MailboxSelection.Folder)?.id, sel == MailboxSelection.Starred,
-                    sel == MailboxSelection.Unread, q, request.options.filter.name, request.options.sort.name, queryLimit,
-                )
-            } else if (q.isEmpty()) {
-                when (sel) {
-                    MailboxSelection.Unified -> messageDao.observeUnifiedInbox(queryLimit)
-                    MailboxSelection.Starred -> messageDao.observeStarred(queryLimit)
-                    MailboxSelection.Unread -> messageDao.observeUnreadInbox(queryLimit)
-                    is MailboxSelection.Folder -> messageDao.observeInFolder(sel.id, queryLimit)
-                }
-            } else {
-                when (sel) {
-                    MailboxSelection.Unified -> messageDao.searchUnifiedInbox(q, queryLimit)
-                    MailboxSelection.Starred -> messageDao.searchStarred(q, queryLimit)
-                    MailboxSelection.Unread -> messageDao.searchUnreadInbox(q, queryLimit)
-                    is MailboxSelection.Folder -> messageDao.searchFolder(sel.id, q, queryLimit)
+        .flatMapLatest { request ->
+            if (request.search.isNotEmpty()) delay(180)
+            database.invalidationTracker.createFlow("messages", "folders").conflate().flatMapLatest {
+                // A table change resets the slice cache. Scrolling alone reads only the next slice.
+                flow<MessagePage> {
+                    var cached = emptyList<MessageEntity>()
+                    visibleLimit.collect { limit ->
+                        val skip = minOf(cached.size, limit)
+                        val slice = readSlice(request, mailboxQueryLimit(limit) - skip, skip)
+                        cached = if (skip == 0) slice else (cached.take(skip) + slice).distinctBy { it.id }
+                        emit(MessagePage(request, limit, cached))
+                    }
                 }
             }
-            rows.map { MessagePage(request, limit, it) }
         }
+
+    private suspend fun readSlice(request: MailboxQuery, count: Int, skip: Int): List<MessageEntity> {
+        val (sel, q, opts) = request
+        if (skip > 0 || opts != ListOptions()) {
+            return messageDao.mailboxSlice(
+                (sel as? MailboxSelection.Folder)?.id, sel == MailboxSelection.Starred,
+                sel == MailboxSelection.Unread, q, opts.filter.name, opts.sort.name, count, skip,
+            )
+        }
+        val rows = if (q.isEmpty()) {
+            when (sel) {
+                MailboxSelection.Unified -> messageDao.observeUnifiedInbox(count)
+                MailboxSelection.Starred -> messageDao.observeStarred(count)
+                MailboxSelection.Unread -> messageDao.observeUnreadInbox(count)
+                is MailboxSelection.Folder -> messageDao.observeInFolder(sel.id, count)
+            }
+        } else {
+            when (sel) {
+                MailboxSelection.Unified -> messageDao.searchUnifiedInbox(q, count)
+                MailboxSelection.Starred -> messageDao.searchStarred(q, count)
+                MailboxSelection.Unread -> messageDao.searchUnreadInbox(q, count)
+                is MailboxSelection.Folder -> messageDao.searchFolder(sel.id, q, count)
+            }
+        }
+        return rows.first()
+    }
 
     private val data = combine(
         accountRepository.observeAccounts(),
@@ -265,7 +282,8 @@ class HomeViewModel @Inject constructor(
     val undoEvents: SharedFlow<UndoEvent> = _undo.asSharedFlow()
     private val undoJobs = mutableMapOf<Long, Job>()
     private val undoIds = mutableMapOf<Long, List<Long>>()
-    private var nextToken = 0L
+    private val pendingMoves = context.getSharedPreferences("kmail_pending_moves", Context.MODE_PRIVATE)
+    private var nextToken = System.currentTimeMillis()
     private val exhausted = mutableSetOf<Long>()
 
     init {
@@ -439,12 +457,20 @@ class HomeViewModel @Inject constructor(
     }
 
     fun toggleStar(id: Long, starred: Boolean) {
-        if (id in pendingStars.value) return
+        val running = id in pendingStars.value
         pendingStars.update { it + (id to starred) }
+        if (running) return
         viewModelScope.launch {
             try {
-                val result = actions.setStarred(listOf(id), starred)
-                if (result != MessageActionResult.Ok) extras.update { it.copy(notice = result) }
+                while (true) {
+                    val target = pendingStars.value[id] ?: break
+                    val result = actions.setStarred(listOf(id), target)
+                    if (result != MessageActionResult.Ok) {
+                        extras.update { it.copy(notice = result) }
+                        break
+                    }
+                    if (pendingStars.value[id] == target) break
+                }
             } finally {
                 pendingStars.update { it - id }
             }
@@ -465,36 +491,59 @@ class HomeViewModel @Inject constructor(
     }
 
     /** The rows disappear at once. The server is asked after the undo window, unless the user undoes it. */
-    private fun moveWithUndo(ids: List<Long>, kind: UndoKind) {
+    private fun moveWithUndo(ids: List<Long>, kind: UndoKind, restoredToken: Long? = null) {
         if (ids.isEmpty()) return
-        val token = ++nextToken
+        val token = restoredToken ?: ++nextToken
+        if (token in undoJobs) return
+        nextToken = maxOf(nextToken, token)
+        if (restoredToken == null) {
+            pendingMoves.edit().putString(token.toString(), kind.name + ":" + ids.joinToString(",")).apply()
+        }
         extras.update { it.copy(hidden = it.hidden + ids) }
         undoIds[token] = ids
         _undo.tryEmit(UndoEvent(token, kind, ids.size))
         undoJobs[token] = viewModelScope.launch {
             delay(UNDO_MS)
             // From here the move is on its way, so Undo can no longer cancel it half way.
-            undoJobs.remove(token)
             undoIds.remove(token)
             val role = if (kind == UndoKind.ARCHIVE) FolderRole.ARCHIVE else FolderRole.TRASH
-            val result = actions.moveToRole(ids, role)
-            // On success the rows stay hidden (they are gone locally too). On failure they come back.
-            if (result != MessageActionResult.Ok) {
-                extras.update { it.copy(hidden = it.hidden - ids.toSet(), notice = result) }
+            // Retire the undo record before IMAP. Never replay a possibly completed move.
+            try {
+                val claimed = kotlinx.coroutines.withContext(Dispatchers.IO) {
+                    pendingMoves.edit().remove(token.toString()).commit()
+                }
+                val result = if (claimed) actions.moveToRole(ids, role) else MessageActionResult.Failed(MailError.Unknown())
+                if (result != MessageActionResult.Ok) extras.update { it.copy(notice = result) }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                extras.update { it.copy(notice = MessageActionResult.Failed(MailError.Unknown())) }
+            } finally {
+                undoJobs.remove(token)
+                extras.update { it.copy(hidden = it.hidden - ids.toSet()) }
             }
         }
     }
 
     /** Archive or delete done inside the reader: hide the row now and offer Undo, like a swipe does. */
     fun takeReaderMoves() {
+        // If the process died during Undo, offer a fresh undo window when Home is restored.
+        for ((key, value) in pendingMoves.all) {
+            val token = key.toLongOrNull() ?: continue
+            val record = value as? String ?: continue
+            val kind = UndoKind.entries.firstOrNull { it.name == record.substringBefore(':') } ?: continue
+            val ids = record.substringAfter(':', "").split(',').mapNotNull { it.toLongOrNull() }
+            moveWithUndo(ids, kind, token)
+        }
         readerMoves.take().forEach { move ->
             moveWithUndo(listOf(move.id), if (move.archive) UndoKind.ARCHIVE else UndoKind.DELETE)
         }
     }
 
     fun undo(token: Long) {
-        undoJobs.remove(token)?.cancel()
         val ids = undoIds.remove(token) ?: return
+        undoJobs.remove(token)?.cancel()
+        pendingMoves.edit().remove(token.toString()).apply()
         extras.update { it.copy(hidden = it.hidden - ids.toSet()) }
     }
 
