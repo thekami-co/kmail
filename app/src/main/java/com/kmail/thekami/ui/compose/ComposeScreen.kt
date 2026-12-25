@@ -166,15 +166,15 @@ fun ComposeScreen(
     }
     // Leaving keeps the draft: it is autosaved and listed under "Unsent drafts".
     val leave = vm::leave
-    BackHandler(enabled = state.sending || state.savingDraft) { }
-    BackHandler(enabled = !state.sending && !state.savingDraft) { leave() }
+    val busy = state.sending || state.savingDraft || state.addingAttachments
+    BackHandler { if (!busy) leave() }
     // While the message is on its way nothing can be typed, so nothing typed can be lost.
     val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
     LaunchedEffect(state.sending) { if (state.sending) focusManager.clearFocus() }
     val canSend = state.canSend
     val editorScroll = rememberScrollState()
-    LaunchedEffect(state.error, state.deliveryUncertain) {
-        if (state.error != null || state.deliveryUncertain) {
+    LaunchedEffect(state.error, state.deliveryUncertain, state.omission) {
+        if (state.error != null || state.deliveryUncertain || state.omission != null) {
             if (reduced) editorScroll.scrollTo(0) else editorScroll.animateScrollTo(0)
         }
     }
@@ -185,7 +185,7 @@ fun ComposeScreen(
             TopAppBar(
                 title = { ModeTitle(state.mode, canSend, vm::switchMode) },
                 navigationIcon = {
-                    IconButton(onClick = leave, enabled = !state.sending) {
+                    IconButton(onClick = leave, enabled = !busy) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.settings_navigate_up))
                     }
                 },
@@ -203,7 +203,7 @@ fun ComposeScreen(
                             confirmRetry = true
                         } else vm.send()
                     }, enabled = canSend) {
-                        if (state.sending || state.savingDraft) KmailSpinner(size = 20.dp)
+                        if (state.sending || state.savingDraft || state.switchingMode) KmailSpinner(size = 20.dp)
                         else Icon(
                             AppIcons.Send,
                             contentDescription = stringResource(R.string.compose_send),
@@ -215,12 +215,13 @@ fun ComposeScreen(
                         )
                     }
                     Box {
-                        IconButton(onClick = { moreMenu = true }, enabled = canSend) {
+                        IconButton(onClick = { moreMenu = true }, enabled = !busy && !state.loading) {
                             Icon(AppIcons.More, contentDescription = stringResource(R.string.home_more_options))
                         }
                         DropdownMenu(expanded = moreMenu, onDismissRequest = { moreMenu = false }) {
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.compose_schedule)) },
+                                enabled = canSend,
                                 leadingIcon = { Icon(AppIcons.Schedule, contentDescription = null) },
                                 onClick = { moreMenu = false; showSchedule = true },
                             )
@@ -263,8 +264,15 @@ fun ComposeScreen(
                 )
                 .verticalScroll(editorScroll),
         ) {
-            state.error?.let { error ->
+            if (state.originalUnavailable) {
+                MailNotice(stringResource(R.string.reader_body_failed), Modifier.padding(16.dp))
+            }
+            if (state.fromId == null) {
+                MailNotice(stringResource(R.string.compose_error_no_account), Modifier.padding(16.dp))
+            }
+            (state.omission ?: state.error)?.let { error ->
                 val text = when (error) {
+                    ComposeError.SourceLoadFailed -> stringResource(R.string.reader_body_failed)
                     ComposeError.NoRecipient -> stringResource(R.string.compose_error_no_recipient)
                     is ComposeError.InvalidRecipient -> stringResource(R.string.compose_error_invalid_recipient, error.text)
                     ComposeError.AttachmentTooLarge -> stringResource(R.string.compose_error_too_large)
@@ -285,7 +293,8 @@ fun ComposeScreen(
                         stringResource(R.string.compose_error_send, stringResource(it.messageRes()))
                     } ?: stringResource(R.string.compose_error_no_account)
                 }
-                MailNotice(text, Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
+                MailNotice(text, Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                    onDismiss = if (state.omission != null) vm::acknowledgeOmission else null)
             }
             if (state.deliveryUncertain) {
                 MailNotice(stringResource(R.string.mail_delivery_uncertain), Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
@@ -295,7 +304,7 @@ fun ComposeScreen(
             }
 
             // From
-            val canSwitch = state.accounts.size > 1
+            val canSwitch = state.accounts.size > 1 || (state.fromId == null && state.accounts.isNotEmpty())
             Row(
                 Modifier
                     .fillMaxWidth()
@@ -308,11 +317,10 @@ fun ComposeScreen(
                 Box(Modifier.weight(1f)) {
                     val selected = state.accounts.firstOrNull { it.id == state.fromId }
                     Text(
-                        selected?.emailAddress.orEmpty(),
+                        selected?.emailAddress ?: stringResource(R.string.choose_sender),
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                        softWrap = true,
                     )
                     DropdownMenu(expanded = fromMenu, onDismissRequest = { fromMenu = false }) {
                         state.accounts.forEach { account ->
@@ -407,7 +415,7 @@ fun ComposeScreen(
                 textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
                 cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                minLines = 12,
+                minLines = if (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < 600) 4 else 8,
                 decorationBox = { inner ->
                     Box {
                         if (body.text.isEmpty()) {
@@ -426,7 +434,15 @@ fun ComposeScreen(
             Crossfade(targetState = state.signatureHtml, animationSpec = tween(if (reduced) 0 else 220), label = "signature") { html ->
                 SignaturePreview(html)
             }
-            QuoteBlock(state.quote, vm::removeQuote)
+            if (state.mode == "forward") {
+                BasicTextField(
+                    value = state.quote, onValueChange = vm::editForward,
+                    enabled = !busy && !state.originalUnavailable,
+                    modifier = Modifier.fillMaxWidth().padding(16.dp),
+                    textStyle = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurface),
+                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                )
+            } else QuoteBlock(state.quote, vm::removeQuote)
         }
     }
 

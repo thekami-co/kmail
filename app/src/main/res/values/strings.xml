@@ -56,7 +56,7 @@
     <string name="error_network">Can’t reach the mail server. Check your internet connection.</string>
     <string name="error_protocol">The server answered in an unexpected way. Check the port and security type.</string>
     <string name="error_indeterminate">The move may have only partly completed. Check both folders and refresh before trying again.</string>
-    <string name="error_unknown">The request could not be completed. If this continues, check your account settings.</string>
+    <string name="error_unknown">Couldn’t complete this request. Please try again later.</string>
     <string name="draft_unavailable">Could not open this draft. Try again later.</string>
     <string name="error_invalid_input">Some settings are not valid. Go back and check them.</string>
     <string name="error_already_exists">This account is already added.</string>
@@ -167,7 +167,8 @@
     <string name="home_mark_unread">Mark as unread</string>
     <string name="home_star">Star</string>
     <string name="home_unstar">Remove star</string>
-    <string name="home_select_all">Select all</string>
+    <string name="home_select_all">Select all loaded messages</string>
+    <string name="choose_sender">Choose a sender</string>
     <string name="home_cancel_selection">Cancel selection</string>
     <string name="home_notice_no_folder">This account has no %1$s folder.</string>
     <string name="home_action_error">Couldn’t complete the action: %1$s</string>

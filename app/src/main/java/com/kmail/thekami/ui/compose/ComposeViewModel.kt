@@ -42,6 +42,9 @@ import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -54,10 +57,14 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-class ComposeAttachment(val name: String, val mimeType: String, val bytes: ByteArray)
+class ComposeAttachment(val name: String, val mimeType: String, val bytes: ByteArray, val fromForward: Boolean = false)
+
+internal fun modeAttachments(current: List<ComposeAttachment>, original: List<com.kmail.thekami.mail.ParsedAttachment>) =
+    current.filterNot { it.fromForward } + original.map { ComposeAttachment(it.fileName, it.mimeType, it.bytes, fromForward = true) }
 
 sealed interface ComposeError {
     data object NoRecipient : ComposeError
+    data object SourceLoadFailed : ComposeError
     data class InvalidRecipient(val text: String) : ComposeError
     data object AttachmentTooLarge : ComposeError
     data object DraftSaveFailed : ComposeError
@@ -95,6 +102,9 @@ data class ComposeUiState(
     val deliveryUncertain: Boolean = false,
     val loading: Boolean = true,
     val addingAttachments: Boolean = false,
+    val originalUnavailable: Boolean = false,
+    val switchingMode: Boolean = false,
+    val omission: ComposeError.AttachmentsOmitted? = null,
     val draftUnavailable: Boolean = false,
     val sending: Boolean = false,
     val savingDraft: Boolean = false,
@@ -104,7 +114,8 @@ data class ComposeUiState(
     val closeRequested: Boolean = false,
     val suggestions: List<Suggestion> = emptyList(),
 ) {
-    val canSend: Boolean get() = !loading && !addingAttachments && !sending && !savingDraft && !sent && !closeRequested
+    val canSend: Boolean get() = fromId != null && !switchingMode && !originalUnavailable && omission == null &&
+        !loading && !addingAttachments && !sending && !savingDraft && !sent && !closeRequested
 }
 
 private const val MAX_ATTACHMENT_BYTES = 15L * 1024 * 1024
@@ -141,6 +152,7 @@ class ComposeViewModel @Inject constructor(
     private var inReplyTo: String? = null
     private var references: List<String> = emptyList()
     /** Set once the message was sent or discarded, so autosave can never bring the draft back. */
+    private val saveLock = Mutex()
     private var finished = false
     private var leaveRequested = false
 
@@ -150,8 +162,12 @@ class ComposeViewModel @Inject constructor(
             _state.filter { it.dirty && !it.loading && !it.sending && !it.sent }
                 .debounce(AUTOSAVE_MS)
                 .collect {
-                    if (!finished && !leaveRequested) {
-                        val saved = draftStore.save(snapshot(it))
+                    if (!finished && !leaveRequested && !_state.value.sending) {
+                        val saved = saveLock.withLock {
+                            val latest = _state.value
+                            if (finished || leaveRequested || latest.sending || !latest.dirty) return@collect
+                            draftStore.save(snapshot(latest))
+                        }
                         _state.update { current ->
                             current.copy(error = if (saved && current.error == ComposeError.DraftSaveFailed) null
                             else if (!saved) ComposeError.DraftSaveFailed else current.error)
@@ -176,7 +192,7 @@ class ComposeViewModel @Inject constructor(
         if (saved != null) {
             inReplyTo = saved.inReplyTo
             references = saved.references
-            val savedFrom = saved.accountId?.takeIf { id -> accounts.any { it.id == id } } ?: accounts.firstOrNull()?.id
+            val savedFrom = saved.accountId?.takeIf { id -> accounts.any { it.id == id } }
             _state.value = ComposeUiState(
                 mode = mode,
                 accounts = accounts,
@@ -202,7 +218,7 @@ class ComposeViewModel @Inject constructor(
         var quote = ""
         var attachments = emptyList<ComposeAttachment>()
         var shareText = ""
-        var shareAttachmentError: ComposeError? = null
+        var shareAttachmentError: ComposeError.AttachmentsOmitted? = null
         var incompleteOriginal = false
 
         // Shared from another app, a mailto: link or a picked contact.
@@ -230,6 +246,7 @@ class ComposeViewModel @Inject constructor(
         }
 
         val source = if (mode == "reply" || mode == "replyall" || mode == "forward") messageDao.getById(sourceId) else null
+        var originalUnavailable = source == null && mode in setOf("reply", "replyall", "forward")
         if (source != null) {
             fromId = source.accountId
             val own = accounts.firstOrNull { it.id == fromId }?.emailAddress.orEmpty()
@@ -243,12 +260,15 @@ class ComposeViewModel @Inject constructor(
                 quote = draft.body
                 inReplyTo = draft.inReplyTo
                 references = draft.references
-                attachments = draft.attachments.map { ComposeAttachment(it.fileName, it.mimeType, it.bytes) }
+                attachments = modeAttachments(emptyList(), draft.attachments)
                 incompleteOriginal = mode == "forward" && parsed.incompleteContent
             } else if (mode == "forward") {
+                originalUnavailable = true
                 subject = ReplyBuilder.forwardSubject(source.subject)
             } else {
-                // Offline fallback: the cached header is enough to address a reply.
+                // Never silently turn Reply All into a single-recipient reply.
+                originalUnavailable = mode == "replyall" || source.fromAddress.equals(own, ignoreCase = true)
+                incompleteOriginal = true
                 to = source.fromAddress + ", "
                 subject = ReplyBuilder.replySubject(source.subject)
             }
@@ -262,14 +282,14 @@ class ComposeViewModel @Inject constructor(
             cc = cc,
             showCcBcc = cc.isNotBlank(),
             subject = subject,
-            // A reply keeps its quote apart. A forward has the forwarded text written in, so it can be edited.
-            body = if (mode == "forward") ComposeBody.start(quote) else shareText,
-            quote = if (mode == "forward") "" else quote,
+            body = shareText,
+            quote = quote,
+            originalUnavailable = originalUnavailable,
             signatureHtml = signatureStore.htmlFor(fromId),
             attachments = attachments,
             incompleteOriginal = incompleteOriginal,
             loading = false,
-            error = shareAttachmentError,
+            omission = shareAttachmentError,
         )
     }
 
@@ -346,48 +366,64 @@ class ComposeViewModel @Inject constructor(
     }
     fun onSubject(value: String) = edit { it.copy(subject = value) }
     fun onBody(value: String) = edit { it.copy(body = value) }
+    fun acknowledgeOmission() = _state.update { it.copy(omission = null) }
+    fun editForward(text: String) = edit { it.copy(quote = text) }
     fun removeQuote() = edit { it.copy(quote = "") }
 
-    private var switchJob: Job? = null
+    private var editedForward: String? = null
 
     /** Switches a reply to reply all or forward, and back, and keeps what was typed. */
     fun switchMode(newMode: String) {
-        switchJob?.cancel()
         val current = _state.value
-        if (newMode == current.mode || sourceId < 0) return
-        switchJob = viewModelScope.launch {
-            val source = messageDao.getById(sourceId) ?: return@launch
-            val own = current.accounts.firstOrNull { it.id == current.fromId }?.emailAddress.orEmpty()
-            val parsed = loadParsed(source) ?: return@launch
-            val draft = buildReply(parsed, own, newMode)
-            // An async fetch must never overwrite newly edited recipients or the subject.
-            val latest = _state.value
-            if (latest.sending || latest.savingDraft || latest.closeRequested || latest.sent ||
-                latest.fromId != current.fromId || latest.to != current.to || latest.cc != current.cc ||
-                latest.subject != current.subject
-            ) return@launch
-            inReplyTo = draft.inReplyTo
-            references = draft.references
-            edit {
-                val forward = newMode == "forward"
-                it.copy(
-                    mode = newMode,
-                    to = draft.to.joinToString("") { a -> "$a, " },
-                    cc = draft.cc.joinToString("") { a -> "$a, " },
-                    showCcBcc = draft.cc.isNotEmpty() || it.showCcBcc,
-                    subject = draft.subject,
-                    body = if (forward) ComposeBody.withQuote(it.body, draft.body) else it.body,
-                    quote = if (forward) "" else draft.body,
-                    incompleteOriginal = it.incompleteOriginal || (forward && parsed.incompleteContent),
-                    attachments = if (forward) {
-                        it.attachments + draft.attachments
-                            .map { a -> ComposeAttachment(a.fileName, a.mimeType, a.bytes) }
-                            .filter { n -> it.attachments.none { e -> e.name == n.name } }
-                    } else {
-                        it.attachments
-                    },
-                )
+        if (!current.canSend || newMode == current.mode || sourceId < 0) return
+        _state.update { it.copy(switchingMode = true) }
+        viewModelScope.launch {
+            try {
+                changeMode(current, newMode)
+            } finally {
+                _state.update { it.copy(switchingMode = false) }
             }
+        }
+    }
+
+    private suspend fun changeMode(current: ComposeUiState, newMode: String) {
+        val source = messageDao.getById(sourceId)
+        val own = current.accounts.firstOrNull { it.id == current.fromId }?.emailAddress.orEmpty()
+        val parsed = source?.let { loadParsed(it) }
+        if (parsed == null) {
+            _state.update { it.copy(error = ComposeError.SourceLoadFailed) }
+            return
+        }
+        val draft = buildReply(parsed, own, newMode)
+        // An async fetch must never overwrite newly edited recipients or the subject.
+        val latest = _state.value
+        if (latest.sending || latest.savingDraft || latest.closeRequested || latest.sent ||
+            latest.fromId != current.fromId || latest.to != current.to || latest.cc != current.cc ||
+            latest.subject != current.subject || latest.bcc != current.bcc
+        ) return
+        val attachments = modeAttachments(latest.attachments, draft.attachments)
+        if (attachments.sumOf { it.bytes.size.toLong() } > MAX_ATTACHMENT_BYTES) {
+            _state.update { it.copy(error = ComposeError.AttachmentTooLarge) }
+            return
+        }
+        if (latest.mode == "forward") editedForward = latest.quote
+        inReplyTo = draft.inReplyTo
+        references = draft.references
+        suggestJob?.cancel()
+        edit {
+            val forward = newMode == "forward"
+            it.copy(
+                mode = newMode,
+                to = draft.to.joinToString("") { a -> "$a, " },
+                cc = draft.cc.joinToString("") { a -> "$a, " },
+                showCcBcc = draft.cc.isNotEmpty() || it.showCcBcc,
+                subject = draft.subject,
+                bcc = "",
+                suggestions = emptyList(),
+                quote = if (forward) editedForward ?: draft.body else draft.body,
+                incompleteOriginal = forward && parsed.incompleteContent,
+                attachments = attachments,
+            )
         }
     }
     fun showCcBcc() = _state.update { it.copy(showCcBcc = true) }
@@ -398,7 +434,6 @@ class ComposeViewModel @Inject constructor(
 
     fun addAttachments(uris: List<Uri>) {
         if (!_state.value.canSend || uris.isEmpty()) return
-        switchJob?.cancel()
         _state.update { it.copy(addingAttachments = true) }
         viewModelScope.launch {
             try {
@@ -423,7 +458,7 @@ class ComposeViewModel @Inject constructor(
             }
         }
         if (added.isNotEmpty()) edit { it.copy(attachments = it.attachments + added) }
-        if (failures.isNotEmpty()) _state.update { it.copy(error = failures.toOmissionError()) }
+        if (failures.isNotEmpty()) _state.update { it.copy(omission = failures.toOmissionError()) }
     }
 
     private fun readUri(uri: Uri, limit: Long): AttachmentRead {
@@ -459,7 +494,7 @@ class ComposeViewModel @Inject constructor(
         }
     }
 
-    private fun List<AttachmentRead.Failed>.toOmissionError(): ComposeError? {
+    private fun List<AttachmentRead.Failed>.toOmissionError(): ComposeError.AttachmentsOmitted? {
         if (isEmpty()) return null
         val hasLarge = any { it.tooLarge }
         val hasUnreadable = any { !it.tooLarge }
@@ -533,7 +568,7 @@ class ComposeViewModel @Inject constructor(
 
     /** Called when the user leaves the composer: the last edit is saved even if autosave has not run yet. */
     fun leave() {
-        if (leaveRequested || _state.value.sending) return
+        if (leaveRequested || _state.value.sending || _state.value.addingAttachments) return
         leaveRequested = true
         val s = _state.value
         if (!s.dirty || finished || s.sent) {
@@ -542,7 +577,7 @@ class ComposeViewModel @Inject constructor(
         }
         _state.update { it.copy(savingDraft = true, error = null) }
         viewModelScope.launch {
-            val saved = draftStore.save(snapshot(s))
+            val saved = saveLock.withLock { draftStore.save(snapshot(s)) }
             if (saved) {
                 finished = true
                 _state.update { it.copy(savingDraft = false, closeRequested = true) }
@@ -554,7 +589,7 @@ class ComposeViewModel @Inject constructor(
     }
 
     fun discard() {
-        if (!_state.value.canSend || finished) return
+        if (_state.value.sending || _state.value.savingDraft || _state.value.addingAttachments || finished) return
         finished = true
         draftStore.deleteDetached(draftId)
         _state.update { it.copy(dirty = false, closeRequested = true) }
@@ -592,6 +627,7 @@ class ComposeViewModel @Inject constructor(
         }
         _state.update { it.copy(sending = true, error = null) }
         viewModelScope.launch {
+            saveLock.withLock { /* Wait for any earlier autosave before submission. */ }
             val provider = providers.forAccount(account.id)
             if (provider == null) {
                 fail(ComposeError.SendFailed(null))
@@ -635,7 +671,9 @@ class ComposeViewModel @Inject constructor(
             when (val r = provider.send(raw, account.emailAddress, recipients)) {
                 is MailResult.Failure -> if (r.error is MailError.DeliveryUncertain) {
                     // Keep the message and its warning, including when opened later from Drafts.
-                    _state.update { it.copy(sending = false, deliveryUncertain = true, dirty = true) }
+                    val warning = s.copy(deliveryUncertain = true, dirty = true)
+                    val saved = withContext(NonCancellable) { saveLock.withLock { draftStore.save(snapshot(warning)) } }
+                    _state.value = warning.copy(error = if (saved) null else ComposeError.DraftSaveFailed)
                 } else {
                     fail(ComposeError.SendFailed(r.error))
                 }
@@ -643,11 +681,19 @@ class ComposeViewModel @Inject constructor(
                     finished = true
                     recentRecipients.add(recipients)
                     draftStore.deleteDetached(draftId)
-                    // The message is already sent. Failing to copy it to Sent must not look like a failure.
-                    folderDao.listByAccount(account.id).firstOrNull { it.role == FolderRole.SENT }?.let { f ->
-                        provider.appendMessage(RemoteFolder(f.remoteName, f.displayName, f.role), raw, isRead = true)
-                    }
                     _state.update { it.copy(sending = false, sent = true, dirty = false) }
+                    // SMTP has succeeded. A best-effort Sent copy must not trigger a resend or hold the UI open.
+                    kotlinx.coroutines.CoroutineScope(Dispatchers.IO).launch {
+                        try {
+                            folderDao.listByAccount(account.id).firstOrNull { it.role == FolderRole.SENT }?.let { f ->
+                                provider.appendMessage(RemoteFolder(f.remoteName, f.displayName, f.role), raw, isRead = true)
+                            }
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (_: Exception) {
+                            com.kmail.thekami.data.diagnostics.AppDiagnostics.mailFailed(MailError.Unknown())
+                        }
+                    }
                 }
             }
         }

@@ -53,7 +53,7 @@
     <string name="error_network">मेल सर्वर से कनेक्ट नहीं हो सका। अपना इंटरनेट कनेक्शन जाँचें।</string>
     <string name="error_protocol">सर्वर ने अप्रत्याशित जवाब दिया। पोर्ट और सुरक्षा का प्रकार जाँचें।</string>
     <string name="error_indeterminate">स्थानांतरण आंशिक रूप से पूरा हुआ हो सकता है। दोबारा कोशिश करने से पहले दोनों फ़ोल्डर जाँचें और रिफ़्रेश करें।</string>
-    <string name="error_unknown">अनुरोध पूरा नहीं हुआ। समस्या बनी रहे तो खाते की सेटिंग जाँचें।</string>
+    <string name="error_unknown">अनुरोध पूरा नहीं हुआ। बाद में फिर कोशिश करें।</string>
     <string name="error_invalid_input">कुछ सेटिंग मान्य नहीं हैं। वापस जाकर जाँचें।</string>
     <string name="error_already_exists">यह अकाउंट पहले से जोड़ा जा चुका है।</string>
     <string name="error_storage">इस डिवाइस पर आपका पासवर्ड सुरक्षित रूप से सहेजा नहीं जा सका।</string>
@@ -153,7 +153,8 @@
     <string name="home_mark_unread">अपठित चिह्नित करें</string>
     <string name="home_star">स्टार करें</string>
     <string name="home_unstar">स्टार हटाएँ</string>
-    <string name="home_select_all">सभी चुनें</string>
+    <string name="home_select_all">लोड हुए सभी ईमेल चुनें</string>
+    <string name="choose_sender">भेजने वाला खाता चुनें</string>
     <string name="home_cancel_selection">चयन रद्द करें</string>
     <string name="home_notice_no_folder">इस अकाउंट में %1$s फ़ोल्डर नहीं है।</string>
     <string name="home_action_error">कार्रवाई पूरी नहीं हो सकी: %1$s</string>

@@ -53,7 +53,7 @@
     <string name="error_network">메일 서버에 연결할 수 없습니다. 인터넷 연결을 확인하세요.</string>
     <string name="error_protocol">서버가 예상치 못한 응답을 보냈습니다. 포트와 보안 유형을 확인하세요.</string>
     <string name="error_indeterminate">이동이 일부만 완료되었을 수 있습니다. 다시 시도하기 전에 두 폴더를 확인하고 새로고침하세요.</string>
-    <string name="error_unknown">요청을 완료하지 못했습니다. 문제가 계속되면 계정 설정을 확인하세요.</string>
+    <string name="error_unknown">요청을 완료할 수 없습니다. 나중에 다시 시도하세요.</string>
     <string name="error_invalid_input">올바르지 않은 설정이 있습니다. 뒤로 가서 확인하세요.</string>
     <string name="error_already_exists">이미 추가된 계정입니다.</string>
     <string name="error_storage">이 기기에 비밀번호를 안전하게 저장할 수 없습니다.</string>
@@ -153,7 +153,8 @@
     <string name="home_mark_unread">읽지 않음으로 표시</string>
     <string name="home_star">별표 표시</string>
     <string name="home_unstar">별표 해제</string>
-    <string name="home_select_all">모두 선택</string>
+    <string name="home_select_all">불러온 메일 모두 선택</string>
+    <string name="choose_sender">보낼 계정 선택</string>
     <string name="home_cancel_selection">선택 취소</string>
     <string name="home_notice_no_folder">이 계정에는 %1$s 폴더가 없습니다.</string>
     <string name="home_action_error">작업을 완료할 수 없습니다: %1$s</string>

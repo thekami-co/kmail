@@ -53,7 +53,7 @@
     <string name="error_network">Der Mailserver ist nicht erreichbar. Prüfe deine Internetverbindung.</string>
     <string name="error_protocol">Der Server hat unerwartet geantwortet. Prüfen Sie Port und Sicherheitstyp.</string>
     <string name="error_indeterminate">Der Verschiebevorgang wurde möglicherweise nur teilweise abgeschlossen. Prüfen Sie beide Ordner und aktualisieren Sie, bevor Sie es erneut versuchen.</string>
-    <string name="error_unknown">Die Anfrage konnte nicht abgeschlossen werden. Prüfe bei anhaltenden Problemen die Kontoeinstellungen.</string>
+    <string name="error_unknown">Die Anfrage konnte nicht abgeschlossen werden. Versuche es später erneut.</string>
     <string name="error_invalid_input">Einige Einstellungen sind ungültig. Gehen Sie zurück und prüfen Sie sie.</string>
     <string name="error_already_exists">Dieses Konto wurde bereits hinzugefügt.</string>
     <string name="error_storage">Das Passwort konnte nicht sicher auf diesem Gerät gespeichert werden.</string>
@@ -153,7 +153,8 @@
     <string name="home_mark_unread">Als ungelesen markieren</string>
     <string name="home_star">Mit Stern markieren</string>
     <string name="home_unstar">Stern entfernen</string>
-    <string name="home_select_all">Alle auswählen</string>
+    <string name="home_select_all">Alle geladenen Nachrichten auswählen</string>
+    <string name="choose_sender">Absender auswählen</string>
     <string name="home_cancel_selection">Auswahl aufheben</string>
     <string name="home_notice_no_folder">Dieses Konto hat keinen Ordner „%1$s“.</string>
     <string name="home_action_error">Aktion konnte nicht abgeschlossen werden: %1$s</string>
