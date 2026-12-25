@@ -21,6 +21,16 @@ internal fun StateLayout(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     BoxWithConstraints(modifier.fillMaxSize()) {
+        // An inline reader error is already in a vertically scrolling conversation.
+        if (!constraints.hasBoundedHeight) {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                content = content,
+            )
+            return@BoxWithConstraints
+        }
         val viewport = maxHeight
         Column(
             modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState())

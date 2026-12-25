@@ -69,6 +69,7 @@ import com.kmail.thekami.data.prefs.LinkPrefs
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kmail.thekami.R
+import com.kmail.thekami.ui.components.MailNotice
 import com.kmail.thekami.data.prefs.AppIconPicker
 import com.kmail.thekami.data.security.PinVerify
 import com.kmail.thekami.domain.model.Account
@@ -797,7 +798,7 @@ private fun PinDialog(
                         isError = error != null,
                     )
                 }
-                if (error != null) Text(error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                if (error != null) MailNotice(error)
             }
         },
         confirmButton = {

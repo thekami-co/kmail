@@ -49,11 +49,11 @@
     <string name="error_generic_title">계정을 추가할 수 없습니다</string>
     <string name="error_auth">서버가 사용자 이름 또는 비밀번호를 거부했습니다. 확인하시거나 앱 비밀번호를 사용해 보세요.</string>
     <string name="error_tls">보안 연결을 만들 수 없습니다. 보안 유형과 포트를 확인하세요.</string>
-    <string name="error_timeout">서버가 제시간에 응답하지 않았습니다. 포트와 보안 유형을 확인하세요.</string>
-    <string name="error_network">서버에 연결할 수 없습니다. 네트워크 연결, 서버 이름, 포트를 확인하세요.</string>
+    <string name="error_timeout">메일 서버 응답 시간이 초과되었습니다. 잠시 후 다시 시도하세요.</string>
+    <string name="error_network">메일 서버에 연결할 수 없습니다. 인터넷 연결을 확인하세요.</string>
     <string name="error_protocol">서버가 예상치 못한 응답을 보냈습니다. 포트와 보안 유형을 확인하세요.</string>
     <string name="error_indeterminate">이동이 일부만 완료되었을 수 있습니다. 다시 시도하기 전에 두 폴더를 확인하고 새로고침하세요.</string>
-    <string name="error_unknown">문제가 발생했습니다.</string>
+    <string name="error_unknown">요청을 완료하지 못했습니다. 문제가 계속되면 계정 설정을 확인하세요.</string>
     <string name="error_invalid_input">올바르지 않은 설정이 있습니다. 뒤로 가서 확인하세요.</string>
     <string name="error_already_exists">이미 추가된 계정입니다.</string>
     <string name="error_storage">이 기기에 비밀번호를 안전하게 저장할 수 없습니다.</string>
@@ -338,4 +338,9 @@
     </plurals>
     <string name="scan_camera_unavailable">카메라를 사용할 수 없습니다. 이전 화면으로 돌아가 파일에서 가져오세요.</string>
     <string name="reader_renderer_gone">메일 뷰어가 중지되었습니다. 메일을 다시 열어 보세요.</string>
+    <string name="notice_dismiss">알림 닫기</string>
+    <string name="error_large_message">이 메일은 25MB를 초과합니다. 웹메일에서 열어 주세요.</string>
+    <string name="error_cross_account">같은 계정의 폴더를 선택하세요.</string>
+    <string name="error_mailbox_ids">서버에서 유효한 메일 ID를 제공하지 않았습니다. 웹메일에서 확인하세요.</string>
+    <string name="error_unsupported_action">이 계정에서는 이 작업을 사용할 수 없습니다.</string>
 </resources>

@@ -22,6 +22,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kmail.thekami.R
+import com.kmail.thekami.ui.components.MailNotice
 import com.kmail.thekami.ui.settings.PassphraseField
 import com.kmail.thekami.ui.settings.SecureWindow
 
@@ -81,7 +82,7 @@ private fun PassphraseDialog(
                     onDone = { if (passphrase.isNotEmpty() && !working) onSubmit(passphrase) },
                 )
                 if (errorText != null) {
-                    Text(errorText, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                    MailNotice(errorText)
                 }
                 if (working) Text(stringResource(R.string.transfer_working), style = MaterialTheme.typography.bodySmall)
             }

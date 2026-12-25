@@ -49,11 +49,11 @@
     <string name="error_generic_title">অ্যাকাউন্টটি যোগ করা যায়নি</string>
     <string name="error_auth">সার্ভার ইউজারনেম বা পাসওয়ার্ড গ্রহণ করেনি। সেগুলো যাচাই করুন, অথবা অ্যাপ পাসওয়ার্ড ব্যবহার করুন।</string>
     <string name="error_tls">নিরাপদ সংযোগ তৈরি করা যায়নি। নিরাপত্তার ধরন ও পোর্ট যাচাই করুন।</string>
-    <string name="error_timeout">সার্ভার সময়মতো সাড়া দেয়নি। পোর্ট ও নিরাপত্তার ধরন যাচাই করুন।</string>
-    <string name="error_network">সার্ভারে পৌঁছানো যায়নি। আপনার সংযোগ, সার্ভারের নাম ও পোর্ট যাচাই করুন।</string>
+    <string name="error_timeout">মেইল সার্ভার সময়মতো সাড়া দেয়নি। একটু পরে আবার চেষ্টা করুন।</string>
+    <string name="error_network">মেইল সার্ভারে সংযোগ করা যায়নি। ইন্টারনেট সংযোগ পরীক্ষা করুন।</string>
     <string name="error_protocol">সার্ভার অপ্রত্যাশিতভাবে সাড়া দিয়েছে। পোর্ট ও নিরাপত্তার ধরন যাচাই করুন।</string>
     <string name="error_indeterminate">স্থানান্তরটি আংশিকভাবে সম্পন্ন হয়ে থাকতে পারে। আবার চেষ্টা করার আগে দুই ফোল্ডার পরীক্ষা করে রিফ্রেশ করুন।</string>
-    <string name="error_unknown">কিছু একটা ভুল হয়েছে।</string>
+    <string name="error_unknown">কাজটি শেষ করা যায়নি। সমস্যা বারবার হলে অ্যাকাউন্টের সেটিংস পরীক্ষা করুন।</string>
     <string name="error_invalid_input">কিছু সেটিংস সঠিক নয়। ফিরে গিয়ে যাচাই করুন।</string>
     <string name="error_already_exists">এই অ্যাকাউন্ট ইতিমধ্যে যোগ করা আছে।</string>
     <string name="error_storage">এই ডিভাইসে আপনার পাসওয়ার্ড নিরাপদে সংরক্ষণ করা যায়নি।</string>
@@ -339,4 +339,9 @@
     </plurals>
     <string name="scan_camera_unavailable">ক্যামেরা ব্যবহার করা যাচ্ছে না। ফাইল থেকে আমদানি করতে ফিরে যান।</string>
     <string name="reader_renderer_gone">মেসেজ ভিউয়ার বন্ধ হয়ে গেছে। মেসেজটি আবার খোলার চেষ্টা করুন।</string>
+    <string name="notice_dismiss">বার্তাটি বন্ধ করুন</string>
+    <string name="error_large_message">মেইলটি ২৫ এমবির চেয়ে বড়। ওয়েবমেইলে খুলুন।</string>
+    <string name="error_cross_account">একই অ্যাকাউন্টের একটি ফোল্ডার বেছে নিন।</string>
+    <string name="error_mailbox_ids">সার্ভার থেকে মেইলের সঠিক আইডি পাওয়া যায়নি। ওয়েবমেইলে মেইলগুলো দেখুন।</string>
+    <string name="error_unsupported_action">এই অ্যাকাউন্টে এই কাজটি করা যায় না।</string>
 </resources>

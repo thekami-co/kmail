@@ -45,6 +45,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kmail.thekami.R
+import com.kmail.thekami.ui.components.KmailSpinner
+import com.kmail.thekami.ui.components.MailNotice
 import com.kmail.thekami.data.drafts.DraftStore
 import com.kmail.thekami.data.outbox.ScheduledSends
 import com.kmail.thekami.domain.model.DraftSummary
@@ -151,7 +153,7 @@ fun DraftsScreen(
     ) { padding ->
         if (drafts.isEmpty() && recovery == null) {
             Box(Modifier.padding(padding).fillMaxSize(), contentAlignment = Alignment.Center) {
-                androidx.compose.material3.CircularProgressIndicator()
+                KmailSpinner()
             }
         } else if (drafts.isEmpty() && recovery.orEmpty().isEmpty() && !failed) {
             Box(Modifier.padding(padding).fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -161,9 +163,8 @@ fun DraftsScreen(
             LazyColumn(Modifier.padding(padding).fillMaxSize()) {
                 if (failed) {
                     item {
-                        Text(
+                        MailNotice(
                             stringResource(R.string.outbox_action_failed),
-                            color = MaterialTheme.colorScheme.error,
                             modifier = Modifier.padding(16.dp),
                         )
                     }

@@ -10,7 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.CircularProgressIndicator
+import com.kmail.thekami.ui.components.KmailSpinner
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -69,8 +69,10 @@ fun ConnectingScreen(
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             if (current < 0) {
-                CircularProgressIndicator(Modifier.size(24.dp))
-                Text(stringResource(R.string.account_discovering))
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    KmailSpinner(size = 22.dp)
+                    Text(stringResource(R.string.account_discovering))
+                }
             }
             StageRow(R.string.incoming_title, index = 0, current = current)
             StageRow(R.string.outgoing_title, index = 1, current = current)
@@ -92,7 +94,7 @@ private fun StageRow(@StringRes label: Int, index: Int, current: Int) {
         Box(Modifier.size(22.dp), contentAlignment = Alignment.Center) {
             when {
                 index < current -> Icon(AppIcons.Check, contentDescription = null, tint = scheme.primary, modifier = Modifier.size(20.dp))
-                index == current -> CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                index == current -> KmailSpinner(size = 18.dp)
                 else -> Box(Modifier.size(10.dp).border(1.5.dp, scheme.outline, CircleShape))
             }
         }

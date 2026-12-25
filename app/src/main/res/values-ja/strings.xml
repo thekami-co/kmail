@@ -49,11 +49,11 @@
     <string name="error_generic_title">アカウントを追加できませんでした</string>
     <string name="error_auth">サーバーがユーザー名またはパスワードを受け付けませんでした。内容を確認するか、アプリパスワードをお使いください。</string>
     <string name="error_tls">セキュアな接続を確立できませんでした。セキュリティの種類とポートを確認してください。</string>
-    <string name="error_timeout">サーバーの応答がありませんでした。ポートとセキュリティの種類を確認してください。</string>
-    <string name="error_network">サーバーに接続できませんでした。ネットワーク接続、サーバー名、ポートを確認してください。</string>
+    <string name="error_timeout">メールサーバーの応答がありません。しばらくしてからもう一度お試しください。</string>
+    <string name="error_network">メールサーバーに接続できません。インターネット接続を確認してください。</string>
     <string name="error_protocol">サーバーから想定外の応答がありました。ポートとセキュリティの種類を確認してください。</string>
     <string name="error_indeterminate">移動が一部だけ完了した可能性があります。再試行する前に両方のフォルダーを確認して更新してください。</string>
-    <string name="error_unknown">問題が発生しました。</string>
+    <string name="error_unknown">処理を完了できませんでした。問題が続く場合はアカウント設定を確認してください。</string>
     <string name="error_invalid_input">無効な設定があります。戻って確認してください。</string>
     <string name="error_already_exists">このアカウントはすでに追加されています。</string>
     <string name="error_storage">パスワードをこの端末に安全に保存できませんでした。</string>
@@ -338,4 +338,9 @@
     </plurals>
     <string name="scan_camera_unavailable">カメラを利用できません。前の画面に戻ってファイルからインポートしてください。</string>
     <string name="reader_renderer_gone">メッセージビューアが停止しました。もう一度メッセージを開いてください。</string>
+    <string name="notice_dismiss">通知を閉じる</string>
+    <string name="error_large_message">このメールは25 MBを超えています。ウェブメールで開いてください。</string>
+    <string name="error_cross_account">同じアカウントのフォルダを選んでください。</string>
+    <string name="error_mailbox_ids">サーバーから有効なメッセージIDを取得できませんでした。ウェブメールで確認してください。</string>
+    <string name="error_unsupported_action">このアカウントではこの操作を利用できません。</string>
 </resources>

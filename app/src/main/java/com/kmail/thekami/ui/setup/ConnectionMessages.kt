@@ -12,7 +12,12 @@ fun MailError.messageRes(): Int = when (this) {
     is MailError.Timeout -> R.string.error_timeout
     is MailError.Network -> R.string.error_network
     is MailError.Protocol -> R.string.error_protocol
-    is MailError.Unsupported -> R.string.error_unknown
+    is MailError.Unsupported -> when (detail) {
+        "message_too_large" -> R.string.error_large_message
+        "different_account" -> R.string.error_cross_account
+        "no_uid_support", "no_uidvalidity" -> R.string.error_mailbox_ids
+        else -> R.string.error_unsupported_action
+    }
     is MailError.Indeterminate -> R.string.error_indeterminate
     is MailError.DeliveryUncertain -> R.string.mail_delivery_uncertain
     is MailError.Unknown -> R.string.error_unknown

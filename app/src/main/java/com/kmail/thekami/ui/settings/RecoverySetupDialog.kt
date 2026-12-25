@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.kmail.thekami.R
+import com.kmail.thekami.ui.components.MailNotice
 import com.kmail.thekami.data.security.RecoveryPolicy
 import kotlinx.coroutines.launch
 
@@ -71,7 +72,7 @@ fun RecoverySetupDialog(
                         keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
                     )
                 }
-                if (error != null) Text(error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                if (error != null) MailNotice(error)
             }
         },
         confirmButton = {

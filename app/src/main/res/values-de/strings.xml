@@ -49,11 +49,11 @@
     <string name="error_generic_title">Konto konnte nicht hinzugefügt werden</string>
     <string name="error_auth">Der Server hat Benutzername oder Passwort abgelehnt. Prüfen Sie beides oder verwenden Sie ein App-Passwort.</string>
     <string name="error_tls">Es konnte keine sichere Verbindung hergestellt werden. Prüfen Sie Sicherheitstyp und Port.</string>
-    <string name="error_timeout">Der Server hat nicht rechtzeitig geantwortet. Prüfen Sie Port und Sicherheitstyp.</string>
-    <string name="error_network">Der Server ist nicht erreichbar. Prüfen Sie Ihre Verbindung, den Servernamen und den Port.</string>
+    <string name="error_timeout">Der Mailserver antwortet zu langsam. Versuche es gleich noch einmal.</string>
+    <string name="error_network">Der Mailserver ist nicht erreichbar. Prüfe deine Internetverbindung.</string>
     <string name="error_protocol">Der Server hat unerwartet geantwortet. Prüfen Sie Port und Sicherheitstyp.</string>
     <string name="error_indeterminate">Der Verschiebevorgang wurde möglicherweise nur teilweise abgeschlossen. Prüfen Sie beide Ordner und aktualisieren Sie, bevor Sie es erneut versuchen.</string>
-    <string name="error_unknown">Etwas ist schiefgelaufen.</string>
+    <string name="error_unknown">Die Anfrage konnte nicht abgeschlossen werden. Prüfe bei anhaltenden Problemen die Kontoeinstellungen.</string>
     <string name="error_invalid_input">Einige Einstellungen sind ungültig. Gehen Sie zurück und prüfen Sie sie.</string>
     <string name="error_already_exists">Dieses Konto wurde bereits hinzugefügt.</string>
     <string name="error_storage">Das Passwort konnte nicht sicher auf diesem Gerät gespeichert werden.</string>
@@ -340,4 +340,9 @@
     </plurals>
     <string name="scan_camera_unavailable">Kamera nicht verfügbar. Gehe zurück, um stattdessen eine Datei zu importieren.</string>
     <string name="reader_renderer_gone">Die Nachrichtenansicht wurde beendet. Versuche, die Nachricht erneut zu öffnen.</string>
+    <string name="notice_dismiss">Hinweis schließen</string>
+    <string name="error_large_message">Diese Nachricht ist größer als 25 MB. Öffne sie im Webmail.</string>
+    <string name="error_cross_account">Wähle einen Ordner im selben Konto.</string>
+    <string name="error_mailbox_ids">Der Server hat keine gültigen Nachrichten-IDs geliefert. Prüfe das Postfach im Webmail.</string>
+    <string name="error_unsupported_action">Diese Aktion ist für dieses Konto nicht verfügbar.</string>
 </resources>

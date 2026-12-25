@@ -25,6 +25,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.kmail.thekami.R
+import com.kmail.thekami.ui.components.MailNotice
 import com.kmail.thekami.data.security.PinChange
 import com.kmail.thekami.data.security.PinVerify
 import kotlinx.coroutines.launch
@@ -73,7 +74,7 @@ fun RecoveryFlow(actions: RecoveryActions, onDismiss: () -> Unit) {
                             keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
                         )
                     }
-                    if (error != null) Text(error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                    if (error != null) MailNotice(error)
                 }
             },
             confirmButton = {
@@ -115,7 +116,7 @@ fun RecoveryFlow(actions: RecoveryActions, onDismiss: () -> Unit) {
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                         )
                     }
-                    if (error != null) Text(error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                    if (error != null) MailNotice(error)
                 }
             },
             confirmButton = {

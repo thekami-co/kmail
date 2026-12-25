@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kmail.thekami.R
+import com.kmail.thekami.ui.components.MailNotice
 import com.kmail.thekami.data.security.PinVerify
 import com.kmail.thekami.domain.model.Account
 import kotlinx.coroutines.launch
@@ -150,7 +151,7 @@ private fun TransferFormDialog(
                 )
                 val message = error ?: if (failed) stringResource(R.string.transfer_failed) else null
                 if (message != null) {
-                    Text(message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                    MailNotice(message)
                 }
                 if (working) Text(stringResource(R.string.transfer_working), style = MaterialTheme.typography.bodySmall)
             }

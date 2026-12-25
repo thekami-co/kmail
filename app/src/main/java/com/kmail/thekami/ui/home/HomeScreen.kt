@@ -66,7 +66,8 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
+import com.kmail.thekami.ui.components.MailNotice
+import com.kmail.thekami.ui.components.ErrorState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.Scaffold
@@ -293,21 +294,15 @@ fun HomeScreen(
         ) { padding ->
             val pullState = rememberPullToRefreshState()
             Column(Modifier.padding(padding).consumeWindowInsets(padding).imePadding().fillMaxSize()) {
-                state.accountErrors.forEach { issue ->
-                    Banner(
-                        stringResource(
-                            R.string.home_sync_error_account,
-                            issue.emailAddress,
-                            stringResource(issue.error.messageRes()),
-                        ),
-                        null,
-                    )
-                }
-                state.error?.let { error ->
-                    Banner(stringResource(R.string.home_sync_error, stringResource(error.messageRes())), null)
+                if (listKind == ListKind.Messages && !state.refreshing &&
+                    (state.error != null || state.accountErrors.isNotEmpty())
+                ) {
+                    SyncNotice(state) { vm.refresh(manual = true) }
                 }
                 state.notice?.let { notice ->
-                    actionNoticeText(notice)?.let { Banner(it, vm::dismissNotice) }
+                    actionNoticeText(notice)?.let { text ->
+                        MailNotice(text, Modifier.padding(horizontal = 12.dp, vertical = 4.dp), onDismiss = vm::dismissNotice)
+                    }
                 }
                 if (state.query.isNotBlank()) {
                     Row(
@@ -340,7 +335,12 @@ fun HomeScreen(
                     Crossfade(targetState = listKind, animationSpec = tween(if (reducedMotion || searching) 0 else 180), label = "list-kind") { kind ->
                         when (kind) {
                             ListKind.Loading -> SkeletonList()
-                            ListKind.Failed -> FailedMailbox(onRetry = { vm.refresh(manual = true) })
+                            ListKind.Failed -> ErrorState(
+                                title = stringResource(R.string.home_initial_error_title),
+                                message = syncDetails(state),
+                                retryLabel = stringResource(R.string.connecting_retry),
+                                onRetry = { vm.refresh(manual = true) },
+                            )
                             ListKind.Empty -> EmptyMailbox(state, onLoadOlder = vm::loadMore)
                             ListKind.Messages -> {
                                 val entries = remember(state.messages, state.options.sort) {
@@ -390,9 +390,6 @@ fun HomeScreen(
                                 }
                             }
                         }
-                    }
-                    if (state.refreshing && !state.manualRefresh && state.messages.isNotEmpty()) {
-                        LinearProgressIndicator(Modifier.fillMaxWidth().height(2.dp))
                     }
                 }
             }
@@ -569,38 +566,40 @@ private fun BucketHeader(bucket: DateBucket, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun FailedMailbox(onRetry: () -> Unit) {
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(32.dp),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally,
+private fun syncDetails(state: HomeUiState): String {
+    val messages = mutableListOf<String>()
+    state.error?.let { messages += stringResource(it.messageRes()) }
+    for (issue in state.accountErrors) {
+        messages += stringResource(R.string.home_sync_error_account, issue.emailAddress, stringResource(issue.error.messageRes()))
+    }
+    return if (messages.isEmpty()) stringResource(R.string.home_initial_error_text) else messages.joinToString("\n\n")
+}
+
+@Composable
+private fun SyncNotice(state: HomeUiState, onRetry: () -> Unit) {
+    var showDetails by rememberSaveable { mutableStateOf(false) }
+    var dismissed by rememberSaveable { mutableStateOf(false) }
+    if (dismissed) return
+    MailNotice(
+        text = stringResource(R.string.home_sync_failed_short),
+        modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+        onDismiss = { dismissed = true },
     ) {
-        Box(
-            Modifier.size(96.dp).clip(CircleShape).background(MaterialTheme.colorScheme.errorContainer),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                AppIcons.Sync,
-                contentDescription = null,
-                modifier = Modifier.size(44.dp),
-                tint = MaterialTheme.colorScheme.onErrorContainer,
-            )
-        }
-        Spacer(Modifier.height(24.dp))
-        Text(
-            stringResource(R.string.home_initial_error_title),
-            style = MaterialTheme.typography.titleLarge,
-            textAlign = TextAlign.Center,
+        TextButton(onClick = { showDetails = true }) { Text(stringResource(R.string.reader_details_show)) }
+    }
+    if (showDetails) {
+        AlertDialog(
+            onDismissRequest = { showDetails = false },
+            icon = { Icon(AppIcons.Sync, contentDescription = null) },
+            title = { Text(stringResource(R.string.home_initial_error_title)) },
+            text = { Text(syncDetails(state), Modifier.verticalScroll(rememberScrollState())) },
+            confirmButton = {
+                TextButton(onClick = { showDetails = false; onRetry() }) { Text(stringResource(R.string.connecting_retry)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDetails = false }) { Text(stringResource(R.string.credentials_help_close)) }
+            },
         )
-        Spacer(Modifier.height(6.dp))
-        Text(
-            stringResource(R.string.home_initial_error_text),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
-        Spacer(Modifier.height(20.dp))
-        Button(onClick = onRetry) { Text(stringResource(R.string.connecting_retry)) }
     }
 }
 
@@ -663,25 +662,6 @@ private fun EmptyMailbox(state: HomeUiState, onLoadOlder: () -> Unit) {
                     Button(onClick = onLoadOlder, enabled = !state.refreshing && !state.noMoreOlder) {
                         Text(stringResource(R.string.home_load_older))
                     }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun Banner(text: String, onDismiss: (() -> Unit)?) {
-    Surface(color = MaterialTheme.colorScheme.errorContainer, modifier = Modifier.fillMaxWidth()) {
-        Row(Modifier.padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = text,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onErrorContainer,
-                modifier = Modifier.weight(1f).padding(vertical = 8.dp),
-            )
-            if (onDismiss != null) {
-                IconButton(onClick = onDismiss) {
-                    Icon(AppIcons.Close, contentDescription = stringResource(R.string.compose_discard_keep))
                 }
             }
         }

@@ -89,7 +89,7 @@ data class HomeUiState(
     val query: String = "",
     val loadingMailbox: Boolean = true,
     val refreshing: Boolean = false,
-    /** True only while the user pulled to refresh. Automatic syncs show the thin progress bar instead. */
+    /** Only user-requested refreshes display the pull indicator. */
     val manualRefresh: Boolean = false,
     val error: MailError? = null,
     val accountErrors: List<AccountSyncIssue> = emptyList(),

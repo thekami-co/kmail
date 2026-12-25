@@ -123,6 +123,7 @@ import com.kmail.thekami.domain.mail.MailError
 import com.kmail.thekami.mail.Mailbox
 import com.kmail.thekami.mail.ParsedAttachment
 import com.kmail.thekami.ui.components.ErrorState
+import com.kmail.thekami.ui.components.MailNotice
 import com.kmail.thekami.ui.home.InboxPrefs
 import com.kmail.thekami.ui.home.SenderPhotos
 import com.kmail.thekami.ui.home.actionNoticeText
@@ -316,12 +317,7 @@ private fun ReaderPageContent(
                 ) {
                     state.notice?.let { notice ->
                         actionNoticeText(notice)?.let {
-                            Text(
-                                it,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.error,
-                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                            )
+                            MailNotice(it, Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
                         }
                     }
 
@@ -706,12 +702,7 @@ private fun ThreadEntry(
                     }
                 }
                 if (message?.incompleteContent == true) {
-                    Text(
-                        stringResource(R.string.mail_content_incomplete),
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                    )
+                    MailNotice(stringResource(R.string.mail_content_incomplete), Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
                 }
                 if (message != null && message.attachments.isNotEmpty()) {
                     Row(
@@ -736,8 +727,9 @@ private fun ThreadEntry(
                         val height = with(LocalDensity.current) { bodyHeightPx.toDp() }.coerceAtLeast(80.dp)
                         Spacer(Modifier.fillMaxWidth().height(height))
                     }
-                    failed != null -> Column(Modifier.padding(16.dp)) {
-                        Text(stringResource(R.string.reader_body_failed), color = MaterialTheme.colorScheme.error)
+                    failed != null -> MailNotice(
+                        stringResource(failed.messageRes()), Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                    ) {
                         TextButton(onClick = onRetry) { Text(stringResource(R.string.connecting_retry)) }
                     }
                     loading && item.snippet.isNotBlank() -> Text(

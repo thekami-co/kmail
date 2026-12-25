@@ -47,7 +47,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
+import com.kmail.thekami.ui.components.KmailSpinner
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -55,7 +55,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.InputChip
-import androidx.compose.material3.LinearProgressIndicator
+import com.kmail.thekami.ui.components.MailNotice
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -172,6 +172,12 @@ fun ComposeScreen(
     val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
     LaunchedEffect(state.sending) { if (state.sending) focusManager.clearFocus() }
     val canSend = state.canSend
+    val editorScroll = rememberScrollState()
+    LaunchedEffect(state.error, state.deliveryUncertain) {
+        if (state.error != null || state.deliveryUncertain) {
+            if (reduced) editorScroll.scrollTo(0) else editorScroll.animateScrollTo(0)
+        }
+    }
 
     Scaffold(
         modifier = modifier,
@@ -188,7 +194,8 @@ fun ComposeScreen(
                         onClick = { attachLauncher.launch(arrayOf("*/*")) },
                         enabled = canSend,
                     ) {
-                        Icon(AppIcons.Attachment, contentDescription = stringResource(R.string.compose_attach))
+                        if (state.addingAttachments) KmailSpinner(size = 20.dp)
+                        else Icon(AppIcons.Attachment, contentDescription = stringResource(R.string.compose_attach))
                     }
                     IconButton(onClick = {
                         if (state.deliveryUncertain) {
@@ -196,7 +203,8 @@ fun ComposeScreen(
                             confirmRetry = true
                         } else vm.send()
                     }, enabled = canSend) {
-                        Icon(
+                        if (state.sending || state.savingDraft) KmailSpinner(size = 20.dp)
+                        else Icon(
                             AppIcons.Send,
                             contentDescription = stringResource(R.string.compose_send),
                             tint = if (canSend) {
@@ -229,8 +237,9 @@ fun ComposeScreen(
             )
         },
     ) { padding ->
-        if (state.loading || state.addingAttachments || state.sending || state.savingDraft) {
-            LinearProgressIndicator(Modifier.padding(padding).fillMaxWidth())
+        if (state.loading) {
+            Box(Modifier.padding(padding).fillMaxSize(), contentAlignment = Alignment.Center) { KmailSpinner() }
+            return@Scaffold
         }
         Column(
             Modifier
@@ -252,7 +261,7 @@ fun ComposeScreen(
                         Modifier
                     },
                 )
-                .verticalScroll(rememberScrollState()),
+                .verticalScroll(editorScroll),
         ) {
             state.error?.let { error ->
                 val text = when (error) {
@@ -276,29 +285,13 @@ fun ComposeScreen(
                         stringResource(R.string.compose_error_send, stringResource(it.messageRes()))
                     } ?: stringResource(R.string.compose_error_no_account)
                 }
-                Text(
-                    text,
-                    color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                )
+                MailNotice(text, Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
             }
-
             if (state.deliveryUncertain) {
-                Text(
-                    stringResource(R.string.mail_delivery_uncertain),
-                    color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                )
+                MailNotice(stringResource(R.string.mail_delivery_uncertain), Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
             }
             if (state.incompleteOriginal) {
-                Text(
-                    stringResource(R.string.mail_content_incomplete),
-                    color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                )
+                MailNotice(stringResource(R.string.mail_content_incomplete), Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
             }
 
             // From
