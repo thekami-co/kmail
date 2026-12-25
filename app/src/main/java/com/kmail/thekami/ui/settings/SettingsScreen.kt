@@ -20,6 +20,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -229,12 +231,13 @@ fun SettingsScreen(
                 query = query,
                 padding = padding,
                 reducedMotion = searchReducedMotion,
-                onOpen = { target -> pageName = target; searching = false; query = "" },
+                onOpen = { target -> detailId = null; pageName = target; searching = false; query = "" },
             )
         } else AnimatedContent(
             targetState = if (detailId != null) "detail" else pageName,
             transitionSpec = { settingsTransition(searchReducedMotion) },
-            modifier = Modifier.padding(padding).consumeWindowInsets(padding).fillMaxSize(),
+            modifier = Modifier.padding(padding).consumeWindowInsets(padding).fillMaxSize()
+                .wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = 720.dp),
             label = "settings-page",
         ) { key ->
             if (key == SettingsPage.Logs.name) {

@@ -84,6 +84,9 @@ import com.kmail.thekami.data.contacts.NativeContact
 import com.kmail.thekami.data.contacts.NativeContactValue
 import com.kmail.thekami.data.contacts.NativeContactsRepository
 import com.kmail.thekami.data.contacts.contactUri
+import com.kmail.thekami.data.contacts.matches
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import com.kmail.thekami.sync.SyncPrefs
 import com.kmail.thekami.ui.components.AppIcons
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -116,11 +119,24 @@ class ContactsViewModel @Inject constructor(
     val state: StateFlow<ContactsUiState> = _state.asStateFlow()
     private var reloadJob: Job? = null
 
-    init { reload() }
+    private var snapshot = emptyList<NativeContact>()
+    private var filterJob: Job? = null
 
     fun onQuery(value: String) {
         _state.update { it.copy(query = value) }
-        reload()
+        filterContacts()
+    }
+
+    private fun filterContacts() {
+        filterJob?.cancel()
+        val all = snapshot
+        val query = _state.value.query
+        filterJob = viewModelScope.launch {
+            val rows = if (query.isBlank()) all else withContext(Dispatchers.Default) {
+                all.filter { it.matches(query) }
+            }
+            _state.update { it.copy(contacts = rows, loading = false) }
+        }
     }
 
     fun markPermissionAsked() {
@@ -130,10 +146,19 @@ class ContactsViewModel @Inject constructor(
 
     fun reload() {
         reloadJob?.cancel()
+        filterJob?.cancel()
+        if (!granted()) {
+            snapshot = emptyList()
+            _state.update { it.copy(contacts = emptyList(), loading = false, allowed = false) }
+            return
+        }
         reloadJob = viewModelScope.launch {
-            _state.update { it.copy(loading = true, allowed = granted()) }
-            val contacts = repository.getContacts(_state.value.query)
-            _state.update { it.copy(contacts = contacts, loading = false, allowed = granted()) }
+            _state.update { it.copy(loading = snapshot.isEmpty(), allowed = true) }
+            val contacts = repository.getContacts()
+            val allowed = granted()
+            snapshot = if (allowed) contacts else emptyList()
+            _state.update { it.copy(allowed = allowed) }
+            filterContacts()
         }
     }
 

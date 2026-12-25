@@ -175,15 +175,15 @@ fun DraftsScreen(
                             modifier = Modifier.padding(16.dp))
                     }
                 }
-                items(recovery.orEmpty(), key = { "scheduled-${it.id}" }) { mail ->
+                items(recovery.orEmpty(), key = { "scheduled-${it.id}" }, contentType = { "scheduled" }) { mail ->
                     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
                         Text(mail.recipients.joinToString(), style = MaterialTheme.typography.bodyLarge,
                             maxLines = 2, overflow = TextOverflow.Ellipsis)
                         Text(mail.from, style = MaterialTheme.typography.bodyMedium)
                         Text(DateUtils.getRelativeTimeSpanString(context, mail.atMillis, true).toString(),
                             style = MaterialTheme.typography.labelSmall)
-                        Text(stringResource(if (mail.status == ScheduledSends.Status.UNCERTAIN) R.string.outbox_uncertain else R.string.outbox_failed),
-                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        MailNotice(stringResource(if (mail.status == ScheduledSends.Status.UNCERTAIN) R.string.outbox_uncertain else R.string.outbox_failed),
+                            Modifier.padding(top = 8.dp))
                         FlowRow {
                             TextButton(enabled = !busy, onClick = { retryId = mail.id }) { Text(stringResource(R.string.connecting_retry)) }
                             TextButton(enabled = !busy, onClick = {
@@ -195,7 +195,13 @@ fun DraftsScreen(
                     }
                     HorizontalDivider()
                 }
-                items(drafts, key = { it.id }) { draft ->
+                if (!recovery.isNullOrEmpty() && drafts.isNotEmpty()) {
+                    item(key = "draft-heading") {
+                        Text(stringResource(R.string.drafts_title), style = MaterialTheme.typography.titleMedium,
+                            modifier = Modifier.padding(16.dp))
+                    }
+                }
+                items(drafts, key = { it.id }, contentType = { "draft" }) { draft ->
                     Row(
                         Modifier.fillMaxWidth().clickable { onOpen(draft.id) }.padding(start = 16.dp, top = 8.dp, bottom = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
