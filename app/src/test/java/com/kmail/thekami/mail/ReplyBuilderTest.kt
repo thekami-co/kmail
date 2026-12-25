@@ -5,6 +5,12 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ReplyBuilderTest {
+    @Test fun replyAllOnlyAppearsForAnAdditionalRecipient() {
+        val duplicate = message(to = listOf("ME@y.com", "alice@x.com"), cc = listOf("me@y.com"))
+        assertTrue(!ReplyBuilder.hasReplyAll(duplicate, "me@y.com"))
+        assertTrue(ReplyBuilder.hasReplyAll(message(), "me@y.com"))
+        assertTrue(!ReplyBuilder.hasReplyAll(message(from = "me@y.com", cc = emptyList()), "me@y.com"))
+    }
     private fun message(
         from: String = "alice@x.com",
         to: List<String> = listOf("me@y.com", "bob@z.com"),

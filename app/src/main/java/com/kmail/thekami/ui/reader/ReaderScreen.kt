@@ -38,6 +38,14 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import com.kmail.thekami.mail.ReplyBuilder
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -93,7 +101,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.rotate
 import com.kmail.thekami.ui.components.skeletonFill
 import androidx.compose.ui.graphics.Color
@@ -224,16 +231,13 @@ private fun ReaderPageContent(
 
     LaunchedEffect(visible, state.finished) { if (visible && state.finished) onBack() }
     val openedBody = state.bodies[state.openedId]
-    val bodyScroll = rememberScrollState()
+    val bodyScroll = rememberLazyListState()
+    val reduced = rememberReducedMotion()
     var replyBarVisible by rememberSaveable { mutableStateOf(true) }
     LaunchedEffect(bodyScroll) {
-        var previous = bodyScroll.value
-        snapshotFlow { bodyScroll.value to bodyScroll.maxValue }.collect { (current, end) ->
-            if (current >= end) replyBarVisible = true
-            else if (current > previous) replyBarVisible = false
-            else if (current < previous) replyBarVisible = true
-            previous = current
-        }
+        snapshotFlow {
+            !bodyScroll.canScrollForward || !bodyScroll.canScrollBackward || !bodyScroll.lastScrolledForward
+        }.collect { replyBarVisible = it }
     }
 
     Scaffold(
@@ -315,85 +319,89 @@ private fun ReaderPageContent(
                     initialPreview != null -> ReaderPagePreview(initialPreview.subject, initialPreview.snippet)
                     else -> ReaderSkeleton()
                 }
-                else -> Column(
-                    Modifier.fillMaxSize().verticalScroll(bodyScroll).padding(bottom = 112.dp),
+                else -> LazyColumn(
+                    modifier = Modifier.fillMaxSize(), state = bodyScroll,
+                    contentPadding = PaddingValues(bottom = 120.dp),
                 ) {
-                    state.notice?.let { notice ->
-                        actionNoticeText(notice)?.let {
-                            MailNotice(it, Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
+                    item(key = "subject", contentType = "header") {
+                        state.notice?.let { notice ->
+                            actionNoticeText(notice)?.let {
+                                MailNotice(it, Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
+                            }
                         }
-                    }
 
-                    // Subject and where the message lives
-                    Row(Modifier.padding(start = 16.dp, end = 4.dp, top = 4.dp), verticalAlignment = Alignment.Top) {
-                        Text(
-                            text = state.subject.ifBlank { stringResource(R.string.home_no_subject) },
-                            style = MaterialTheme.typography.titleLarge,
-                            modifier = Modifier.weight(1f).padding(top = 10.dp),
-                        )
-                        StarButton(starred = state.starred, onClick = page::toggleStar)
-                    }
-                    state.bodies[state.openedId]?.verificationCode?.let { code ->
-                        VerificationCodeCard(
-                            code,
-                            Modifier.padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 6.dp),
-                        )
-                    }
-                    state.openedFolder?.let { folder ->
-                        Row(
-                            Modifier.padding(start = 16.dp, top = 0.dp, bottom = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        ) {
-                            Icon(
-                                folderIcon(folder.role),
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(16.dp),
-                            )
+                        // Subject and where the message lives
+                        Row(Modifier.padding(start = 16.dp, end = 4.dp, top = 4.dp), verticalAlignment = Alignment.Top) {
                             Text(
-                                folderLabel(folder),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                text = state.subject.ifBlank { stringResource(R.string.home_no_subject) },
+                                style = MaterialTheme.typography.titleLarge,
+                                modifier = Modifier.weight(1f).padding(top = 10.dp),
+                            )
+                            StarButton(starred = state.starred, onClick = page::toggleStar)
+                        }
+                        state.bodies[state.openedId]?.verificationCode?.let { code ->
+                            VerificationCodeCard(
+                                code,
+                                Modifier.padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 6.dp),
                             )
                         }
+                        state.openedFolder?.let { folder ->
+                            Row(
+                                Modifier.padding(start = 16.dp, top = 0.dp, bottom = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                Icon(
+                                    folderIcon(folder.role),
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(16.dp),
+                                )
+                                Text(
+                                    folderLabel(folder),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                        Hairline()
                     }
-                    Hairline()
-
-                    state.thread.forEachIndexed { index, item ->
-                        key(item.id) {
-                            ThreadEntry(
-                                item = item,
-                                expanded = item.id in state.expanded,
-                                body = state.bodies[item.id],
-                                showWebView = visible,
-                                blockRemote = imageMode == com.kmail.thekami.data.prefs.ImageMode.NEVER,
-                                loading = item.id in state.loadingBodies,
-                                failed = state.failedBodies[item.id],
-                                dark = state.darkView,
-                                ownEmail = state.ownEmail,
-                                onToggle = { page.toggle(item.id) },
-                                onCompose = { mode -> onCompose(mode, item.id) },
-                                onShowPictures = { page.setAllowRemote(item.id, true) },
-                                onSave = { attachment ->
-                                    page.pendingAttachment = attachment
-                                    saveLauncher.launch(attachment.fileName)
-                                },
-                                onLink = { pendingLink = it },
-                                onRetry = { page.retryBody(item.id) },
-                            )
-                        }
+                    itemsIndexed(state.thread, key = { _, mail -> mail.id }, contentType = { _, _ -> "mail" }) { index, item ->
+                        ThreadEntry(
+                            item = item,
+                            expanded = item.id in state.expanded,
+                            body = state.bodies[item.id],
+                            showWebView = visible,
+                            blockRemote = imageMode == com.kmail.thekami.data.prefs.ImageMode.NEVER,
+                            loading = item.id in state.loadingBodies,
+                            failed = state.failedBodies[item.id],
+                            dark = state.darkView,
+                            ownEmail = state.ownEmail,
+                            onToggle = { page.toggle(item.id) },
+                            onCompose = { mode -> onCompose(mode, item.id) },
+                            onShowPictures = { page.setAllowRemote(item.id, true) },
+                            onSave = { attachment ->
+                                page.pendingAttachment = attachment
+                                saveLauncher.launch(attachment.fileName)
+                            },
+                            onLink = { pendingLink = it },
+                            onRetry = { page.retryBody(item.id) },
+                        )
                         if (index < state.thread.lastIndex) Hairline()
                     }
-                    Spacer(Modifier.height(24.dp))
                 }
             }
-            val recipients = (openedBody?.message?.to?.size ?: 0) + (openedBody?.message?.cc?.size ?: 0)
-            if (openedBody != null && replyBarVisible) Box(
-                Modifier.align(Alignment.BottomCenter).zIndex(1f).imePadding().padding(bottom = 16.dp),
+            val showAll = remember(openedBody?.message, state.ownEmail) {
+                openedBody?.message?.let { ReplyBuilder.hasReplyAll(it, state.ownEmail) } == true
+            }
+            AnimatedVisibility(
+                visible = openedBody != null && replyBarVisible,
+                modifier = Modifier.align(Alignment.BottomCenter).zIndex(1f).imePadding().padding(bottom = 16.dp),
+                enter = if (reduced) EnterTransition.None else fadeIn(tween(160)) + slideInVertically(tween(180)) { it / 2 },
+                exit = if (reduced) ExitTransition.None else fadeOut(tween(120)) + slideOutVertically(tween(140)) { it / 2 },
             ) {
                 ReplyBar(
-                    showReplyAll = recipients > 1,
+                    showReplyAll = showAll,
                     onReply = { onCompose("reply", page.messageId) },
                     onReplyAll = { onCompose("replyall", page.messageId) },
                     onForward = { onCompose("forward", page.messageId) },
@@ -623,7 +631,7 @@ private fun ThreadEntry(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 if (expanded) {
-                    IconButton(onClick = { onCompose("reply") }, modifier = Modifier.size(40.dp)) {
+                    IconButton(onClick = { onCompose("reply") }, modifier = Modifier.size(48.dp)) {
                         Icon(
                             AppIcons.Reply,
                             contentDescription = stringResource(R.string.compose_reply),
@@ -631,7 +639,7 @@ private fun ThreadEntry(
                         )
                     }
                     Box {
-                        IconButton(onClick = { moreOpen = true }, modifier = Modifier.size(40.dp)) {
+                        IconButton(onClick = { moreOpen = true }, modifier = Modifier.size(48.dp)) {
                             Icon(
                                 AppIcons.More,
                                 contentDescription = stringResource(R.string.reader_more),
@@ -639,7 +647,7 @@ private fun ThreadEntry(
                             )
                         }
                         DropdownMenu(expanded = moreOpen, onDismissRequest = { moreOpen = false }) {
-                            DropdownMenuItem(
+                            if (message != null && ReplyBuilder.hasReplyAll(message, ownEmail)) DropdownMenuItem(
                                 text = { Text(stringResource(R.string.compose_reply_all)) },
                                 leadingIcon = { Icon(AppIcons.ReplyAll, contentDescription = null) },
                                 onClick = { moreOpen = false; onCompose("replyall") },
@@ -771,8 +779,6 @@ private fun AttachmentCard(attachment: ParsedAttachment, onClick: () -> Unit) {
                 Text(
                     attachment.fileName,
                     style = MaterialTheme.typography.labelLarge,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.widthIn(max = 180.dp),
                 )
                 Text(
@@ -792,9 +798,9 @@ private fun AttachmentCard(attachment: ParsedAttachment, onClick: () -> Unit) {
 @Composable
 private fun DetailLine(label: String, value: String?) {
     if (value.isNullOrBlank()) return
-    Row {
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(
-            label, style = MaterialTheme.typography.labelMedium, modifier = Modifier.width(56.dp),
+            label, style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Text(value, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)
@@ -809,24 +815,36 @@ private fun ReplyBar(
     onReplyAll: () -> Unit,
     onForward: () -> Unit,
 ) {
-    Surface(
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        shape = CircleShape,
-        tonalElevation = 2.dp,
-        border = BorderStroke(0.75.dp, MaterialTheme.colorScheme.outlineVariant),
-        modifier = Modifier.shadow(2.dp, CircleShape, ambientColor = Color.Transparent, spotColor = Color.Transparent),
-    ) {
-        Row(Modifier.padding(horizontal = 8.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Button(onClick = onReply, shape = CircleShape, modifier = Modifier.heightIn(min = 48.dp)) {
-                Icon(AppIcons.Reply, contentDescription = null, modifier = Modifier.size(20.dp))
-                Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.compose_reply), maxLines = 1)
-            }
-            if (showReplyAll) IconButton(onClick = onReplyAll, modifier = Modifier.size(48.dp)) {
-                Icon(AppIcons.ReplyAll, contentDescription = stringResource(R.string.compose_reply_all), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            FilledTonalButton(onClick = onForward, shape = CircleShape, modifier = Modifier.heightIn(min = 48.dp)) {
-                Icon(AppIcons.Forward, contentDescription = null, modifier = Modifier.size(20.dp)); Spacer(Modifier.width(6.dp))
-                Text(stringResource(R.string.compose_forward), maxLines = 1)
+    BoxWithConstraints(Modifier.padding(horizontal = 12.dp)) {
+        val compact = maxWidth < 380.dp || LocalDensity.current.fontScale > 1.15f
+        Surface(
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            shape = CircleShape,
+            tonalElevation = 2.dp,
+            border = BorderStroke(0.75.dp, MaterialTheme.colorScheme.outlineVariant),
+        ) {
+            Row(Modifier.padding(horizontal = 8.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (compact) {
+                    IconButton(onClick = onReply) {
+                        Icon(AppIcons.Reply, stringResource(R.string.compose_reply), tint = MaterialTheme.colorScheme.primary)
+                    }
+                } else Button(onClick = onReply, modifier = Modifier.weight(1f, fill = false).heightIn(min = 48.dp)) {
+                    Icon(AppIcons.Reply, null, Modifier.size(20.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.compose_reply), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                if (showReplyAll) IconButton(onClick = onReplyAll) {
+                    Icon(AppIcons.ReplyAll, stringResource(R.string.compose_reply_all))
+                }
+                if (compact) {
+                    IconButton(onClick = onForward) {
+                        Icon(AppIcons.Forward, stringResource(R.string.compose_forward))
+                    }
+                } else FilledTonalButton(onClick = onForward, modifier = Modifier.weight(1f, fill = false).heightIn(min = 48.dp)) {
+                    Icon(AppIcons.Forward, null, Modifier.size(20.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(stringResource(R.string.compose_forward), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
             }
         }
     }

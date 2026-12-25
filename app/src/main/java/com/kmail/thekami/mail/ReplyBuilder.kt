@@ -19,22 +19,29 @@ object ReplyBuilder {
 
     fun forwardSubject(subject: String) = if (FWD.containsMatchIn(subject)) subject.trim() else "Fwd: ${subject.trim()}"
 
-    fun reply(message: ParsedMessage, ownAddress: String, replyAll: Boolean, quoteHeader: String): ReplyDraft {
+    private fun replyRecipients(message: ParsedMessage, ownAddress: String): List<String> {
         val primary = (message.replyTo.firstOrNull() ?: message.from)?.address
         // Replying to a message you sent yourself goes to its original recipients.
-        val to = if (primary != null && !primary.equals(ownAddress, ignoreCase = true)) {
+        return if (primary != null && !primary.equals(ownAddress, ignoreCase = true)) {
             listOf(primary)
         } else {
             message.to.map { it.address }.ifEmpty { listOfNotNull(primary) }
         }
+    }
+
+    private fun additionalRecipients(message: ParsedMessage, ownAddress: String, to: List<String>): List<String> {
         val taken = to.map { it.lowercase() }.toSet()
-        val cc = if (replyAll) {
-            (message.to + message.cc).map { it.address }
+        return (message.to + message.cc).map { it.address }
                 .filter { !it.equals(ownAddress, ignoreCase = true) && it.lowercase() !in taken }
                 .distinctBy { it.lowercase() }
-        } else {
-            emptyList()
-        }
+    }
+
+    fun hasReplyAll(message: ParsedMessage, ownAddress: String): Boolean = ownAddress.isNotBlank() &&
+        additionalRecipients(message, ownAddress, replyRecipients(message, ownAddress)).isNotEmpty()
+
+    fun reply(message: ParsedMessage, ownAddress: String, replyAll: Boolean, quoteHeader: String): ReplyDraft {
+        val to = replyRecipients(message, ownAddress)
+        val cc = if (replyAll) additionalRecipients(message, ownAddress, to) else emptyList()
         val quoted = message.plainBody().take(MAX_QUOTE).lines().joinToString("\n") { "> $it" }
         return ReplyDraft(
             to = to,

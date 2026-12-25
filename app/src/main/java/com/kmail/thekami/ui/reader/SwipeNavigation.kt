@@ -5,6 +5,9 @@ import androidx.compose.animation.core.spring
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.systemGestures
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -78,6 +81,10 @@ internal fun ReaderPager(
     content: @Composable (ReaderPage) -> Unit,
 ) {
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val system = WindowInsets.systemGestures
+    val density = LocalDensity.current
+    val left = system.getLeft(density, LocalLayoutDirection.current).toFloat()
+    val right = system.getRight(density, LocalLayoutDirection.current).toFloat()
     val sign = if (rtl) -1 else 1
     val latestPages by rememberUpdatedState(pages)
     val latestReducedMotion by rememberUpdatedState(reducedMotion)
@@ -87,7 +94,7 @@ internal fun ReaderPager(
     var fromId by remember(rtl) { mutableLongStateOf(-1L) }
     var settling by remember(rtl) { mutableStateOf(false) }
 
-    Box(modifier.fillMaxSize().clipToBounds().pointerInput(rtl) {
+    Box(modifier.fillMaxSize().clipToBounds().pointerInput(rtl, left, right) {
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
             if (settling || (shift != 0f && fromId == latestPages.current.messageId)) {
@@ -101,7 +108,8 @@ internal fun ReaderPager(
             val width = size.width.toFloat()
             val edge = 32.dp.toPx()
             if (width <= 0f || down.type != PointerType.Touch || down.isConsumed ||
-                (down.position.x >= edge && down.position.x <= width - edge)
+                down.position.x < left || down.position.x > width - right ||
+                (down.position.x >= left + edge && down.position.x <= width - right - edge)
             ) return@awaitEachGesture
 
             val window = latestPages
