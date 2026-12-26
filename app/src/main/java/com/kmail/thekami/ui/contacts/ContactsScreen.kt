@@ -1,5 +1,7 @@
 package com.kmail.thekami.ui.contacts
 
+import androidx.compose.foundation.rememberScrollState
+import com.kmail.thekami.ui.components.readablePane
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import android.Manifest
@@ -265,7 +267,7 @@ private fun PermissionState(
     val permanentlyDenied = state.permissionAsked && activity != null &&
         !ActivityCompat.shouldShowRequestPermissionRationale(activity, Manifest.permission.READ_CONTACTS)
     Column(
-        Modifier.fillMaxWidth().padding(20.dp),
+        Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(stringResource(if (permanentlyDenied) R.string.contacts_permission_denied_title else R.string.contacts_allow_title), style = MaterialTheme.typography.titleMedium)
@@ -307,10 +309,10 @@ fun ContactsScreen(
     }
     val rows = remember(state.contacts) { withHeaders(state.contacts) }
     Scaffold(
-        modifier = modifier,
+        modifier = modifier.readablePane(),
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.contacts_title)) },
+                title = { Text(stringResource(R.string.contacts_title), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.settings_navigate_up)) } },
             )
         },
@@ -402,10 +404,10 @@ fun ContactProfileScreen(
         }
     }
     Scaffold(
-        modifier = modifier,
+        modifier = modifier.readablePane(),
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.contacts_profile_title)) },
+                title = { Text(stringResource(R.string.contacts_profile_title), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.settings_navigate_up)) } },
                 actions = {
                     if (contact != null) TextButton(onClick = { editContact(contact!!) }) { Text(stringResource(R.string.contacts_edit)) }
@@ -422,11 +424,13 @@ fun ContactProfileScreen(
                 TextButton(onClick = onBack) { Text(stringResource(R.string.reader_back)) }
             }
         } else {
+            val hasWhatsApp = remember(context) { isInstalled(context, "com.whatsapp") }
+            val hasTelegram = remember(context) { isInstalled(context, "org.telegram.messenger") }
             val emailAction = {
-                if (value!!.emails.size == 1) onCompose(value.emails.first().value) else chooseEmail = true
+                if (value.emails.size == 1) onCompose(value.emails.first().value) else chooseEmail = true
             }
             val phoneAction = {
-                if (value!!.phones.size == 1) openDialer(context, value.phones.first().value) else choosePhone = true
+                if (value.phones.size == 1) openDialer(context, value.phones.first().value) else choosePhone = true
             }
             Column(
                 Modifier.padding(padding).fillMaxSize().verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(horizontal = 20.dp),
@@ -465,8 +469,8 @@ fun ContactProfileScreen(
                         value.phones.forEach { item ->
                             DetailRow(item, item.label ?: stringResource(R.string.contacts_phone), R.string.contacts_call) { openDialer(context, item.value) }
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                if (isInstalled(context, "com.whatsapp")) TextButton(onClick = { openWhatsApp(context, item.value) }) { Text(stringResource(R.string.contacts_whatsapp)) }
-                                if (isInstalled(context, "org.telegram.messenger")) TextButton(onClick = { openTelegram(context, item.value) }) { Text(stringResource(R.string.contacts_telegram)) }
+                                if (hasWhatsApp) TextButton(onClick = { openWhatsApp(context, item.value) }) { Text(stringResource(R.string.contacts_whatsapp)) }
+                                if (hasTelegram) TextButton(onClick = { openTelegram(context, item.value) }) { Text(stringResource(R.string.contacts_telegram)) }
                             }
                         }
                     }
@@ -521,7 +525,7 @@ private fun ContactChoiceDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
-            Column {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
                 values.forEach { item ->
                     TextButton(onClick = { onChoose(item.value) }, modifier = Modifier.fillMaxWidth()) {
                         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.Start) {

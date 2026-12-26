@@ -4,6 +4,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
@@ -45,7 +46,7 @@ internal fun ModeTitle(mode: String, enabled: Boolean, onSwitch: (String) -> Uni
     Box {
         Row(
             Modifier.clip(RoundedCornerShape(12.dp)).clickable(enabled = enabled) { open = true }
-                .padding(horizontal = 8.dp, vertical = 6.dp),
+                .heightIn(min = 48.dp).padding(horizontal = 6.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(stringResource(titleRes), modifier = Modifier.weight(1f, fill = false), maxLines = 1, overflow = TextOverflow.Ellipsis)

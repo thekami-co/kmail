@@ -1,5 +1,7 @@
 package com.kmail.thekami.ui.setup
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -167,7 +169,7 @@ private fun OtherWaysDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.account_transfer_from_device)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
                     text = stringResource(R.string.login_other_ways_intro),
                     style = MaterialTheme.typography.bodyMedium,

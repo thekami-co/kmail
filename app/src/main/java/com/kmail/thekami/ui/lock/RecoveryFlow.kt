@@ -103,7 +103,7 @@ fun RecoveryFlow(actions: RecoveryActions, onDismiss: () -> Unit) {
             onDismissRequest = onDismiss,
             title = { Text(stringResource(R.string.recovery_new_pin_title)) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(stringResource(R.string.settings_pin_hint), style = MaterialTheme.typography.bodySmall)
                     listOf(R.string.settings_pin_new, R.string.settings_pin_confirm).forEachIndexed { i, label ->
                         OutlinedTextField(

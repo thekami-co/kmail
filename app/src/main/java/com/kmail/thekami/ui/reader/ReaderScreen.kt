@@ -131,6 +131,7 @@ import com.kmail.thekami.mail.Mailbox
 import com.kmail.thekami.mail.ParsedAttachment
 import com.kmail.thekami.ui.components.ErrorState
 import com.kmail.thekami.ui.components.MailNotice
+import com.kmail.thekami.ui.components.readablePane
 import com.kmail.thekami.ui.home.InboxPrefs
 import com.kmail.thekami.ui.home.SenderPhotos
 import com.kmail.thekami.ui.home.actionNoticeText
@@ -167,7 +168,7 @@ fun ReaderScreen(
 
 @Composable
 private fun ReaderPagePreview(subject: String, snippet: String) {
-    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 24.dp)) {
+    Column(Modifier.readablePane(800.dp).fillMaxSize().padding(horizontal = 16.dp, vertical = 24.dp)) {
         Text(
             subject.ifBlank { stringResource(R.string.home_no_subject) },
             style = MaterialTheme.typography.titleLarge,
@@ -241,7 +242,7 @@ private fun ReaderPageContent(
     }
 
     Scaffold(
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+        modifier = Modifier.readablePane(800.dp).nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = MaterialTheme.colorScheme.surface,
         topBar = {
             TopAppBar(
@@ -249,6 +250,7 @@ private fun ReaderPageContent(
                     if (state.thread.size > 1) {
                         Text(
                             pluralStringResource(R.plurals.reader_thread_count, state.thread.size, state.thread.size),
+                            maxLines = 1, overflow = TextOverflow.Ellipsis,
                             style = MaterialTheme.typography.titleSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )

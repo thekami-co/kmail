@@ -12,6 +12,9 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -100,7 +103,7 @@ fun InboxSettingsPage() {
                 Text(stringResource(if (side == Side.Right) R.string.inbox_swipe_right else R.string.inbox_swipe_left))
             },
             text = {
-                androidx.compose.foundation.layout.Column {
+                androidx.compose.foundation.layout.Column(Modifier.verticalScroll(rememberScrollState())) {
                     SwipeAction.entries.forEach { action ->
                         Row(
                             Modifier
@@ -113,7 +116,7 @@ fun InboxSettingsPage() {
                                         picking = null
                                     },
                                 )
-                                .padding(vertical = 4.dp),
+                                .heightIn(min = 48.dp).padding(vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {

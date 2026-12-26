@@ -38,7 +38,6 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -51,8 +50,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -63,19 +60,16 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import com.kmail.thekami.ui.components.MailNotice
 import com.kmail.thekami.ui.components.ErrorState
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -94,14 +88,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -146,11 +139,11 @@ fun HomeScreen(
     val reducedMotion = rememberReducedMotion()
     // The list drops in from just under the search pill when searching starts.
     val fall = remember { Animatable(1f) }
-    val fallPx = with(LocalDensity.current) { 48.dp.toPx() }
+    val fallPx = with(LocalDensity.current) { 12.dp.toPx() }
     LaunchedEffect(searching, reducedMotion) {
         if (searching && !reducedMotion) {
             fall.snapTo(0f)
-            fall.animateTo(1f, tween(280, easing = CubicBezierEasing(0.2f, 0f, 0f, 1f)))
+            fall.animateTo(1f, tween(200, easing = CubicBezierEasing(0.2f, 0f, 0f, 1f)))
         } else fall.snapTo(1f)
     }
     val selecting = state.selectedIds.isNotEmpty()
@@ -219,26 +212,31 @@ fun HomeScreen(
         else -> ListKind.Messages
     }
 
-    ModalNavigationDrawer(
+    MailboxFrame(
         drawerState = drawerState,
         modifier = modifier,
         gesturesEnabled = !selecting,
-        drawerContent = {
+        drawer = { pinned ->
+            fun closeDrawer() {
+                if (!pinned) scope.launch { drawerState.close() }
+            }
             HomeDrawer(
                 state = state,
+                pinned = pinned,
                 onSelect = {
+                    closeDrawer()
                     vm.select(it)
-                    scope.launch { drawerState.close() }
                 },
-                onDrafts = { scope.launch { drawerState.close() }; onOpenDrafts() },
-                onContacts = { scope.launch { drawerState.close() }; onOpenContacts() },
-                onSettings = { scope.launch { drawerState.close() }; onOpenSettings() },
-                onAddAccount = { scope.launch { drawerState.close() }; onAddAccount() },
+                onDrafts = { closeDrawer(); onOpenDrafts() },
+                onContacts = { closeDrawer(); onOpenContacts() },
+                onSettings = { closeDrawer(); onOpenSettings() },
+                onAddAccount = { closeDrawer(); onAddAccount() },
             )
         },
-    ) {
+    ) { pinned ->
+        LaunchedEffect(pinned) { if (pinned) barState.show() }
         Scaffold(
-            modifier = Modifier.nestedScroll(barState.connection),
+            modifier = if (pinned) Modifier else Modifier.nestedScroll(barState.connection),
             snackbarHost = { SnackbarHost(snackbar) },
             floatingActionButton = {
                 AnimatedVisibility(
@@ -249,7 +247,7 @@ fun HomeScreen(
                     ExtendedFloatingActionButton(
                         onClick = onCompose,
                         expanded = fabExpanded,
-                        icon = { Icon(AppIcons.Pencil, contentDescription = null) },
+                        icon = { Icon(AppIcons.Pencil, contentDescription = if (fabExpanded) null else stringResource(R.string.home_compose)) },
                         text = { Text(stringResource(R.string.home_compose)) },
                     )
                 }
@@ -272,21 +270,25 @@ fun HomeScreen(
                             WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
                         )) {
                             CollapsingBar(barState) {
-                            HomeTopBar(
-                                state = state,
-                                searchText = searchText,
-                                searching = searching,
-                                placeholder = stringResource(R.string.home_search_in, mailboxName),
-                                onQuery = vm::onQuery,
-                                onMenu = { scope.launch { drawerState.open() } },
-                                onSearchOpen = { searching = true },
-                                onSearchClose = { searching = false; vm.onQuery("") },
-                                onSelect = vm::select,
-                                onAddAccount = onAddAccount,
-                                onOpenSettings = onOpenSettings,
-                            )
+                                HomeTopBar(
+                                    state = state,
+                                    title = mailboxName,
+                                    pinned = pinned,
+                                    searchText = searchText,
+                                    searching = searching,
+                                    placeholder = stringResource(R.string.home_search_in, mailboxName),
+                                    onQuery = vm::onQuery,
+                                    onMenu = { scope.launch { drawerState.open() } },
+                                    onSearchOpen = { searching = true },
+                                    onSearchClose = { searching = false; vm.onQuery("") },
+                                    onSelect = vm::select,
+                                    onAddAccount = onAddAccount,
+                                    onOpenSettings = onOpenSettings,
+                                )
                             }
-                            FilterChips(state.options.filter, vm::setFilter, state.options, vm::setSort)
+                            if (!searching || state.options != ListOptions() || androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp >= 480) {
+                                FilterChips(state.options.filter, vm::setFilter, state.options, vm::setSort)
+                            }
                         }
                     }
                 }
@@ -329,7 +331,7 @@ fun HomeScreen(
                     onRefresh = { vm.refresh(manual = true) },
                     modifier = Modifier.weight(1f).fillMaxWidth().graphicsLayer {
                         translationY = -(1f - fall.value) * fallPx
-                        alpha = 0.35f + 0.65f * fall.value
+                        alpha = 0.8f + 0.2f * fall.value
                     },
                 ) {
                     Crossfade(targetState = listKind, animationSpec = tween(if (reducedMotion || searching) 0 else 180), label = "list-kind") { kind ->
@@ -416,94 +418,6 @@ private fun mailboxName(state: HomeUiState): String = when (val sel = state.sele
     is MailboxSelection.Folder ->
         state.sidebar.flatMap { it.folders }.firstOrNull { it.id == sel.id }?.let { folderLabel(it) }
             ?: stringResource(R.string.role_inbox)
-}
-
-@Composable
-private fun SearchPill(
-    query: String,
-    placeholder: String,
-    options: ListOptions,
-    onQuery: (String) -> Unit,
-    onMenu: () -> Unit,
-    onSort: (SortOrder) -> Unit,
-    onRefresh: () -> Unit,
-    onSelectAll: () -> Unit,
-    onAddAccount: () -> Unit,
-) {
-    var menuOpen by remember { mutableStateOf(false) }
-    Surface(
-        shape = RoundedCornerShape(28.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).heightIn(min = 56.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onMenu) {
-                Icon(AppIcons.Menu, contentDescription = stringResource(R.string.home_open_menu))
-            }
-            BasicTextField(
-                value = query,
-                onValueChange = onQuery,
-                singleLine = true,
-                textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
-                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                modifier = Modifier.weight(1f),
-                decorationBox = { inner ->
-                    Box(contentAlignment = Alignment.CenterStart) {
-                        if (query.isEmpty()) {
-                            Text(
-                                placeholder,
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                            )
-                        }
-                        inner()
-                    }
-                },
-            )
-            if (query.isNotEmpty()) {
-                IconButton(onClick = { onQuery("") }) {
-                    Icon(AppIcons.Close, contentDescription = stringResource(R.string.home_clear_search))
-                }
-            } else {
-                Icon(AppIcons.Search, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                Box {
-                    IconButton(onClick = { menuOpen = true }) {
-                        Icon(AppIcons.More, contentDescription = stringResource(R.string.home_more_options))
-                    }
-                    DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                        SortOrder.entries.forEach { sort ->
-                            val label = when (sort) {
-                                SortOrder.NEWEST -> R.string.sort_newest
-                                SortOrder.OLDEST -> R.string.sort_oldest
-                                SortOrder.UNREAD_FIRST -> R.string.sort_unread_first
-                                SortOrder.READ_FIRST -> R.string.sort_read_first
-                            }
-                            DropdownMenuItem(
-                                text = { Text(stringResource(label)) },
-                                trailingIcon = { if (options.sort == sort) Icon(AppIcons.Check, contentDescription = null) },
-                                onClick = { onSort(sort); menuOpen = false },
-                            )
-                        }
-                        HorizontalDivider()
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.home_refresh)) },
-                            onClick = { menuOpen = false; onRefresh() },
-                        )
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.home_select_all)) },
-                            onClick = { menuOpen = false; onSelectAll() },
-                        )
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.home_add_account)) },
-                            onClick = { menuOpen = false; onAddAccount() },
-                        )
-                    }
-                }
-            }
-        }
-    }
 }
 
 @Composable
@@ -693,7 +607,7 @@ private fun SelectionBar(
 ) {
     var menu by remember { mutableStateOf(false) }
     TopAppBar(
-        title = { Text(stringResource(R.string.home_selected, count)) },
+        title = { Text(stringResource(R.string.home_selected, count), maxLines = 1, overflow = TextOverflow.Ellipsis) },
         navigationIcon = {
             IconButton(onClick = onCancel) {
                 Icon(AppIcons.Close, contentDescription = stringResource(R.string.home_cancel_selection))

@@ -1,5 +1,7 @@
 package com.kmail.thekami.ui.settings
 
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import android.os.Build
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -123,10 +125,10 @@ fun SettingsGroup(title: String?, entries: List<SettingsEntry>) {
                 title,
                 style = MaterialTheme.typography.titleSmall,
                 color = scheme.primary,
-                modifier = Modifier.padding(start = 0.dp, top = 16.dp, bottom = 8.dp),
+                modifier = Modifier.padding(start = 4.dp, top = 20.dp, bottom = 8.dp).semantics { heading() },
             )
         }
-        Surface(shape = RoundedCornerShape(24.dp), color = scheme.surfaceContainer) {
+        Surface(shape = RoundedCornerShape(18.dp), color = scheme.surfaceContainer) {
             Column {
                 entries.forEachIndexed { index, entry ->
                     SettingsRow(entry)
@@ -156,9 +158,9 @@ private fun SettingsRow(entry: SettingsEntry) {
             Icon(entry.icon, contentDescription = null, tint = scheme.onSecondaryContainer, modifier = Modifier.size(24.dp))
         }
         Column(Modifier.weight(1f)) {
-            Text(entry.title, style = MaterialTheme.typography.bodyLarge, color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(entry.title, style = MaterialTheme.typography.bodyLarge, color = scheme.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (entry.subtitle != null) {
-                Text(entry.subtitle, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(entry.subtitle, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
         }
         if (entry.trailing != null) {

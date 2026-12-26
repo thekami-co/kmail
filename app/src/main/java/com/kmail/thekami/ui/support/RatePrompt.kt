@@ -1,5 +1,7 @@
 package com.kmail.thekami.ui.support
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import android.content.Context
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -104,7 +106,7 @@ private fun RatePromptContent() {
             onDismissRequest = { store.later(); show = false },
             title = { Text(stringResource(R.string.rate_title)) },
             text = {
-                Column(Modifier.fillMaxWidth()) {
+                Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
                     Text(stringResource(R.string.rate_message))
                     TextButton(
                         onClick = { store.done(); show = false },

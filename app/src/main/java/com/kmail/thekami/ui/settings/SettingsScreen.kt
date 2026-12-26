@@ -1,5 +1,6 @@
 package com.kmail.thekami.ui.settings
 
+import com.kmail.thekami.ui.components.readablePane
 import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
@@ -20,8 +21,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -195,7 +194,7 @@ fun SettingsScreen(
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     val searchReducedMotion = rememberReducedMotion()
     Scaffold(
-        modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+        modifier = modifier.readablePane().nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             Box {
                     TopAppBar(
@@ -236,8 +235,7 @@ fun SettingsScreen(
         } else AnimatedContent(
             targetState = if (detailId != null) "detail" else pageName,
             transitionSpec = { settingsTransition(searchReducedMotion) },
-            modifier = Modifier.padding(padding).consumeWindowInsets(padding).fillMaxSize()
-                .wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = 720.dp),
+            modifier = Modifier.padding(padding).consumeWindowInsets(padding).fillMaxSize(),
             label = "settings-page",
         ) { key ->
             if (key == SettingsPage.Logs.name) {
@@ -788,7 +786,7 @@ private fun PinDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(message, style = MaterialTheme.typography.bodyMedium)
                 labels.forEachIndexed { i, label ->
                     OutlinedTextField(

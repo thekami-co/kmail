@@ -7,7 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -121,7 +121,7 @@ private fun RecipientChip(piece: String, onRemove: () -> Unit) {
         shape = RoundedCornerShape(50),
         color = if (valid) scheme.surfaceContainerHigh else scheme.errorContainer,
     ) {
-        Row(Modifier.height(36.dp).padding(start = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.heightIn(min = 40.dp).padding(start = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(26.dp).clip(CircleShape).background(scheme.primaryContainer), contentAlignment = Alignment.Center) {
                 Text(
                     label.take(1).uppercase(),
@@ -135,10 +135,10 @@ private fun RecipientChip(piece: String, onRemove: () -> Unit) {
                 color = if (valid) scheme.onSurface else scheme.onErrorContainer,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(horizontal = 8.dp).widthIn(max = 200.dp),
+                modifier = Modifier.weight(1f, fill = false).padding(start = 8.dp).widthIn(max = 240.dp),
             )
             Box(
-                Modifier.size(32.dp).clip(CircleShape).clickable(onClick = onRemove),
+                Modifier.size(40.dp).clip(CircleShape).clickable(onClick = onRemove),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(

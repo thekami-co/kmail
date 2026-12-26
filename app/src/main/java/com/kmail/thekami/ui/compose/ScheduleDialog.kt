@@ -146,7 +146,10 @@ internal fun ScheduleDialog(onDismiss: () -> Unit, onPick: (Long) -> Unit) {
             title = { Text(stringResource(R.string.schedule_title)) },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
-                    TimePicker(state = timeState)
+                    val config = androidx.compose.ui.platform.LocalConfiguration.current
+                    if (config.screenHeightDp < 520 || config.screenWidthDp < 360) {
+                        androidx.compose.material3.TimeInput(state = timeState)
+                    } else TimePicker(state = timeState)
                     if (past) PastTimeMessage()
                 }
             },

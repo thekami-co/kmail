@@ -71,7 +71,7 @@ private fun PassphraseDialog(
         title = { Text(stringResource(R.string.import_title)) },
         text = {
             SecureWindow()
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(stringResource(R.string.import_intro), style = MaterialTheme.typography.bodyMedium)
                 PassphraseField(
                     value = passphrase,
@@ -104,7 +104,7 @@ private fun ProgressDialog(state: ImportUiState.Importing) {
         onDismissRequest = {},
         title = { Text(stringResource(R.string.import_title)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(stringResource(R.string.import_progress, state.index, state.total, state.email))
                 KmailSpinner()
             }

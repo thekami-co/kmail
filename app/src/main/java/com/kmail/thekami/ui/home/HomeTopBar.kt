@@ -15,11 +15,11 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.semantics.heading
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -63,18 +63,19 @@ import com.kmail.thekami.R
 import com.kmail.thekami.data.db.FolderEntity
 import com.kmail.thekami.domain.model.FolderRole
 import com.kmail.thekami.ui.components.AppIcons
-import com.kmail.thekami.ui.components.KmailWordmark
 import kotlinx.coroutines.delay
 
 private val Smooth = CubicBezierEasing(0.2f, 0f, 0f, 1f)
 
 /**
- * The top of the inbox. Normally: menu, the Kmail name in the middle, search, and the account picture.
+ * Keep the mailbox name between the available actions even at large font scales.
  * While searching, the whole row turns into a search pill that grows out from the right.
  */
 @Composable
 fun HomeTopBar(
     state: HomeUiState,
+    title: String,
+    pinned: Boolean,
     searchText: String,
     searching: Boolean,
     placeholder: String,
@@ -98,7 +99,7 @@ fun HomeTopBar(
         if (isSearching) {
             SearchRow(searchText, placeholder, onQuery, onSearchClose)
         } else {
-            TitleRow(state, onMenu, onSearchOpen, onSelect, onAddAccount, onOpenSettings)
+            TitleRow(state, title, pinned, onMenu, onSearchOpen, onSelect, onAddAccount, onOpenSettings)
         }
     }
 }
@@ -106,6 +107,8 @@ fun HomeTopBar(
 @Composable
 private fun TitleRow(
     state: HomeUiState,
+    title: String,
+    pinned: Boolean,
     onMenu: () -> Unit,
     onSearchOpen: () -> Unit,
     onSelect: (MailboxSelection) -> Unit,
@@ -124,25 +127,24 @@ private fun TitleRow(
     val active = state.sidebar.firstOrNull { it.account.id == selectedAccountId } ?: state.sidebar.firstOrNull()
     val accountsLabel = stringResource(R.string.home_top_accounts)
 
-    Box(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 4.dp)) {
-        IconButton(onClick = onMenu, modifier = Modifier.align(Alignment.CenterStart)) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (!pinned) IconButton(onClick = onMenu) {
             Icon(AppIcons.Menu, contentDescription = stringResource(R.string.home_open_menu))
         }
-        BrandName(modifier = Modifier.align(Alignment.Center))
-        Row(Modifier.align(Alignment.CenterEnd), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold,
+            maxLines = 1, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f).padding(start = if (pinned) 20.dp else 4.dp).semantics { heading() },
+        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onSearchOpen) {
                 Icon(AppIcons.Search, contentDescription = stringResource(R.string.home_top_search))
             }
-            Box(Modifier.padding(end = 10.dp)) {
+            Box(Modifier.padding(end = 4.dp)) {
                 if (active != null) {
-                    TopBarAvatar(
-                        email = active.account.emailAddress,
-                        size = 34.dp,
-                        modifier = Modifier
-                            .clip(CircleShape)
-                            .clickable { menuOpen = true }
-                            .semantics { contentDescription = accountsLabel },
-                    )
+                    IconButton(onClick = { menuOpen = true }, modifier = Modifier.semantics { contentDescription = accountsLabel }) {
+                        TopBarAvatar(email = active.account.emailAddress, size = 34.dp)
+                    }
                 }
                 DropdownMenu(
                     expanded = menuOpen,
@@ -151,17 +153,15 @@ private fun TitleRow(
                     containerColor = scheme.surfaceContainerHigh,
                     modifier = Modifier.widthIn(min = 280.dp),
                 ) {
-                    state.sidebar.filter { entry ->
-                        !(state.selection is MailboxSelection.Folder && entry.account.id == active?.account?.id)
-                    }.forEach { entry ->
-                        val isActive = state.selection is MailboxSelection.Folder &&
-                            entry.account.id == active?.account?.id
+                    state.sidebar.forEach { entry ->
+                        val inbox = entry.folders.firstOrNull { it.role == FolderRole.INBOX }
+                        val isActive = inbox != null && state.selection == MailboxSelection.Folder(inbox.id)
                         val unread = inboxUnread(entry.folders)
                         DropdownMenuItem(
                             text = {
                                 Text(
                                     entry.account.emailAddress,
-                                    maxLines = 1,
+                                    maxLines = 2,
                                     overflow = TextOverflow.Ellipsis,
                                     fontWeight = if (isActive) FontWeight.SemiBold else FontWeight.Normal,
                                 )
@@ -182,22 +182,14 @@ private fun TitleRow(
                             },
                             onClick = {
                                 menuOpen = false
-                                if (!isActive) {
-                                    entry.folders.firstOrNull { it.role == FolderRole.INBOX }
-                                        ?.let { onSelect(MailboxSelection.Folder(it.id)) }
-                                }
+                                if (!isActive && inbox != null) onSelect(MailboxSelection.Folder(inbox.id))
                             },
                         )
                     }
-                    if (state.sidebar.size > 1 && state.selection != MailboxSelection.Unified) {
+                    if (state.selection != MailboxSelection.Unified) {
                         DropdownMenuItem(
                             text = { Text(stringResource(R.string.home_all_inboxes)) },
                             leadingIcon = { Icon(AppIcons.InboxAll, contentDescription = null) },
-                            trailingIcon = {
-                                if (state.selection == MailboxSelection.Unified) {
-                                    Icon(AppIcons.Check, contentDescription = null, tint = scheme.primary)
-                                }
-                            },
                             onClick = { menuOpen = false; onSelect(MailboxSelection.Unified) },
                         )
                     }
@@ -229,7 +221,7 @@ private fun SearchRow(query: String, placeholder: String, onQuery: (String) -> U
         if (!reduced) delay(180)
         runCatching { focus.requestFocus() }
     }
-    Box(Modifier.fillMaxWidth().height(64.dp), contentAlignment = Alignment.Center) {
+    Box(Modifier.fillMaxWidth().heightIn(min = 64.dp), contentAlignment = Alignment.Center) {
         AnimatedVisibility(
             visibleState = appear,
             enter = if (reduced) EnterTransition.None else expandHorizontally(animationSpec = tween(280, easing = Smooth), expandFrom = Alignment.End) +
@@ -238,7 +230,7 @@ private fun SearchRow(query: String, placeholder: String, onQuery: (String) -> U
             Surface(
                 shape = RoundedCornerShape(28.dp),
                 color = scheme.surfaceContainerHigh,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(56.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).heightIn(min = 56.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = { focusManager.clearFocus(); onClose() }) {

@@ -32,6 +32,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -286,32 +287,29 @@ private fun MessageRow(
                 }
                 Text(
                     text = formatTime(item.receivedAtMillis),
+                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.widthIn(max = 112.dp),
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = if (unread) FontWeight.SemiBold else FontWeight.Normal,
                     color = if (unread) scheme.onSurface else scheme.onSurfaceVariant,
                 )
             }
-            // The headline.
-            Text(
-                text = item.subject.ifBlank { stringResource(R.string.home_no_subject) },
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = if (unread) FontWeight.Bold else FontWeight.Medium,
-                color = scheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(top = 2.dp),
-            )
-            item.verificationCode?.let { code ->
-                VerificationCodeChip(code, Modifier.padding(top = 4.dp))
-            }
-            // A short preview, and the star on the right of it so nothing ever overlaps.
-            Row(verticalAlignment = Alignment.Top) {
-                Box(Modifier.weight(1f).padding(top = 2.dp)) {
+            // The star shares the subject and preview height, including for mail without a snippet.
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f).padding(top = 2.dp)) {
+                    Text(
+                        text = item.subject.ifBlank { stringResource(R.string.home_no_subject) },
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = if (unread) FontWeight.SemiBold else FontWeight.Medium,
+                        color = scheme.onSurface,
+                        maxLines = if (item.snippet.isBlank()) 2 else 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                     if (item.snippet.isNotBlank()) {
                         Text(
                             text = item.snippet,
                             style = MaterialTheme.typography.bodyMedium,
-                            color = if (unread) scheme.onSurface else scheme.onSurfaceVariant,
+                            color = scheme.onSurfaceVariant,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -331,7 +329,7 @@ private fun MessageRow(
                         contentAlignment = Alignment.Center,
                         transitionSpec = {
                             if (reducedMotion) androidx.compose.animation.EnterTransition.None togetherWith androidx.compose.animation.ExitTransition.None else (
-                                scaleIn(spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMedium), initialScale = 0.5f) +
+                                scaleIn(spring(Spring.DampingRatioLowBouncy, Spring.StiffnessMedium), initialScale = 0.78f) +
                                     fadeIn(tween(90))
                             ) togetherWith fadeOut(tween(70))
                         },
@@ -345,6 +343,9 @@ private fun MessageRow(
                         )
                     }
                 }
+            }
+            item.verificationCode?.let { code ->
+                VerificationCodeChip(code, Modifier.padding(top = 4.dp))
             }
         }
     }

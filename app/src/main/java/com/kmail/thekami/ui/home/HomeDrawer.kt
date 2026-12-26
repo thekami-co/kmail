@@ -28,6 +28,10 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalDrawerSheet
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected as selectedState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -41,15 +45,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.kmail.thekami.R
 import com.kmail.thekami.data.db.FolderEntity
 import com.kmail.thekami.domain.model.FolderRole
@@ -88,20 +87,11 @@ private fun rolePriority(role: FolderRole): Int = when (role) {
 
 private fun countText(count: Int): String = if (count > 999) "999+" else count.toString()
 
-/** The app name in a flowing hand, with the first letter in the brand teal. No logo. */
 @Composable
 private fun DrawerBrand() {
-    val name = stringResource(R.string.app_name)
-    Text(
-        text = buildAnnotatedString {
-            withStyle(SpanStyle(color = MaterialTheme.colorScheme.primary)) { append(name.take(1)) }
-            append(name.drop(1))
-        },
-        fontFamily = FontFamily.Cursive,
-        fontWeight = FontWeight.Bold,
-        fontSize = 38.sp,
-        color = MaterialTheme.colorScheme.onSurface,
-        modifier = Modifier.padding(start = 28.dp, end = 24.dp, top = 24.dp, bottom = 12.dp),
+    com.kmail.thekami.ui.components.KmailWordmark(
+        style = MaterialTheme.typography.headlineMedium,
+        modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 16.dp),
     )
 }
 
@@ -139,11 +129,12 @@ private fun DrawerItem(
         modifier = Modifier
             .padding(horizontal = 12.dp)
             .fillMaxWidth()
-            .height(48.dp)
-            .clip(RoundedCornerShape(24.dp))
+            .heightIn(min = 48.dp)
+            .semantics { this.selectedState = selected }
+            .clip(RoundedCornerShape(14.dp))
             .background(container)
             .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp),
+            .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
@@ -158,7 +149,7 @@ private fun DrawerItem(
             style = MaterialTheme.typography.bodyLarge,
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
             color = if (selected) scheme.onSecondaryContainer else scheme.onSurface,
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
@@ -190,6 +181,7 @@ private fun DrawerDivider() {
 @Composable
 fun HomeDrawer(
     state: HomeUiState,
+    pinned: Boolean,
     onSelect: (MailboxSelection) -> Unit,
     onDrafts: () -> Unit,
     onContacts: () -> Unit,
@@ -210,9 +202,12 @@ fun HomeDrawer(
     val active = state.sidebar.firstOrNull { it.account.id == activeId } ?: state.sidebar.firstOrNull()
     val scheme = MaterialTheme.colorScheme
 
-    ModalDrawerSheet(modifier = Modifier.width(300.dp)) {
-        Column(Modifier.fillMaxHeight()) {
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+    ModalDrawerSheet(
+        modifier = Modifier.width(300.dp),
+        drawerShape = if (pinned) RectangleShape else RoundedCornerShape(topEnd = 24.dp, bottomEnd = 24.dp),
+        drawerContainerColor = if (pinned) scheme.surfaceContainerLow else scheme.surface,
+    ) {
+        Column(Modifier.fillMaxHeight().verticalScroll(rememberScrollState())) {
             DrawerBrand()
 
             if (active != null) {
@@ -250,22 +245,20 @@ fun HomeDrawer(
                     exit = ExitTransition.None,
                 ) {
                     Column(Modifier.padding(top = 4.dp)) {
-                        // The account in use is not offered again. Under All inboxes every account is offered.
-                        state.sidebar.filter { it.account.id != selectedAccountId }.forEach { entry ->
-                            val isActive = entry.account.id == active.account.id
+                        // A combined mailbox does not select an individual account.
+                        state.sidebar.forEach { entry ->
+                            val isActive = entry.folders.any { it.role == FolderRole.INBOX && state.selection == MailboxSelection.Folder(it.id) }
                             Row(
                                 Modifier
                                     .padding(horizontal = 12.dp)
                                     .fillMaxWidth()
-                                    .height(48.dp)
+                                    .heightIn(min = 48.dp)
                                     .clip(RoundedCornerShape(24.dp))
                                     .clickable {
                                         chosenId = entry.account.id
                                         switching = false
-                                        if (!isActive) {
-                                            entry.folders.firstOrNull { it.role == FolderRole.INBOX }
-                                                ?.let { onSelect(MailboxSelection.Folder(it.id)) }
-                                        }
+                                        entry.folders.firstOrNull { it.role == FolderRole.INBOX }
+                                            ?.let { onSelect(MailboxSelection.Folder(it.id)) }
                                     }
                                     .padding(horizontal = 16.dp),
                                 verticalAlignment = Alignment.CenterVertically,
@@ -402,8 +395,7 @@ fun HomeDrawer(
                     runCatching { referContext.startActivity(chooser) }
                 },
             )
-        }
-        DrawerFooter()
+            DrawerFooter()
         }
     }
 }

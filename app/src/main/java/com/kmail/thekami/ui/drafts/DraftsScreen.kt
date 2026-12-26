@@ -1,5 +1,6 @@
 package com.kmail.thekami.ui.drafts
 
+import com.kmail.thekami.ui.components.readablePane
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import com.kmail.thekami.ui.components.AppIcons
@@ -139,7 +140,7 @@ fun DraftsScreen(
         )
     }
     Scaffold(
-        modifier = modifier,
+        modifier = modifier.readablePane(),
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.drafts_title)) },

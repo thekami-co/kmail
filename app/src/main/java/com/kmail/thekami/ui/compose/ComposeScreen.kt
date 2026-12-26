@@ -56,6 +56,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.InputChip
 import com.kmail.thekami.ui.components.MailNotice
+import com.kmail.thekami.ui.components.readablePane
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -176,7 +177,7 @@ fun ComposeScreen(
     }
 
     Scaffold(
-        modifier = modifier,
+        modifier = modifier.readablePane(800.dp),
         topBar = {
             TopAppBar(
                 title = { ModeTitle(state.mode, canSend, vm::switchMode) },
@@ -631,21 +632,35 @@ private fun RecipientRow(
     trailing: @Composable () -> Unit = {},
 ) {
     var focused by remember { mutableStateOf(false) }
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(start = 16.dp, end = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        FieldLabel(labelRes)
+    val stack = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 360 ||
+        androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.25f
+    val editor: @Composable (Modifier) -> Unit = { fieldModifier ->
         RecipientChips(
             value = value,
             onChange = onChange,
-            modifier = Modifier.weight(1f),
+            modifier = fieldModifier,
             onFocusChange = { isFocused ->
                 focused = isFocused
                 if (isFocused) onFocus()
             },
         )
-        trailing()
+    }
+    val row = Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp)
+    if (stack) {
+        Column(row) {
+            Row(Modifier.fillMaxWidth().heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(labelRes), Modifier.weight(1f), style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                trailing()
+            }
+            editor(Modifier.fillMaxWidth().heightIn(min = 44.dp))
+        }
+    } else {
+        Row(row.heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
+            FieldLabel(labelRes)
+            editor(Modifier.weight(1f))
+            trailing()
+        }
     }
     FieldDivider(focused)
 }

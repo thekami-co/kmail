@@ -16,6 +16,10 @@ import androidx.camera.core.resolutionselector.ResolutionStrategy
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -78,11 +82,15 @@ fun ScanScreen(onScanned: (String) -> Boolean, onBack: () -> Unit) {
                 }),
                 color = Color.White,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(24.dp),
+                modifier = Modifier.align(Alignment.BottomCenter).safeDrawingPadding()
+                    .padding(horizontal = 20.dp, vertical = 24.dp).widthIn(max = 480.dp)
+                    .background(Color.Black.copy(alpha = 0.72f), RoundedCornerShape(16.dp))
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
             )
         } else {
             Column(
-                modifier = Modifier.align(Alignment.Center).padding(32.dp),
+                modifier = Modifier.align(Alignment.Center).safeDrawingPadding().padding(top = 64.dp)
+                    .widthIn(max = 480.dp).verticalScroll(rememberScrollState()).padding(24.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -93,7 +101,8 @@ fun ScanScreen(onScanned: (String) -> Boolean, onBack: () -> Unit) {
             }
         }
         Row(
-            modifier = Modifier.fillMaxWidth().safeDrawingPadding().padding(4.dp),
+            modifier = Modifier.fillMaxWidth().background(Color.Black.copy(alpha = 0.65f))
+                .safeDrawingPadding().padding(4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             IconButton(onClick = onBack) {

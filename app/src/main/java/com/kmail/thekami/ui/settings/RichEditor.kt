@@ -1,5 +1,6 @@
 package com.kmail.thekami.ui.settings
 
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -323,7 +324,7 @@ fun RichToolbar(state: RichEditorState, modifier: Modifier = Modifier) {
             onDismissRequest = { linkDialog = false },
             title = { Text(stringResource(R.string.sig_link)) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     OutlinedTextField(
                         value = text,
                         onValueChange = { text = it },
